@@ -131,6 +131,9 @@ project runs it. Per example it checks two things:
 - `deleatur --dry-run` prints exactly the example's `expected-report.txt` and changes no file;
 - after `deleatur --write` on a copy, a second run finds nothing left to remove.
 
+`test/functional/specs/Types.spec.ts` type-checks a small consuming project against the built
+declarations, without `skipLibCheck`: it fails when the package refers to a type it does not ship.
+
 To add an example: create the project, write its `expected-report.txt` by hand from what the code
 uses, and add its name to the list in the spec. Do not paste the tool's output into the expected
 report: the file is the check on the tool. An example must not have a `package.json`; its

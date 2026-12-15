@@ -294,6 +294,16 @@ const report = deleatur.analyse()
 deleatur.prune(report.unused)
 ```
 
+In TypeScript, the types come as `DeleaturTypes`:
+
+```ts
+import type { DeleaturTypes } from '@jeroenzwart/deleatur'
+
+const config: DeleaturTypes.Config = { locales: 'i18n', source: 'en.json', include: ['src'] }
+```
+
+`DeleaturTypes.Parser`, `DeleaturTypes.Usage` and `DeleaturTypes.Report` are there as well.
+
 ## Development
 
 See [DEVELOPMENT.md](DEVELOPMENT.md).
