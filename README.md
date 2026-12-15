@@ -1,0 +1,235 @@
+# lexicon
+
+Find and remove the translation keys your code no longer uses.
+
+Locale files only grow: a screen is removed, its translations stay. lexicon reads the keys of
+your source locale file, scans your code for every key that is still in use, and reports the
+rest. With `--write` it removes them from every locale file.
+
+Most clean-up scripts stop at keys that are written out in full, and then remove keys that the
+code composes at runtime, such as `'MENU.ITEM.' + item.key`. lexicon recognises those and keeps
+every key they could produce. When in doubt, it keeps the key.
+
+## Install
+
+```bash
+npm install --save-dev @jeroenzwart/lexicon
+```
+
+Requires Node 22 or newer. The package has no dependencies and installs a `lexicon` command.
+
+## Configuration
+
+Create `lexicon.config.mjs` (or `.js`, `.cjs`) in the project root. For a project that names
+its keys as strings, such as `translate('HOURS.TITLE')`:
+
+```js
+export default {
+  locales: 'app/i18n',
+  source: 'en-gb.json',
+  include: ['app'],
+}
+```
+
+For a project that names its keys as property chains, such as `t.common.save`:
+
+```js
+import { PropertyParser } from '@jeroenzwart/lexicon'
+
+export default {
+  locales: 'src/i18n',
+  source: 'en.json',
+  include: ['src'],
+  parsers: [PropertyParser.create({ accessors: ['t', 't.value'] })],
+}
+```
+
+| Field     | Required | Meaning                                                                                                                            |
+| --------- | -------- | ---------------------------------------------------------------------------------------------------------------------------------- |
+| `locales` | yes      | Directory with the locale files. Every `.json` file in it is cleaned.                                                              |
+| `source`  | yes      | File name, inside `locales`, of the locale that defines which keys exist.                                                          |
+| `include` | yes      | Directories with source code. The locale directory and `node_modules` are always skipped.                                          |
+| `exclude` | no       | Skip files whose project-relative path contains an entry; `*` matches any run of characters. Example: `['.spec.', 'legacy/*.js']`. |
+| `parsers` | no       | The parsers to run. Default: the literal parser. The `i18n-keep` directive is always read.                                         |
+
+Paths are relative to the configuration file. Locale files are JSON, either flat
+(`{ "MENU.HOME": "Home" }`) or nested (`{ "menu": { "home": "Home" } }`); a nested key is its
+path joined with dots (`menu.home`).
+
+Files with these extensions are scanned: `ts`, `tsx`, `mts`, `cts`, `js`, `jsx`, `mjs`, `cjs`,
+`vue`, `json`, `html`. Use `exclude` to leave out tests: a key that only a test uses is unused.
+
+## When a key counts as used
+
+A key is used when it is written out, when a pattern matches it, or when you declare it.
+
+### Written out
+
+The key appears in a source file as a whole word. The name of the translate function does not
+matter, so this needs no configuration. A key that only occurs inside a longer key does not
+count: `PAGE.HOURS.TITLE` in the code does not keep `HOURS.TITLE`.
+
+### Composed
+
+A string that stops or starts in the middle of a key becomes a pattern, in which `*` stands
+for one or more characters. Every key that matches the pattern is kept.
+
+| In the code                      | Pattern         |
+| -------------------------------- | --------------- |
+| `'MENU.ITEM.' + item.key`        | `MENU.ITEM.*`   |
+| `` `HOURS.STATE.${state}` ``     | `HOURS.STATE.*` |
+| `` `${prefix}.ERROR.#${code}` `` | `*.ERROR.#*`    |
+| `day + '.LONG'`                  | `*.LONG`        |
+
+A string is open where an interpolation bounds it, or where it starts or ends with a separator
+character: any character in your keys that is not a letter or a digit, such as `.`, `_` or `#`.
+
+### Declared
+
+Some keys leave no trace in the code, typically keys the backend sends. Declare them in a
+comment, in any scanned file:
+
+```ts
+// i18n-keep: RULES.#*, LIMITS.#*
+```
+
+Each entry is a pattern, or an exact key when it has no `*`. Put the line next to the code
+that receives the keys, so it disappears together with that code. An entry that no longer
+matches any key is reported as stale.
+
+## The property parser
+
+`PropertyParser` follows the chain behind each accessor for as long as the path exists in the
+source locale:
+
+- `t.common.save` ends on a key: that key is used.
+- `t.value.menu[name]` or `Object.keys(t.value.menu)` ends on a parent: the pattern `menu.*`
+  keeps everything beneath it.
+- `t.unknown.thing` is not in the locale file and is ignored.
+
+Optional chaining (`t?.common?.save`) and chains that continue on the next line are followed.
+
+**Known limit.** The parser only sees chains that start at an accessor you configured. When
+the translation object reaches code under another name, for example as a function parameter or
+a destructured part, the keys used there are not seen and are reported as unused. Add that
+name to `accessors`, or declare the keys with `i18n-keep`. A project that types its
+translations from the source locale file has a second safety net: removing a key that is still
+used breaks its type check.
+
+## Writing your own parser
+
+A parser is any object with a `name` and a `parse` function. It receives one source file and
+the catalogue of existing keys, and returns the usages it finds: exact keys or patterns.
+
+```ts
+type Parser = {
+  name: string
+  parse(file: SourceFile, catalogue: Catalogue): Usage[]
+}
+
+type SourceFile = { path: string; content: string }
+type Usage = { key: string; line?: number } | { pattern: string; line?: number }
+```
+
+A parser that detects `__('key')` calls:
+
+```js
+const underscoreParser = {
+  name: 'underscore',
+  parse(file, catalogue) {
+    const usages = []
+    for (const match of file.content.matchAll(/__\(\s*['"]([^'"]+)['"]\s*\)/g)) {
+      if (catalogue.has(match[1])) {
+        usages.push({ key: match[1] })
+      }
+    }
+    return usages
+  },
+}
+
+export default {
+  locales: 'i18n',
+  source: 'en.json',
+  include: ['src'],
+  parsers: [underscoreParser],
+}
+```
+
+The catalogue offers `has(key)`, `isParent(path)`, `keys`, `separators` and
+`keyCharacterClass` (the body of a regular-expression character class that matches one key
+character). `parsers` replaces the default, so list `LiteralParser.create()` as well when you
+want both. A parser that throws, or returns something else, stops the run before anything is
+written.
+
+## Command line
+
+```bash
+npx lexicon                    # report, change nothing
+npx lexicon --write            # remove the unused keys from every locale file
+npx lexicon --config <path>    # use another configuration file
+```
+
+A report:
+
+```
+7 keys, 5 used, 2 unused
+
+Unused keys
+  HOURS.OLD
+  DEAD.KEY
+
+Patterns protecting keys that are not written out
+  2  MENU.ITEM.*  app/src/menu.ts:1
+  1  *.ERROR.#*   app/src/errors.ts:2
+  1  RULES.#*     app/src/errors.ts:1
+
+Stale i18n-keep entries
+  GONE.*  app/src/stale.ts:1
+
+Run "lexicon --write" to remove the unused keys from every locale file.
+```
+
+The patterns section shows, per pattern, how many keys it keeps that are not written out
+anywhere, and where the pattern comes from. A pattern that keeps many keys is where dead keys
+can hide; the cure is to write those keys out in the code.
+
+`--write` removes each unused key from every locale file that has it and, in nested files,
+removes parent objects that end up empty. It asks for no confirmation: review the change in
+your own diff. A locale file from which nothing is removed is not written. A file that is
+written keeps its indentation, key order and final newline. When one locale file cannot be
+written back exactly (minified, CRLF line endings, unusual spacing), lexicon stops before it
+changes any file.
+
+The exit code is 0 on success and 1 on an error, such as a missing configuration file.
+
+## What it does not do
+
+- Read locale files that are not JSON (`.ts` modules, YAML, PO).
+- Find keys that the code uses but the locale files lack.
+- Understand plural conventions such as `item_one` / `item_other`; declare those keys or write
+  a parser.
+- Remove keys that exist only in a locale file other than the source.
+- Handle keys that contain whitespace or quotes, such as whole sentences used as keys.
+- Fail a CI run when unused keys exist, or print machine-readable output.
+- Edit source code, or talk to a translation platform.
+
+## Programmatic use
+
+```ts
+import { Lexicon } from '@jeroenzwart/lexicon'
+
+const lexicon = Lexicon.create(
+  { locales: 'i18n', source: 'en.json', include: ['src'] },
+  process.cwd(),
+)
+const report = lexicon.analyse()
+lexicon.prune(report.unused)
+```
+
+## Development
+
+See [DEVELOPMENT.md](DEVELOPMENT.md).
+
+## License
+
+MIT
