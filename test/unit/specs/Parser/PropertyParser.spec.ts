@@ -65,6 +65,21 @@ describe('@/Parser/PropertyParser', (): void => {
     expect(parse('t!.menu!.home')).toEqual([{ key: 'menu.home' }])
   })
 
+  it('should recognise an accessor written with optional chaining or a non-null assertion', (): void => {
+    expect(parse('t?.value.common.save')).toEqual([{ key: 'common.save' }])
+    expect(parse('t!.value?.common.cancel')).toEqual([{ key: 'common.cancel' }])
+  })
+
+  it('should follow a step written as a quoted bracket', (): void => {
+    expect(parse("t['common'].save")).toEqual([{ key: 'common.save' }])
+    expect(parse('t.value.menu?.["home"]')).toEqual([{ key: 'menu.home' }])
+    expect(parse("t['unknown']")).toEqual([])
+  })
+
+  it('should protect every key on bracket access at the root', (): void => {
+    expect(parse('t.value[group].title')).toEqual([{ pattern: '*', line: 1 }])
+  })
+
   it('should ignore a chain outside the catalogue', (): void => {
     expect(parse('t.unknown.thing')).toEqual([])
   })

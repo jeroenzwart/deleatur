@@ -5,7 +5,7 @@ import PropertyParser from '@/Parser/PropertyParser'
 import { fixturePath } from '#test/helpers/Fixtures'
 import TemporaryDirectory from '#test/helpers/TemporaryDirectory'
 import { afterEach, beforeEach, describe, expect, it } from 'bun:test'
-import { chmodSync, readFileSync } from 'node:fs'
+import { chmodSync, mkdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 
 describe('@/Lexicon', (): void => {
@@ -190,6 +190,38 @@ describe('@/Lexicon', (): void => {
         expect.objectContaining({ code: 'LOCALE_UNWRITABLE' }),
       )
       expect(read('app/i18n/en.json')).toBe(before)
+    })
+
+    it('should refuse a custom parser that takes the name of the directive parser', (): void => {
+      const own: LexiconTypes.Parser = { name: 'directive', parse: (): LexiconTypes.Usage[] => [] }
+
+      expect((): Lexicon => Lexicon.create({ ...flat, parsers: [own] }, directory.path)).toThrow(
+        expect.objectContaining({ code: 'CONFIG_INVALID' }),
+      )
+    })
+
+    it('should stop when a custom parser returns a line that is not a line number', (): void => {
+      const own: LexiconTypes.Parser = {
+        name: 'own',
+        parse: (): LexiconTypes.Usage[] => [{ pattern: 'DEAD.*', line: 'x' }] as never,
+      }
+      const lexicon: Lexicon = Lexicon.create({ ...flat, parsers: [own] }, directory.path)
+
+      expect((): LexiconTypes.Report => lexicon.analyse()).toThrow(
+        expect.objectContaining({ code: 'PARSER_FAILED' }),
+      )
+    })
+
+    it('should ignore a directory in the locale directory whose name ends in .json', (): void => {
+      mkdirSync(join(directory.path, 'app/i18n/archive.json'))
+      const results: LexiconTypes.PruneResult[] = Lexicon.create(flat, directory.path).prune([
+        'DEAD.KEY',
+      ])
+
+      expect(results.map((result: LexiconTypes.PruneResult): string => result.file)).toEqual([
+        'en.json',
+        'nl.json',
+      ])
     })
 
     it('should change no file when one locale file cannot be read', (): void => {

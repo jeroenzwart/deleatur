@@ -3,7 +3,12 @@ import LexiconError from '@/Errors/LexiconError'
 import LineLocator from '@/Source/LineLocator'
 
 const REGULAR_EXPRESSION_SPECIAL_CHARACTER: RegExp = /[.*+?^${}()|[\]\\]/g
-const STEP: string = String.raw`\s*!?\s*\??\.\s*([A-Za-z_$][\w$]*)`
+// A dot between two names, as the code may write it: `.`, `?.` or `!.`, with whitespace.
+const JOINT: string = String.raw`\s*!?\s*\??\.\s*`
+// One step of a chain: `.name`, or `['name']` with either kind of quote.
+const STEP: string = String.raw`${JOINT}([A-Za-z_$][\w$]*)|\s*!?\s*(?:\?\.)?\s*\[\s*(['"])((?:(?!\2).)+)\2\s*\]`
+const BRACKET: string = String.raw`\s*!?\s*(?:\?\.)?\s*\[`
+const EVERY_KEY: string = '*'
 // Not inside a longer name or chain; the dots of a spread (`...t.menu`) do not make a chain.
 const NOT_IN_CHAIN: string = String.raw`(?<![\w$]|(?<!\.\.)\.)`
 
@@ -49,7 +54,10 @@ export default class PropertyParser implements Lexicon.Parser {
     const alternatives: string = [...options.accessors]
       .sort((left: string, right: string): number => right.length - left.length)
       .map((accessor: string): string =>
-        accessor.replace(REGULAR_EXPRESSION_SPECIAL_CHARACTER, '\\$&'),
+        accessor
+          .split('.')
+          .map((name: string): string => name.replace(REGULAR_EXPRESSION_SPECIAL_CHARACTER, '\\$&'))
+          .join(JOINT),
       )
       .join('|')
 
@@ -84,7 +92,8 @@ export default class PropertyParser implements Lexicon.Parser {
 
   /**
    * Extend the path one step at a time: a key ends the walk as a key usage, a parent path lets
-   * it go on, anything else ends it. A walk that ends on a parent protects everything beneath it.
+   * it go on, anything else ends it. A walk that ends on a parent protects everything beneath it,
+   * and bracket access on the accessor itself can name any key, so it protects every key.
    *
    * @param {string} content The file content.
    * @param {number} start Position of the accessor.
@@ -100,11 +109,12 @@ export default class PropertyParser implements Lexicon.Parser {
     catalogue: Lexicon.Catalogue,
   ): Lexicon.Usage | undefined {
     const step: RegExp = new RegExp(STEP, 'y')
+    const first: RegExpExecArray | null = this.execAt(step, content, end)
     let path: string | undefined = undefined
-    step.lastIndex = end
 
-    for (let next: RegExpExecArray | null = step.exec(content); next !== null;) {
-      const extended: string = path === undefined ? (next[1] as string) : `${path}.${next[1]}`
+    for (let next: RegExpExecArray | null = first; next !== null;) {
+      const name: string = (next[1] ?? next[3]) as string
+      const extended: string = path === undefined ? name : `${path}.${name}`
       if (catalogue.has(extended) === true) {
         return { key: extended }
       }
@@ -115,10 +125,28 @@ export default class PropertyParser implements Lexicon.Parser {
       next = step.exec(content)
     }
 
-    if (path === undefined) {
-      return undefined
+    if (path !== undefined) {
+      return { pattern: `${path}.*`, line: LineLocator.lineAt(content, start) }
+    }
+    if (first === null && this.execAt(new RegExp(BRACKET, 'y'), content, end) !== null) {
+      return { pattern: EVERY_KEY, line: LineLocator.lineAt(content, start) }
     }
 
-    return { pattern: `${path}.*`, line: LineLocator.lineAt(content, start) }
+    return undefined
+  }
+
+  /**
+   * Match a sticky expression at one position.
+   *
+   * @param {RegExp} expression A sticky expression.
+   * @param {string} content The file content.
+   * @param {number} position Where the match must start.
+   *
+   * @private
+   */
+  private execAt(expression: RegExp, content: string, position: number): RegExpExecArray | null {
+    expression.lastIndex = position
+
+    return expression.exec(content)
   }
 }

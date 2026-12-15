@@ -122,6 +122,10 @@ describe('@/Locale/LocaleFile', (): void => {
     )
   })
 
+  it('should read a file with a byte order mark and keep the mark', (): void => {
+    expect(rewrite('\uFEFF{\n  "A": "1",\n  "B": "2"\n}\n', ['B'])).toBe('\uFEFF{\n  "A": "1"\n}\n')
+  })
+
   it('should refuse a missing file and invalid JSON', (): void => {
     expect((): LocaleFile => LocaleFile.read(join(directory.path, 'none.json'))).toThrow(
       expect.objectContaining({ code: 'LOCALE_UNREADABLE' }),

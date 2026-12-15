@@ -105,9 +105,13 @@ source locale:
 - `t.common.save` ends on a key: that key is used.
 - `t.value.menu[name]` or `Object.keys(t.value.menu)` ends on a parent: the pattern `menu.*`
   keeps everything beneath it.
+- `t[group].title` reads from the root with a name the parser cannot know: the pattern `*` keeps
+  every key. The report shows where it comes from; write the access out to get precise results.
 - `t.unknown.thing` is not in the locale file and is ignored.
 
-Optional chaining (`t?.common?.save`) and chains that continue on the next line are followed.
+Optional chaining (`t?.common?.save`), non-null assertions (`t.value!.common.save`), quoted
+brackets (`t['common'].save`), spreads (`...t.menu`) and chains that continue on the next line
+are followed.
 
 **Known limit.** The parser only sees chains that start at an accessor you configured. When
 the translation object reaches code under another name, for example as a function parameter or
@@ -196,7 +200,7 @@ can hide; the cure is to write those keys out in the code.
 `--write` removes each unused key from every locale file that has it and, in nested files,
 removes parent objects that end up empty. It asks for no confirmation: review the change in
 your own diff. A locale file from which nothing is removed is not written. A file that is
-written keeps its indentation, key order and final newline. When one locale file cannot be
+written keeps its indentation, key order and final newline. When a locale file that would lose a key cannot be
 written back exactly (minified, CRLF line endings, unusual spacing), lexicon stops before it
 changes any file.
 

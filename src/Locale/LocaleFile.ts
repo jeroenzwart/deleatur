@@ -4,8 +4,9 @@ import { accessSync, constants, readFileSync, writeFileSync } from 'node:fs'
 
 type Tree = Record<string, unknown>
 
-const FIRST_PROPERTY_INDENTATION: RegExp = /^\s*\{[\r\n]*([ \t]+)"/
+const FIRST_PROPERTY_INDENTATION: RegExp = /^\uFEFF?\s*\{[\r\n]*([ \t]+)"/
 const DEFAULT_INDENTATION: string = '  '
+const BYTE_ORDER_MARK: string = '\uFEFF'
 
 export default class LocaleFile {
   public readonly path: string
@@ -13,6 +14,7 @@ export default class LocaleFile {
   private readonly nested: boolean
   private readonly indentation: string
   private readonly finalNewline: string
+  private readonly byteOrderMark: string
   private readonly reproducible: boolean
   private removed: number = 0
 
@@ -31,7 +33,7 @@ export default class LocaleFile {
     let tree: unknown
     try {
       text = readFileSync(path, 'utf-8')
-      tree = JSON.parse(text)
+      tree = JSON.parse(text.startsWith(BYTE_ORDER_MARK) ? text.slice(1) : text)
     } catch (error) {
       const reason: string = error instanceof Error ? error.message : String(error)
 
@@ -64,6 +66,7 @@ export default class LocaleFile {
     this.tree = tree
     this.nested = KeyCatalogue.isNested(tree)
     this.indentation = FIRST_PROPERTY_INDENTATION.exec(text)?.[1] ?? DEFAULT_INDENTATION
+    this.byteOrderMark = text.startsWith(BYTE_ORDER_MARK) ? BYTE_ORDER_MARK : ''
     this.finalNewline = text.endsWith('\n') ? '\n' : ''
     this.reproducible = this.serialise() === text
   }
@@ -138,7 +141,9 @@ export default class LocaleFile {
    * @private
    */
   private serialise(): string {
-    return `${JSON.stringify(this.tree, null, this.indentation)}${this.finalNewline}`
+    const json: string = JSON.stringify(this.tree, null, this.indentation)
+
+    return `${this.byteOrderMark}${json}${this.finalNewline}`
   }
 
   /**

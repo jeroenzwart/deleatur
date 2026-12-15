@@ -120,4 +120,23 @@ describe('@/Parser/LiteralParser', (): void => {
     expect(usages).toContainEqual({ key: 'PRICE(EUR).LABEL' })
     expect(usages).toContainEqual({ key: 'LIST[0]' })
   })
+  it('should still see an interpolation when keys contain its characters', (): void => {
+    const odd: KeyCatalogue = KeyCatalogue.create({ 'PRICE.${x}': '1', 'HOURS.STATE.OPEN': '2' })
+    const usages: Lexicon.Usage[] = LiteralParser.create().parse(
+      { path: 'a.ts', content: 'translate(`HOURS.STATE.${state}`)' },
+      odd,
+    )
+
+    expect(usages).toContainEqual({ pattern: 'HOURS.STATE.*', line: 1 })
+  })
+
+  it('should find a key with a backslash that the code writes escaped', (): void => {
+    const odd: KeyCatalogue = KeyCatalogue.create({ 'B\\C': '1' })
+    const usages: Lexicon.Usage[] = LiteralParser.create().parse(
+      { path: 'a.ts', content: "translate('B\\\\C')" },
+      odd,
+    )
+
+    expect(usages).toContainEqual({ key: 'B\\C' })
+  })
 })

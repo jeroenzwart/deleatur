@@ -6,10 +6,11 @@ import DirectiveParser from '@/Parser/DirectiveParser'
 import LiteralParser from '@/Parser/LiteralParser'
 import SourceFileFinder from '@/Source/SourceFileFinder'
 import UsageResolver from '@/Usage/UsageResolver'
-import { readdirSync } from 'node:fs'
+import { readdirSync, statSync } from 'node:fs'
 import { basename, join, resolve } from 'node:path'
 
 const LOCALE_EXTENSION: string = '.json'
+const DIRECTIVE_PARSER: string = DirectiveParser.create().name
 
 export default class Lexicon {
   private readonly config: LexiconTypes.Config
@@ -33,9 +34,21 @@ export default class Lexicon {
    * @param {LexiconTypes.Config} config The project's configuration.
    * @param {string} root Directory that the paths in the configuration are relative to.
    *
+   * @throws {LexiconError} CONFIG_INVALID when a parser takes the name of the directive parser.
+   *
    * @public
    */
   public constructor(config: LexiconTypes.Config, root: string) {
+    const names: string[] = (config.parsers ?? []).map(
+      (parser: LexiconTypes.Parser): string => parser.name,
+    )
+    if (names.includes(DIRECTIVE_PARSER) === true) {
+      throw new LexiconError(
+        'CONFIG_INVALID',
+        `"parsers" must not contain a parser named "${DIRECTIVE_PARSER}": the i18n-keep parser has that name.`,
+      )
+    }
+
     this.config = config
     this.root = resolve(root)
   }
@@ -130,6 +143,7 @@ export default class Lexicon {
 
     return names
       .filter((name: string): boolean => name.endsWith(LOCALE_EXTENSION))
+      .filter((name: string): boolean => statSync(join(directory, name)).isFile())
       .sort((left: string, right: string): number => (left < right ? -1 : 1))
       .map((name: string): LocaleFile => LocaleFile.read(join(directory, name)))
   }
@@ -159,7 +173,11 @@ export default class Lexicon {
       throw this.parserFailed(parser, file, reason)
     }
     if (this.areUsages(usages) === false) {
-      throw this.parserFailed(parser, file, 'it must return an array of { key } or { pattern }')
+      throw this.parserFailed(
+        parser,
+        file,
+        'it must return an array of { key } or { pattern }, with a line number or none',
+      )
     }
 
     return usages.map((usage: LexiconTypes.Usage): LexiconTypes.Finding => ({
@@ -183,7 +201,13 @@ export default class Lexicon {
         const candidate: Record<string, unknown> | null =
           typeof usage === 'object' ? (usage as Record<string, unknown> | null) : null
 
-        return typeof candidate?.key === 'string' || typeof candidate?.pattern === 'string'
+        const line: unknown = candidate?.line
+        const hasLine: boolean =
+          line === undefined || (Number.isInteger(line) && (line as number) > 0)
+
+        return (
+          hasLine && (typeof candidate?.key === 'string' || typeof candidate?.pattern === 'string')
+        )
       })
     )
   }

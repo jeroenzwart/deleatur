@@ -4,6 +4,7 @@ import LineLocator from '@/Source/LineLocator'
 const TWO_LETTERS: RegExp = /[A-Za-z]{2}/
 const INTERPOLATION_END: string = '}'
 const INTERPOLATION_START: string = '${'
+const ESCAPED_BACKSLASH: string = '\\\\'
 
 /**
  * Detects keys that the code names as strings, whatever the translate function is called:
@@ -47,7 +48,12 @@ export default class LiteralParser implements Lexicon.Parser {
     const run: RegExp = new RegExp(`[${catalogue.keyCharacterClass}]+`, 'g')
 
     for (const [text] of content.matchAll(run)) {
-      for (const candidate of [text, this.strip(text, catalogue.separators)]) {
+      // Code writes a backslash in a key as two.
+      const unescaped: string = text.replaceAll(ESCAPED_BACKSLASH, '\\')
+      for (const candidate of [text, unescaped].flatMap((form: string): string[] => [
+        form,
+        this.strip(form, catalogue.separators),
+      ])) {
         if (catalogue.has(candidate) === true) {
           keys.add(candidate)
         }
@@ -69,7 +75,8 @@ export default class LiteralParser implements Lexicon.Parser {
   private composed(content: string, catalogue: Lexicon.Catalogue): Lexicon.PatternUsage[] {
     const usages: Lexicon.PatternUsage[] = []
     const bounded: RegExp = new RegExp(
-      `(['"\`]|\\})([${catalogue.keyCharacterClass}]+)(?=(['"\`]|\\$\\{))`,
+      // A run stops before `${`, also when `$` and `{` occur in keys.
+      `(['"\`]|\\})((?:(?!\\$\\{)[${catalogue.keyCharacterClass}])+)(?=(['"\`]|\\$\\{))`,
       'g',
     )
 

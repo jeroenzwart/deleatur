@@ -2,6 +2,8 @@ import type { Lexicon } from '@@types/Lexicon'
 import SourceFileFinder from '@/Source/SourceFileFinder'
 import TemporaryDirectory from '#test/helpers/TemporaryDirectory'
 import { afterEach, beforeEach, describe, expect, it } from 'bun:test'
+import { symlinkSync } from 'node:fs'
+import { join } from 'node:path'
 
 describe('@/Source/SourceFileFinder', (): void => {
   let directory: TemporaryDirectory
@@ -73,5 +75,27 @@ describe('@/Source/SourceFileFinder', (): void => {
     expect((): Lexicon.SourceFile[] =>
       SourceFileFinder.find(directory.path, { include: ['missing'], locales: 'i18n' }),
     ).toThrow(expect.objectContaining({ code: 'SOURCE_UNREADABLE' }))
+  })
+  it('should follow symbolic links to files and directories, and survive a loop', (): void => {
+    directory.write('app/a.ts', '')
+    directory.write('shared/b.ts', 'shared')
+    symlinkSync(join(directory.path, 'shared'), join(directory.path, 'app/linked'))
+    symlinkSync(join(directory.path, 'shared/b.ts'), join(directory.path, 'app/c.ts'))
+    symlinkSync(join(directory.path, 'app'), join(directory.path, 'app/loop'))
+    symlinkSync(join(directory.path, 'gone'), join(directory.path, 'app/broken.ts'))
+
+    expect(paths()).toEqual(['app/a.ts', 'app/c.ts', 'app/linked/b.ts'])
+  })
+
+  it('should skip the locale directory when it is named by another path', (): void => {
+    directory.write('app/a.ts', '')
+    directory.write('app/i18n/en.json', '{}')
+    symlinkSync(join(directory.path, 'app/i18n'), join(directory.path, 'alias'))
+    const files: Lexicon.SourceFile[] = SourceFileFinder.find(directory.path, {
+      include: ['app'],
+      locales: 'alias',
+    })
+
+    expect(files.map((file: Lexicon.SourceFile): string => file.path)).toEqual(['app/a.ts'])
   })
 })
