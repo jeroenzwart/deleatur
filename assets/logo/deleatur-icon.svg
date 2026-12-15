@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256" role="img" aria-labelledby="title">
+  <title id="title">deleatur icon</title>
+  <rect width="256" height="256" rx="56" fill="#C8281E"/>
+  <path fill="none" stroke="#FFFFFF" stroke-width="30" stroke-linecap="round" stroke-linejoin="round" transform="translate(40.5 39.8) scale(0.7)" d="M 24 164 H 64 C 118 164 170 124 170 70 C 170 45 157 28 139 28 C 120 28 108 45 108 72 V 178 C 108 206 125 224 150 224 C 181 224 210 204 226 176"/>
+</svg>
