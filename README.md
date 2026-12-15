@@ -87,7 +87,8 @@ Which files `--write` cleans follows from `source`:
   any other `.json` file there loses the keys it shares with the unused ones.
 - `source: 'en/common.json'`: the file `common.json` in every language directory, and no other
   file. Other namespaces (`en/home.json`) are left alone; run deleatur with a second configuration
-  file (`--config`) to clean those.
+  file (`--config`) to clean those. Every directory in `locales` counts as a language, so keep
+  only language directories there.
 
 Files with these extensions are scanned: `ts`, `tsx`, `mts`, `cts`, `js`, `jsx`, `mjs`, `cjs`,
 `vue`, `json`, `html`. Use `exclude` to leave out tests: a key that only a test uses is unused.
@@ -148,8 +149,9 @@ reported as stale.
 
 ## The property parser
 
-`PropertyParser` follows the chain behind each accessor for as long as the path exists in the
-source locale:
+An accessor is the name under which your code holds the translations, such as `t`, or `t.value`
+for a Vue ref. `PropertyParser` follows the chain behind each accessor for as long as the path
+exists in the source locale:
 
 - `t.common.save` ends on a key: that key is used.
 - `t.value.menu[name]` or `Object.keys(t.value.menu)` ends on a parent: the pattern `menu.*`
@@ -213,7 +215,7 @@ The catalogue offers `has(key)`, `isParent(path)`, `keys`, `separators` and
 `keyCharacterClass` (the body of a regular-expression character class that matches one key
 character). `parsers` replaces the default, so list `LiteralParser.create()` as well when you
 want both. A parser that throws, or returns something else, stops the run before anything is
-written.
+written. The name `directive` is taken by the `i18n-keep` parser.
 
 ## Command line
 
@@ -222,6 +224,7 @@ npx deleatur                    # report, change nothing
 npx deleatur --write            # remove the unused keys from every locale file
 npx deleatur --dry-run          # show what --write would remove from each file, change nothing
 npx deleatur --config <path>    # use another configuration file
+npx deleatur --help             # show the options
 ```
 
 With Bun, write `bunx deleatur`; with Yarn, `yarn deleatur`.
@@ -253,13 +256,13 @@ can hide; the cure is to write those keys out in the code.
 `--write` removes each unused key from every locale file that has it and, in nested files,
 removes parent objects that end up empty. It asks for no confirmation: review the change in
 your own diff. A locale file from which nothing is removed is not written. A file that is
-written keeps its indentation, key order and final newline. When a locale file that would lose a key cannot be
-written back exactly (minified, CRLF line endings, unusual spacing), deleatur stops before it
-changes any file.
+written keeps its indentation, key order and final newline. When a locale file that would lose a
+key cannot be written back exactly (minified, CRLF line endings, unusual spacing), deleatur stops
+before it changes any file.
 
 `--dry-run` does everything `--write` does except the writing. It ends the report with one line
 per locale file, such as `Would remove 2 keys from en.json`, and fails where `--write` would
-fail.
+fail. Given together with `--write`, it wins: nothing is written.
 
 The exit code is 0 on success and 1 on an error, such as a missing configuration file.
 
@@ -267,7 +270,8 @@ The exit code is 0 on success and 1 on an error, such as a missing configuration
 
 [`examples/`](examples/) holds one small project per popular i18n library, each with its
 configuration, its locale files in that library's format, and the report deleatur gives for it:
-i18next (one file per language, and one file per namespace), vue-i18n, ngx-translate, react-intl, next-intl, Paraglide and intl-t.
+i18next (one file per language, and one file per namespace), vue-i18n, ngx-translate, react-intl,
+next-intl, Paraglide and intl-t.
 
 ## What it does not do
 
@@ -294,6 +298,10 @@ const report = deleatur.analyse()
 deleatur.prune(report.unused)
 ```
 
+`analyse()` changes nothing. `prune(keys, true)` is the dry run: it returns what would be removed
+from each file and writes nothing. Both throw a `DeleaturError`, which has a `code` such as
+`LOCALE_INVALID` and sometimes a `hint`.
+
 In TypeScript, the types come as `DeleaturTypes`:
 
 ```ts
@@ -310,4 +318,4 @@ See [DEVELOPMENT.md](DEVELOPMENT.md).
 
 ## License
 
-MIT
+[MIT](LICENSE)

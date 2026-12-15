@@ -76,6 +76,7 @@ test/
   functional/specs/      Functional tests: the built CLI against the example projects
   fixtures/              Fixture projects: one with string keys, one with property chains
 examples/                One small project per popular i18n library (see examples/README.md)
+assets/logo/             The logo files and their usage guide (see assets/logo/README.md)
 .github/
   workflows/             Checks (checks.yml), CodeQL analysis (codeql.yml) and npm publishing (publish.yml)
   actions/setup/         Shared job setup: Bun, cached dependencies
