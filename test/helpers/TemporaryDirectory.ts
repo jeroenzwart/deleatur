@@ -1,6 +1,6 @@
-import { cpSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { cpSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
-import { join } from 'node:path'
+import { dirname, join } from 'node:path'
 
 export default class TemporaryDirectory {
   public readonly path: string
@@ -26,7 +26,7 @@ export default class TemporaryDirectory {
   }
 
   /**
-   * Write a file into the directory and return its absolute path.
+   * Write a file into the directory, creating its folders, and return its absolute path.
    *
    * @param {string} fileName File name relative to the directory.
    * @param {string} content File content.
@@ -35,6 +35,7 @@ export default class TemporaryDirectory {
    */
   public write(fileName: string, content: string): string {
     const filePath: string = join(this.path, fileName)
+    mkdirSync(dirname(filePath), { recursive: true })
     writeFileSync(filePath, content)
 
     return filePath
