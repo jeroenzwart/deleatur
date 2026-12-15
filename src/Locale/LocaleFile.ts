@@ -1,0 +1,171 @@
+import LexiconError from '@/Errors/LexiconError'
+import KeyCatalogue from '@/Locale/KeyCatalogue'
+import { readFileSync, writeFileSync } from 'node:fs'
+
+type Tree = Record<string, unknown>
+
+const FIRST_PROPERTY_INDENTATION: RegExp = /^\s*\{[\r\n]*([ \t]+)"/
+const DEFAULT_INDENTATION: string = '  '
+
+export default class LocaleFile {
+  public readonly path: string
+  public readonly tree: Tree
+  private readonly nested: boolean
+  private readonly indentation: string
+  private readonly finalNewline: string
+  private readonly reproducible: boolean
+  private removed: number = 0
+
+  /**
+   * Read and parse a locale file.
+   *
+   * @param {string} path Absolute path of the file.
+   *
+   * @throws {LexiconError} LOCALE_UNREADABLE for a missing file or invalid JSON.
+   * @throws {LexiconError} LOCALE_INVALID when the file does not contain a JSON object.
+   *
+   * @public
+   */
+  public static read(path: string): LocaleFile {
+    let text: string
+    let tree: unknown
+    try {
+      text = readFileSync(path, 'utf-8')
+      tree = JSON.parse(text)
+    } catch (error) {
+      const reason: string = error instanceof Error ? error.message : String(error)
+
+      throw new LexiconError('LOCALE_UNREADABLE', `Cannot read the locale file ${path}: ${reason}`)
+    }
+
+    return new LocaleFile(path, text, tree)
+  }
+
+  /**
+   * Detect the layout of the file and whether it can be reproduced exactly.
+   *
+   * @param {string} path Absolute path of the file.
+   * @param {string} text The file content as read.
+   * @param {unknown} tree The parsed content.
+   *
+   * @throws {LexiconError} LOCALE_INVALID when the content is not a JSON object.
+   *
+   * @public
+   */
+  public constructor(path: string, text: string, tree: unknown) {
+    if (KeyCatalogue.isPlainObject(tree) === false) {
+      throw new LexiconError(
+        'LOCALE_INVALID',
+        `The locale file ${path} must contain a JSON object.`,
+      )
+    }
+
+    this.path = path
+    this.tree = tree
+    this.nested = KeyCatalogue.isNested(tree)
+    this.indentation = FIRST_PROPERTY_INDENTATION.exec(text)?.[1] ?? DEFAULT_INDENTATION
+    this.finalNewline = text.endsWith('\n') ? '\n' : ''
+    this.reproducible = this.serialise() === text
+  }
+
+  /**
+   * Remove the keys this file has and return how many were removed. In a nested file a parent
+   * that ends up empty is removed too.
+   *
+   * @param {Iterable<string>} keys Keys to remove.
+   *
+   * @public
+   */
+  public remove(keys: Iterable<string>): number {
+    let removed: number = 0
+    for (const key of keys) {
+      const segments: string[] = this.nested ? key.split('.') : [key]
+      if (this.removePath(this.tree, segments) === true) {
+        removed++
+      }
+    }
+    this.removed += removed
+
+    return removed
+  }
+
+  /**
+   * Make sure the file can be written back without changing anything but the removed keys.
+   *
+   * @throws {LexiconError} LOCALE_LAYOUT_UNSUPPORTED when the layout cannot be reproduced.
+   *
+   * @public
+   */
+  public assertWritable(): void {
+    if (this.reproducible === false) {
+      throw new LexiconError(
+        'LOCALE_LAYOUT_UNSUPPORTED',
+        `Cannot rewrite the locale file ${this.path} without changing its layout.`,
+        'Format the file as JSON.stringify does: one property per line, LF line endings, no duplicate keys.',
+      )
+    }
+  }
+
+  /**
+   * Write the file back when something was removed; returns whether it wrote.
+   *
+   * @throws {LexiconError} LOCALE_LAYOUT_UNSUPPORTED when the layout cannot be reproduced.
+   *
+   * @public
+   */
+  public write(): boolean {
+    if (this.removed === 0) {
+      return false
+    }
+
+    this.assertWritable()
+    writeFileSync(this.path, this.serialise())
+
+    return true
+  }
+
+  /**
+   * The tree as text, in the layout the file was read with.
+   *
+   * @private
+   */
+  private serialise(): string {
+    return `${JSON.stringify(this.tree, null, this.indentation)}${this.finalNewline}`
+  }
+
+  /**
+   * Remove the value at a path; only a value that is not itself a parent is removed.
+   *
+   * @param {Tree} node The object the path starts in.
+   * @param {string[]} segments The remaining path.
+   *
+   * @private
+   */
+  private removePath(node: Tree, segments: string[]): boolean {
+    const segment: string = segments[0] as string
+    if (Object.hasOwn(node, segment) === false) {
+      return false
+    }
+
+    const value: unknown = node[segment]
+    const isParent: boolean = this.nested && KeyCatalogue.isPlainObject(value)
+    if (segments.length === 1) {
+      if (isParent === true) {
+        return false
+      }
+      delete node[segment]
+
+      return true
+    }
+    if (isParent === false) {
+      return false
+    }
+
+    const removed: boolean = this.removePath(value as Tree, segments.slice(1))
+    if (removed === true && Object.keys(value as Tree).length === 0) {
+      delete node[segment]
+    }
+
+    return removed
+  }
+}
