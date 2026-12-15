@@ -74,6 +74,7 @@ export default {
 | `source`  | yes      | The locale file, inside `locales`, that defines which keys exist: `en.json` or `en/common.json`.                                   |
 | `include` | yes      | Directories with source code. The locale directory and `node_modules` are always skipped.                                          |
 | `exclude` | no       | Skip files whose project-relative path contains an entry; `*` matches any run of characters. Example: `['.spec.', 'legacy/*.js']`. |
+| `ignore`  | no       | Keys that are never reported or removed: exact keys, or patterns with `*`. Example: `['LEGAL.*', 'APP.NAME']`.                     |
 | `parsers` | no       | The parsers to run. Default: the literal parser. The `i18n-keep` directive is always read.                                         |
 
 Paths are relative to the configuration file. Locale files are JSON, either flat
@@ -128,6 +129,22 @@ comment, in any scanned file:
 Each entry is a pattern, or an exact key when it has no `*`. Put the line next to the code
 that receives the keys, so it disappears together with that code. An entry that no longer
 matches any key is reported as stale.
+
+Keys that belong to no place in the code, such as keys another application reads from the same
+locale files, go in the configuration instead:
+
+```js
+export default {
+  locales: 'app/i18n',
+  source: 'en-gb.json',
+  include: ['app'],
+  ignore: ['LEGAL.*', 'APP.NAME'],
+}
+```
+
+An `ignore` entry works like an `i18n-keep` entry: the keys it names count as used, the report
+lists a pattern with `configuration` as its origin, and an entry that no longer matches any key is
+reported as stale.
 
 ## The property parser
 
@@ -223,7 +240,7 @@ Patterns protecting keys that are not written out
   1  *.ERROR.#*   app/src/errors.ts:2
   1  RULES.#*     app/src/errors.ts:1
 
-Stale i18n-keep entries
+Stale i18n-keep and ignore entries
   GONE.*  app/src/stale.ts:1
 
 Run "deleatur --write" to remove the unused keys from every locale file.

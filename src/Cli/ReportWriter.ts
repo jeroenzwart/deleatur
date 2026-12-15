@@ -34,7 +34,7 @@ class ReportWriter {
         ]),
       ),
       this.section(
-        'Stale i18n-keep entries',
+        'Stale i18n-keep and ignore entries',
         report.stale.map((row: Deleatur.StaleEntry): string[] => [row.entry, row.origin]),
       ),
       this.closing(report, results, dryRun),

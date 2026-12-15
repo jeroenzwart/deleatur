@@ -11,6 +11,7 @@ import { join, relative, resolve, sep } from 'node:path'
 
 const LOCALE_EXTENSION: string = '.json'
 const DIRECTIVE_PARSER: string = DirectiveParser.create().name
+const IGNORE_ORIGIN: string = 'configuration'
 
 export default class Deleatur {
   private readonly config: DeleaturTypes.Config
@@ -83,7 +84,7 @@ export default class Deleatur {
         ),
     )
 
-    return UsageResolver.resolve(findings, catalogue)
+    return UsageResolver.resolve([...findings, ...this.ignored()], catalogue)
   }
 
   /**
@@ -171,6 +172,21 @@ export default class Deleatur {
     } catch {
       return false
     }
+  }
+
+  /**
+   * The `ignore` entries of the configuration as findings. They count as declared, like an
+   * `i18n-keep` entry, so one that no longer matches any key is reported as stale.
+   *
+   * @private
+   */
+  private ignored(): DeleaturTypes.Finding[] {
+    return (this.config.ignore ?? []).map((entry: string): DeleaturTypes.Finding => ({
+      ...(entry.includes('*') ? { pattern: entry } : { key: entry }),
+      // Borrowed name: UsageResolver reports stale entries for the directive parser only.
+      parser: DIRECTIVE_PARSER,
+      origin: IGNORE_ORIGIN,
+    }))
   }
 
   /**

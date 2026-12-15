@@ -100,6 +100,32 @@ describe('@/Deleatur', (): void => {
       expect(report.stale).toEqual([{ entry: 'GONE.*', origin: 'app/src/stale.ts:1' }])
     })
 
+    it('should keep the keys and patterns that the configuration ignores', (): void => {
+      const report: DeleaturTypes.Report = Deleatur.create(
+        { ...flat, ignore: ['DEAD.KEY', 'HOURS.O*'] },
+        directory.path,
+      ).analyse()
+
+      expect(report.unused).toEqual([])
+      expect(report.patterns).toContainEqual({
+        pattern: 'HOURS.O*',
+        protects: 1,
+        origin: 'configuration',
+      })
+    })
+
+    it('should report an ignore entry that matches no key as stale', (): void => {
+      const report: DeleaturTypes.Report = Deleatur.create(
+        { ...flat, ignore: ['GONE.KEY', 'GONE.*'] },
+        directory.path,
+      ).analyse()
+
+      expect(report.stale).toEqual([
+        { entry: 'GONE.KEY', origin: 'configuration' },
+        { entry: 'GONE.*', origin: 'configuration' },
+      ])
+    })
+
     it('should stop when a custom parser throws or returns something that is not a usage', (): void => {
       const parsers: DeleaturTypes.Parser[] = [
         {

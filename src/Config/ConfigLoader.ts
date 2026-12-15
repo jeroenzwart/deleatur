@@ -107,6 +107,9 @@ class ConfigLoader {
     if (candidate.exclude !== undefined && this.isFilledStringArray(candidate.exclude) === false) {
       throw this.invalid('"exclude" must be an array of non-empty strings.')
     }
+    if (candidate.ignore !== undefined && this.isFilledStringArray(candidate.ignore) === false) {
+      throw this.invalid('"ignore" must be an array of keys or patterns.')
+    }
     if (candidate.parsers !== undefined && this.isParserArray(candidate.parsers) === false) {
       throw this.invalid('"parsers" must be an array of objects with a name and a parse function.')
     }

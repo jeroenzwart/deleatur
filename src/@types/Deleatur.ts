@@ -14,6 +14,11 @@ export namespace Deleatur {
     include: string[]
     /** Skip files whose project-relative path contains an entry; `*` matches any run of characters. */
     exclude?: string[]
+    /**
+     * Keys that are never reported or removed, whatever the code does: an exact key, or a pattern
+     * in which `*` stands for one or more characters.
+     */
+    ignore?: string[]
     /** Parsers to run; defaults to the literal parser. The directive parser always runs. */
     parsers?: Parser[]
   }
