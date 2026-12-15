@@ -1,12 +1,12 @@
-import type { Lexicon } from '@@types/Lexicon'
-import LexiconError from '@/Errors/LexiconError'
+import type { Deleatur } from '@@types/Deleatur'
+import DeleaturError from '@/Errors/DeleaturError'
 import { existsSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
 
 type Candidate = Record<string, unknown>
 
-const FILE_NAMES: string[] = ['lexicon.config.mjs', 'lexicon.config.js', 'lexicon.config.cjs']
+const FILE_NAMES: string[] = ['deleatur.config.mjs', 'deleatur.config.js', 'deleatur.config.cjs']
 
 class ConfigLoader {
   /**
@@ -16,15 +16,15 @@ class ConfigLoader {
    * @param {string} workingDirectory Directory to look in.
    * @param {string} explicitPath Optional path of the file, relative to the working directory.
    *
-   * @throws {LexiconError} CONFIG_NOT_FOUND when there is no configuration file.
-   * @throws {LexiconError} CONFIG_INVALID when the file cannot be loaded or a field is invalid.
+   * @throws {DeleaturError} CONFIG_NOT_FOUND when there is no configuration file.
+   * @throws {DeleaturError} CONFIG_INVALID when the file cannot be loaded or a field is invalid.
    *
    * @public
    */
   public async load(
     workingDirectory: string,
     explicitPath?: string,
-  ): Promise<Lexicon.LoadedConfig> {
+  ): Promise<Deleatur.LoadedConfig> {
     const path: string = this.locate(workingDirectory, explicitPath)
     const config: unknown = await this.import(path)
     this.validate(config)
@@ -38,7 +38,7 @@ class ConfigLoader {
    * @param {string} workingDirectory Directory to look in.
    * @param {string | undefined} explicitPath Path given on the command line, if any.
    *
-   * @throws {LexiconError} CONFIG_NOT_FOUND when the file does not exist.
+   * @throws {DeleaturError} CONFIG_NOT_FOUND when the file does not exist.
    *
    * @private
    */
@@ -49,10 +49,10 @@ class ConfigLoader {
         : [resolve(workingDirectory, explicitPath)]
     const found: string | undefined = candidates.find((path: string): boolean => existsSync(path))
     if (found === undefined) {
-      throw new LexiconError(
+      throw new DeleaturError(
         'CONFIG_NOT_FOUND',
         `No configuration file found: ${candidates.join(', ')}.`,
-        'Create lexicon.config.mjs in the project root, or pass --config <path>.',
+        'Create deleatur.config.mjs in the project root, or pass --config <path>.',
       )
     }
 
@@ -64,7 +64,7 @@ class ConfigLoader {
    *
    * @param {string} path Absolute path of the file.
    *
-   * @throws {LexiconError} CONFIG_INVALID when the file cannot be imported.
+   * @throws {DeleaturError} CONFIG_INVALID when the file cannot be imported.
    *
    * @private
    */
@@ -76,7 +76,7 @@ class ConfigLoader {
     } catch (error) {
       const reason: string = error instanceof Error ? error.message : String(error)
 
-      throw new LexiconError('CONFIG_INVALID', `Cannot load ${path}: ${reason}`)
+      throw new DeleaturError('CONFIG_INVALID', `Cannot load ${path}: ${reason}`)
     }
   }
 
@@ -85,11 +85,11 @@ class ConfigLoader {
    *
    * @param {unknown} config The default export of the configuration file.
    *
-   * @throws {LexiconError} CONFIG_INVALID naming the first field that is invalid.
+   * @throws {DeleaturError} CONFIG_INVALID naming the first field that is invalid.
    *
    * @private
    */
-  private validate(config: unknown): asserts config is Lexicon.Config {
+  private validate(config: unknown): asserts config is Deleatur.Config {
     if (typeof config !== 'object' || config === null) {
       throw this.invalid('The configuration file must have an object as its default export.')
     }
@@ -119,8 +119,8 @@ class ConfigLoader {
    *
    * @private
    */
-  private invalid(message: string): LexiconError {
-    return new LexiconError('CONFIG_INVALID', message)
+  private invalid(message: string): DeleaturError {
+    return new DeleaturError('CONFIG_INVALID', message)
   }
 
   /**
@@ -163,7 +163,7 @@ class ConfigLoader {
    *
    * @private
    */
-  private isParserArray(value: unknown): value is Lexicon.Parser[] {
+  private isParserArray(value: unknown): value is Deleatur.Parser[] {
     return (
       Array.isArray(value) &&
       value.every((item: unknown): boolean => {

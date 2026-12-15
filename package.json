@@ -1,5 +1,5 @@
 {
-  "name": "@jeroenzwart/lexicon",
+  "name": "@jeroenzwart/deleatur",
   "version": "0.0.0",
   "description": "Find and remove the translation keys your code no longer uses",
   "keywords": [
@@ -12,11 +12,11 @@
   "license": "MIT",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/jeroenzwart/lexicon.git"
+    "url": "git+https://github.com/jeroenzwart/deleatur.git"
   },
   "type": "module",
   "bin": {
-    "lexicon": "dist/bin/lexicon.js"
+    "deleatur": "dist/bin/deleatur.js"
   },
   "main": "./dist/src/index.cjs",
   "module": "./dist/src/index.js",

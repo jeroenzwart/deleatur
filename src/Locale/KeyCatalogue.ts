@@ -1,5 +1,5 @@
-import type { Lexicon } from '@@types/Lexicon'
-import LexiconError from '@/Errors/LexiconError'
+import type { Deleatur } from '@@types/Deleatur'
+import DeleaturError from '@/Errors/DeleaturError'
 
 type Tree = Record<string, unknown>
 
@@ -7,7 +7,7 @@ const ORDINARY_CHARACTER: RegExp = /[A-Za-z0-9\s'"`]/
 const UNRECOGNISABLE_CHARACTER: RegExp = /[\s'"`]/
 const CLASS_SPECIAL_CHARACTER: RegExp = /[\\\]^-]/g
 
-export default class KeyCatalogue implements Lexicon.Catalogue {
+export default class KeyCatalogue implements Deleatur.Catalogue {
   public readonly keys: ReadonlySet<string>
   public readonly separators: ReadonlySet<string>
   public readonly keyCharacterClass: string
@@ -17,7 +17,7 @@ export default class KeyCatalogue implements Lexicon.Catalogue {
    *
    * @param {unknown} tree Parsed JSON of the source locale file.
    *
-   * @throws {LexiconError} LOCALE_INVALID when the content is not an object.
+   * @throws {DeleaturError} LOCALE_INVALID when the content is not an object.
    *
    * @public
    */
@@ -52,13 +52,16 @@ export default class KeyCatalogue implements Lexicon.Catalogue {
    *
    * @param {unknown} tree Parsed JSON of the source locale file.
    *
-   * @throws {LexiconError} LOCALE_INVALID when the content is not an object.
+   * @throws {DeleaturError} LOCALE_INVALID when the content is not an object.
    *
    * @public
    */
   public constructor(tree: unknown) {
     if (KeyCatalogue.isPlainObject(tree) === false) {
-      throw new LexiconError('LOCALE_INVALID', 'The source locale file must contain a JSON object.')
+      throw new DeleaturError(
+        'LOCALE_INVALID',
+        'The source locale file must contain a JSON object.',
+      )
     }
 
     // A key with whitespace or a quote can never be recognised in code: leave it alone.

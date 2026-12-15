@@ -22,7 +22,7 @@ export default tseslint.config(
   {
     plugins: {
       '@stylistic': stylistic,
-      'lexicon': {
+      'deleatur': {
         rules: {
           'no-negation-operator': noNegationOperator,
         },
@@ -37,7 +37,7 @@ export default tseslint.config(
         'error',
         { blankLine: 'always', prev: '*', next: 'return' },
       ],
-      'lexicon/no-negation-operator': 'error',
+      'deleatur/no-negation-operator': 'error',
       '@typescript-eslint/no-explicit-any': 'warn',
       '@typescript-eslint/no-unsafe-function-type': 'warn',
       '@typescript-eslint/no-empty-object-type': 'warn',

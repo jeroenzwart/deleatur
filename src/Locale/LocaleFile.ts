@@ -1,4 +1,4 @@
-import LexiconError from '@/Errors/LexiconError'
+import DeleaturError from '@/Errors/DeleaturError'
 import KeyCatalogue from '@/Locale/KeyCatalogue'
 import { accessSync, constants, readFileSync, writeFileSync } from 'node:fs'
 
@@ -23,8 +23,8 @@ export default class LocaleFile {
    *
    * @param {string} path Absolute path of the file.
    *
-   * @throws {LexiconError} LOCALE_UNREADABLE for a missing file or invalid JSON.
-   * @throws {LexiconError} LOCALE_INVALID when the file does not contain a JSON object.
+   * @throws {DeleaturError} LOCALE_UNREADABLE for a missing file or invalid JSON.
+   * @throws {DeleaturError} LOCALE_INVALID when the file does not contain a JSON object.
    *
    * @public
    */
@@ -37,7 +37,7 @@ export default class LocaleFile {
     } catch (error) {
       const reason: string = error instanceof Error ? error.message : String(error)
 
-      throw new LexiconError('LOCALE_UNREADABLE', `Cannot read the locale file ${path}: ${reason}`)
+      throw new DeleaturError('LOCALE_UNREADABLE', `Cannot read the locale file ${path}: ${reason}`)
     }
 
     return new LocaleFile(path, text, tree)
@@ -50,13 +50,13 @@ export default class LocaleFile {
    * @param {string} text The file content as read.
    * @param {unknown} tree The parsed content.
    *
-   * @throws {LexiconError} LOCALE_INVALID when the content is not a JSON object.
+   * @throws {DeleaturError} LOCALE_INVALID when the content is not a JSON object.
    *
    * @public
    */
   public constructor(path: string, text: string, tree: unknown) {
     if (KeyCatalogue.isPlainObject(tree) === false) {
-      throw new LexiconError(
+      throw new DeleaturError(
         'LOCALE_INVALID',
         `The locale file ${path} must contain a JSON object.`,
       )
@@ -96,8 +96,8 @@ export default class LocaleFile {
   /**
    * Make sure the file can be written back without changing anything but the removed keys.
    *
-   * @throws {LexiconError} LOCALE_LAYOUT_UNSUPPORTED when the layout cannot be reproduced.
-   * @throws {LexiconError} LOCALE_UNWRITABLE when the file may not be written to.
+   * @throws {DeleaturError} LOCALE_LAYOUT_UNSUPPORTED when the layout cannot be reproduced.
+   * @throws {DeleaturError} LOCALE_UNWRITABLE when the file may not be written to.
    *
    * @public
    */
@@ -105,11 +105,11 @@ export default class LocaleFile {
     try {
       accessSync(this.path, constants.W_OK)
     } catch {
-      throw new LexiconError('LOCALE_UNWRITABLE', `Cannot write to the locale file ${this.path}.`)
+      throw new DeleaturError('LOCALE_UNWRITABLE', `Cannot write to the locale file ${this.path}.`)
     }
 
     if (this.reproducible === false) {
-      throw new LexiconError(
+      throw new DeleaturError(
         'LOCALE_LAYOUT_UNSUPPORTED',
         `Cannot rewrite the locale file ${this.path} without changing its layout.`,
         'Format the file as JSON.stringify does: one property per line, LF line endings, no duplicate keys. Keys that look like numbers must come first in their object, in ascending order.',
@@ -120,7 +120,7 @@ export default class LocaleFile {
   /**
    * Write the file back when something was removed; returns whether it wrote.
    *
-   * @throws {LexiconError} LOCALE_LAYOUT_UNSUPPORTED when the layout cannot be reproduced.
+   * @throws {DeleaturError} LOCALE_LAYOUT_UNSUPPORTED when the layout cannot be reproduced.
    *
    * @public
    */

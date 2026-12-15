@@ -63,4 +63,4 @@ jobs:
           node-version: 22
       - run: bun run build
       - name: Smoke test the CLI against the fixture project
-        run: cd test/fixtures/flat-project && node ../../../dist/bin/lexicon.js
+        run: cd test/fixtures/flat-project && node ../../../dist/bin/deleatur.js

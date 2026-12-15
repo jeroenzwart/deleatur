@@ -1,5 +1,5 @@
-import type { Lexicon as LexiconTypes } from '@@types/Lexicon'
-import LexiconError from '@/Errors/LexiconError'
+import type { Deleatur as DeleaturTypes } from '@@types/Deleatur'
+import DeleaturError from '@/Errors/DeleaturError'
 import KeyCatalogue from '@/Locale/KeyCatalogue'
 import LocaleFile from '@/Locale/LocaleFile'
 import DirectiveParser from '@/Parser/DirectiveParser'
@@ -12,38 +12,38 @@ import { join, relative, resolve, sep } from 'node:path'
 const LOCALE_EXTENSION: string = '.json'
 const DIRECTIVE_PARSER: string = DirectiveParser.create().name
 
-export default class Lexicon {
-  private readonly config: LexiconTypes.Config
+export default class Deleatur {
+  private readonly config: DeleaturTypes.Config
   private readonly root: string
 
   /**
-   * Create a lexicon for one project.
+   * Create a deleatur for one project.
    *
-   * @param {LexiconTypes.Config} config The project's configuration.
+   * @param {DeleaturTypes.Config} config The project's configuration.
    * @param {string} root Directory that the paths in the configuration are relative to.
    *
    * @public
    */
-  public static create(config: LexiconTypes.Config, root: string): Lexicon {
-    return new Lexicon(config, root)
+  public static create(config: DeleaturTypes.Config, root: string): Deleatur {
+    return new Deleatur(config, root)
   }
 
   /**
    * Store the configuration and the root.
    *
-   * @param {LexiconTypes.Config} config The project's configuration.
+   * @param {DeleaturTypes.Config} config The project's configuration.
    * @param {string} root Directory that the paths in the configuration are relative to.
    *
-   * @throws {LexiconError} CONFIG_INVALID when a parser takes the name of the directive parser.
+   * @throws {DeleaturError} CONFIG_INVALID when a parser takes the name of the directive parser.
    *
    * @public
    */
-  public constructor(config: LexiconTypes.Config, root: string) {
+  public constructor(config: DeleaturTypes.Config, root: string) {
     const names: string[] = (config.parsers ?? []).map(
-      (parser: LexiconTypes.Parser): string => parser.name,
+      (parser: DeleaturTypes.Parser): string => parser.name,
     )
     if (names.includes(DIRECTIVE_PARSER) === true) {
-      throw new LexiconError(
+      throw new DeleaturError(
         'CONFIG_INVALID',
         `"parsers" must not contain a parser named "${DIRECTIVE_PARSER}": the i18n-keep parser has that name.`,
       )
@@ -56,29 +56,29 @@ export default class Lexicon {
   /**
    * Find out which keys of the source locale no code uses. Changes nothing.
    *
-   * @throws {LexiconError} LOCALE_UNREADABLE, LOCALE_INVALID, SOURCE_UNREADABLE, PARSER_FAILED
+   * @throws {DeleaturError} LOCALE_UNREADABLE, LOCALE_INVALID, SOURCE_UNREADABLE, PARSER_FAILED
    *
    * @public
    */
-  public analyse(): LexiconTypes.Report {
+  public analyse(): DeleaturTypes.Report {
     const source: LocaleFile = LocaleFile.read(join(this.localesPath(), this.config.source))
     const catalogue: KeyCatalogue = KeyCatalogue.create(source.tree)
-    const parsers: LexiconTypes.Parser[] = [
+    const parsers: DeleaturTypes.Parser[] = [
       ...(this.config.parsers ?? [LiteralParser.create()]),
       DirectiveParser.create(),
     ]
-    const files: LexiconTypes.SourceFile[] = SourceFileFinder.find(this.root, this.config)
+    const files: DeleaturTypes.SourceFile[] = SourceFileFinder.find(this.root, this.config)
     if (files.length === 0) {
-      throw new LexiconError(
+      throw new DeleaturError(
         'SOURCE_UNREADABLE',
         'No source files found, so every key would count as unused.',
         'Check the "include" and "exclude" entries of the configuration.',
       )
     }
 
-    const findings: LexiconTypes.Finding[] = files.flatMap(
-      (file: LexiconTypes.SourceFile): LexiconTypes.Finding[] =>
-        parsers.flatMap((parser: LexiconTypes.Parser): LexiconTypes.Finding[] =>
+    const findings: DeleaturTypes.Finding[] = files.flatMap(
+      (file: DeleaturTypes.SourceFile): DeleaturTypes.Finding[] =>
+        parsers.flatMap((parser: DeleaturTypes.Parser): DeleaturTypes.Finding[] =>
           this.findings(parser, file, catalogue),
         ),
     )
@@ -93,14 +93,14 @@ export default class Lexicon {
    * @param {string[]} unused The keys to remove, as reported by `analyse()`.
    * @param {boolean} dryRun Only count what would be removed.
    *
-   * @throws {LexiconError} LOCALE_UNREADABLE, LOCALE_INVALID, LOCALE_LAYOUT_UNSUPPORTED, LOCALE_UNWRITABLE
+   * @throws {DeleaturError} LOCALE_UNREADABLE, LOCALE_INVALID, LOCALE_LAYOUT_UNSUPPORTED, LOCALE_UNWRITABLE
    *
    * @public
    */
-  public prune(unused: string[], dryRun: boolean = false): LexiconTypes.PruneResult[] {
+  public prune(unused: string[], dryRun: boolean = false): DeleaturTypes.PruneResult[] {
     const files: LocaleFile[] = this.localeFiles()
-    const results: LexiconTypes.PruneResult[] = files.map(
-      (file: LocaleFile): LexiconTypes.PruneResult => ({
+    const results: DeleaturTypes.PruneResult[] = files.map(
+      (file: LocaleFile): DeleaturTypes.PruneResult => ({
         file: relative(this.localesPath(), file.path).split(sep).join('/'),
         removed: file.remove(unused),
       }),
@@ -136,7 +136,7 @@ export default class Lexicon {
    * file in the locale directory. With a source in a language directory, such as
    * `en/common.json`: the file with that name in every language directory, and no other file.
    *
-   * @throws {LexiconError} LOCALE_UNREADABLE when the directory or a file cannot be read.
+   * @throws {DeleaturError} LOCALE_UNREADABLE when the directory or a file cannot be read.
    *
    * @private
    */
@@ -147,7 +147,7 @@ export default class Lexicon {
     try {
       names = readdirSync(directory)
     } catch {
-      throw new LexiconError('LOCALE_UNREADABLE', `Cannot read the locale directory ${directory}.`)
+      throw new DeleaturError('LOCALE_UNREADABLE', `Cannot read the locale directory ${directory}.`)
     }
 
     return names
@@ -176,19 +176,19 @@ export default class Lexicon {
   /**
    * Run one parser on one file and label what it finds with the parser and the origin.
    *
-   * @param {LexiconTypes.Parser} parser The parser to run.
-   * @param {LexiconTypes.SourceFile} file The source file.
-   * @param {LexiconTypes.Catalogue} catalogue The keys that exist.
+   * @param {DeleaturTypes.Parser} parser The parser to run.
+   * @param {DeleaturTypes.SourceFile} file The source file.
+   * @param {DeleaturTypes.Catalogue} catalogue The keys that exist.
    *
-   * @throws {LexiconError} PARSER_FAILED when the parser throws or returns something else than usages.
+   * @throws {DeleaturError} PARSER_FAILED when the parser throws or returns something else than usages.
    *
    * @private
    */
   private findings(
-    parser: LexiconTypes.Parser,
-    file: LexiconTypes.SourceFile,
-    catalogue: LexiconTypes.Catalogue,
-  ): LexiconTypes.Finding[] {
+    parser: DeleaturTypes.Parser,
+    file: DeleaturTypes.SourceFile,
+    catalogue: DeleaturTypes.Catalogue,
+  ): DeleaturTypes.Finding[] {
     let usages: unknown
     try {
       usages = parser.parse(file, catalogue)
@@ -205,7 +205,7 @@ export default class Lexicon {
       )
     }
 
-    return usages.map((usage: LexiconTypes.Usage): LexiconTypes.Finding => ({
+    return usages.map((usage: DeleaturTypes.Usage): DeleaturTypes.Finding => ({
       ...usage,
       parser: parser.name,
       origin: usage.line === undefined ? file.path : `${file.path}:${usage.line}`,
@@ -219,7 +219,7 @@ export default class Lexicon {
    *
    * @private
    */
-  private areUsages(value: unknown): value is LexiconTypes.Usage[] {
+  private areUsages(value: unknown): value is DeleaturTypes.Usage[] {
     return (
       Array.isArray(value) &&
       value.every((usage: unknown): boolean => {
@@ -240,18 +240,18 @@ export default class Lexicon {
   /**
    * A PARSER_FAILED error that names the parser and the file.
    *
-   * @param {LexiconTypes.Parser} parser The parser that failed.
-   * @param {LexiconTypes.SourceFile} file The file it failed on.
+   * @param {DeleaturTypes.Parser} parser The parser that failed.
+   * @param {DeleaturTypes.SourceFile} file The file it failed on.
    * @param {string} reason What went wrong.
    *
    * @private
    */
   private parserFailed(
-    parser: LexiconTypes.Parser,
-    file: LexiconTypes.SourceFile,
+    parser: DeleaturTypes.Parser,
+    file: DeleaturTypes.SourceFile,
     reason: string,
-  ): LexiconError {
-    return new LexiconError(
+  ): DeleaturError {
+    return new DeleaturError(
       'PARSER_FAILED',
       `The parser "${parser.name}" failed on ${file.path}: ${reason}`,
     )

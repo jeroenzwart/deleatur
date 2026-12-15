@@ -1,22 +1,22 @@
-import type { Lexicon } from '@@types/Lexicon'
+import type { Deleatur } from '@@types/Deleatur'
 
 const INDENTATION: string = '  '
-const ADVICE: string = 'Run "lexicon --write" to remove the unused keys from every locale file.'
+const ADVICE: string = 'Run "deleatur --write" to remove the unused keys from every locale file.'
 
 class ReportWriter {
   /**
    * Render a report as text. Sections without rows are left out. With prune results, the advice
    * to run `--write` makes way for one line per file that lost keys.
    *
-   * @param {Lexicon.Report} report The report of an analysis.
-   * @param {Lexicon.PruneResult[]} results What was removed, when `--write` or `--dry-run` ran.
+   * @param {Deleatur.Report} report The report of an analysis.
+   * @param {Deleatur.PruneResult[]} results What was removed, when `--write` or `--dry-run` ran.
    * @param {boolean} dryRun Whether the results are of a dry run.
    *
    * @public
    */
   public write(
-    report: Lexicon.Report,
-    results?: Lexicon.PruneResult[],
+    report: Deleatur.Report,
+    results?: Deleatur.PruneResult[],
     dryRun: boolean = false,
   ): string {
     const sections: string[][] = [
@@ -27,7 +27,7 @@ class ReportWriter {
       ),
       this.section(
         'Patterns protecting keys that are not written out',
-        report.patterns.map((row: Lexicon.PatternReport): string[] => [
+        report.patterns.map((row: Deleatur.PatternReport): string[] => [
           String(row.protects).padStart(this.widestCount(report.patterns)),
           row.pattern,
           row.origin,
@@ -35,7 +35,7 @@ class ReportWriter {
       ),
       this.section(
         'Stale i18n-keep entries',
-        report.stale.map((row: Lexicon.StaleEntry): string[] => [row.entry, row.origin]),
+        report.stale.map((row: Deleatur.StaleEntry): string[] => [row.entry, row.origin]),
       ),
       this.closing(report, results, dryRun),
     ]
@@ -49,11 +49,11 @@ class ReportWriter {
   /**
    * The line with the totals.
    *
-   * @param {Lexicon.Report} report The report of an analysis.
+   * @param {Deleatur.Report} report The report of an analysis.
    *
    * @private
    */
-  private summary(report: Lexicon.Report): string {
+  private summary(report: Deleatur.Report): string {
     const unused: number = report.unused.length
 
     return `${report.keys} keys, ${report.keys - unused} used, ${unused} unused`
@@ -87,34 +87,34 @@ class ReportWriter {
   /**
    * The width of the largest number of protected keys.
    *
-   * @param {Lexicon.PatternReport[]} patterns The pattern rows.
+   * @param {Deleatur.PatternReport[]} patterns The pattern rows.
    *
    * @private
    */
-  private widestCount(patterns: Lexicon.PatternReport[]): number {
+  private widestCount(patterns: Deleatur.PatternReport[]): number {
     return Math.max(
-      ...patterns.map((row: Lexicon.PatternReport): number => String(row.protects).length),
+      ...patterns.map((row: Deleatur.PatternReport): number => String(row.protects).length),
     )
   }
 
   /**
    * What was removed, or how to remove what is unused.
    *
-   * @param {Lexicon.Report} report The report of an analysis.
-   * @param {Lexicon.PruneResult[] | undefined} results What was removed, if anything was.
+   * @param {Deleatur.Report} report The report of an analysis.
+   * @param {Deleatur.PruneResult[] | undefined} results What was removed, if anything was.
    * @param {boolean} dryRun Whether the results are of a dry run.
    *
    * @private
    */
   private closing(
-    report: Lexicon.Report,
-    results: Lexicon.PruneResult[] | undefined,
+    report: Deleatur.Report,
+    results: Deleatur.PruneResult[] | undefined,
     dryRun: boolean,
   ): string[] {
     if (results !== undefined) {
       return results
-        .filter((result: Lexicon.PruneResult): boolean => result.removed > 0)
-        .map((result: Lexicon.PruneResult): string => {
+        .filter((result: Deleatur.PruneResult): boolean => result.removed > 0)
+        .map((result: Deleatur.PruneResult): string => {
           const noun: string = result.removed === 1 ? 'key' : 'keys'
 
           const verb: string = dryRun ? 'Would remove' : 'Removed'

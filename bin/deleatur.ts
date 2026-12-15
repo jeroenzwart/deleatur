@@ -1,7 +1,7 @@
 #!/usr/bin/env node
-import LexiconCommand from '@/Cli/LexiconCommand'
+import DeleaturCommand from '@/Cli/DeleaturCommand'
 
-LexiconCommand.create(process.argv.slice(2))
+DeleaturCommand.create(process.argv.slice(2))
   .run()
   .then((exitCode: number): void => {
     process.exitCode = exitCode

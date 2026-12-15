@@ -1,26 +1,28 @@
-# lexicon
+# deleatur
 
 Find and remove the translation keys your code no longer uses.
 
-Locale files only grow: a screen is removed, its translations stay. lexicon reads the keys of
+Locale files only grow: a screen is removed, its translations stay. deleatur reads the keys of
 your source locale file, scans your code for every key that is still in use, and reports the
 rest. With `--write` it removes them from every locale file.
 
 Most clean-up scripts stop at keys that are written out in full, and then remove keys that the
-code composes at runtime, such as `'MENU.ITEM.' + item.key`. lexicon recognises those and keeps
+code composes at runtime, such as `'MENU.ITEM.' + item.key`. deleatur recognises those and keeps
 every key they could produce. When in doubt, it keeps the key.
+
+The name is the proofreader's mark for "take this out": _deleatur_, Latin for "let it be deleted".
 
 ## Install
 
 ```bash
-npm install --save-dev @jeroenzwart/lexicon
+npm install --save-dev @jeroenzwart/deleatur
 ```
 
-Requires Node 22 or newer. The package has no dependencies and installs a `lexicon` command.
+Requires Node 22 or newer. The package has no dependencies and installs a `deleatur` command.
 
 ## Configuration
 
-Create `lexicon.config.mjs` (or `.js`, `.cjs`) in the project root. For a project that names
+Create `deleatur.config.mjs` (or `.js`, `.cjs`) in the project root. For a project that names
 its keys as strings, such as `translate('HOURS.TITLE')`:
 
 ```js
@@ -34,7 +36,7 @@ export default {
 For a project that names its keys as property chains, such as `t.common.save`:
 
 ```js
-import { PropertyParser } from '@jeroenzwart/lexicon'
+import { PropertyParser } from '@jeroenzwart/deleatur'
 
 export default {
   locales: 'src/i18n',
@@ -61,7 +63,7 @@ Which files `--write` cleans follows from `source`:
 - `source: 'en.json'`: every `.json` file in `locales`. Keep only locale files in that directory;
   any other `.json` file there loses the keys it shares with the unused ones.
 - `source: 'en/common.json'`: the file `common.json` in every language directory, and no other
-  file. Other namespaces (`en/home.json`) are left alone; run lexicon with a second configuration
+  file. Other namespaces (`en/home.json`) are left alone; run deleatur with a second configuration
   file (`--config`) to clean those.
 
 Files with these extensions are scanned: `ts`, `tsx`, `mts`, `cts`, `js`, `jsx`, `mjs`, `cjs`,
@@ -177,10 +179,10 @@ written.
 ## Command line
 
 ```bash
-npx lexicon                    # report, change nothing
-npx lexicon --write            # remove the unused keys from every locale file
-npx lexicon --dry-run          # show what --write would remove from each file, change nothing
-npx lexicon --config <path>    # use another configuration file
+npx deleatur                    # report, change nothing
+npx deleatur --write            # remove the unused keys from every locale file
+npx deleatur --dry-run          # show what --write would remove from each file, change nothing
+npx deleatur --config <path>    # use another configuration file
 ```
 
 A report:
@@ -200,7 +202,7 @@ Patterns protecting keys that are not written out
 Stale i18n-keep entries
   GONE.*  app/src/stale.ts:1
 
-Run "lexicon --write" to remove the unused keys from every locale file.
+Run "deleatur --write" to remove the unused keys from every locale file.
 ```
 
 The patterns section shows, per pattern, how many keys it keeps that are not written out
@@ -211,7 +213,7 @@ can hide; the cure is to write those keys out in the code.
 removes parent objects that end up empty. It asks for no confirmation: review the change in
 your own diff. A locale file from which nothing is removed is not written. A file that is
 written keeps its indentation, key order and final newline. When a locale file that would lose a key cannot be
-written back exactly (minified, CRLF line endings, unusual spacing), lexicon stops before it
+written back exactly (minified, CRLF line endings, unusual spacing), deleatur stops before it
 changes any file.
 
 `--dry-run` does everything `--write` does except the writing. It ends the report with one line
@@ -235,14 +237,14 @@ The exit code is 0 on success and 1 on an error, such as a missing configuration
 ## Programmatic use
 
 ```ts
-import { Lexicon } from '@jeroenzwart/lexicon'
+import { Deleatur } from '@jeroenzwart/deleatur'
 
-const lexicon = Lexicon.create(
+const deleatur = Deleatur.create(
   { locales: 'i18n', source: 'en.json', include: ['src'] },
   process.cwd(),
 )
-const report = lexicon.analyse()
-lexicon.prune(report.unused)
+const report = deleatur.analyse()
+deleatur.prune(report.unused)
 ```
 
 ## Development

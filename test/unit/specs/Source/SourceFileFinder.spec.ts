@@ -1,4 +1,4 @@
-import type { Lexicon } from '@@types/Lexicon'
+import type { Deleatur } from '@@types/Deleatur'
 import SourceFileFinder from '@/Source/SourceFileFinder'
 import TemporaryDirectory from '#test/helpers/TemporaryDirectory'
 import { afterEach, beforeEach, describe, expect, it } from 'bun:test'
@@ -18,7 +18,7 @@ describe('@/Source/SourceFileFinder', (): void => {
       include: ['app'],
       locales: 'app/i18n',
       exclude,
-    }).map((file: Lexicon.SourceFile): string => file.path)
+    }).map((file: Deleatur.SourceFile): string => file.path)
   }
 
   beforeEach((): void => {
@@ -39,13 +39,13 @@ describe('@/Source/SourceFileFinder', (): void => {
     directory.write('app/README.md', '# readme')
 
     // Act
-    const files: Lexicon.SourceFile[] = SourceFileFinder.find(directory.path, {
+    const files: Deleatur.SourceFile[] = SourceFileFinder.find(directory.path, {
       include: ['app'],
       locales: 'app/i18n',
     })
 
     // Assert
-    expect(files.map((file: Lexicon.SourceFile): string => file.path)).toEqual([
+    expect(files.map((file: Deleatur.SourceFile): string => file.path)).toEqual([
       'app/a.ts',
       'app/b.vue',
       'app/data/menu.json',
@@ -72,7 +72,7 @@ describe('@/Source/SourceFileFinder', (): void => {
   })
 
   it('should refuse an include directory that does not exist', (): void => {
-    expect((): Lexicon.SourceFile[] =>
+    expect((): Deleatur.SourceFile[] =>
       SourceFileFinder.find(directory.path, { include: ['missing'], locales: 'i18n' }),
     ).toThrow(expect.objectContaining({ code: 'SOURCE_UNREADABLE' }))
   })
@@ -91,11 +91,11 @@ describe('@/Source/SourceFileFinder', (): void => {
     directory.write('app/a.ts', '')
     directory.write('app/i18n/en.json', '{}')
     symlinkSync(join(directory.path, 'app/i18n'), join(directory.path, 'alias'))
-    const files: Lexicon.SourceFile[] = SourceFileFinder.find(directory.path, {
+    const files: Deleatur.SourceFile[] = SourceFileFinder.find(directory.path, {
       include: ['app'],
       locales: 'alias',
     })
 
-    expect(files.map((file: Lexicon.SourceFile): string => file.path)).toEqual(['app/a.ts'])
+    expect(files.map((file: Deleatur.SourceFile): string => file.path)).toEqual(['app/a.ts'])
   })
 })

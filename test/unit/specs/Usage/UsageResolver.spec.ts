@@ -1,4 +1,4 @@
-import type { Lexicon } from '@@types/Lexicon'
+import type { Deleatur } from '@@types/Deleatur'
 import KeyCatalogue from '@/Locale/KeyCatalogue'
 import UsageResolver from '@/Usage/UsageResolver'
 import { describe, expect, it } from 'bun:test'
@@ -13,7 +13,7 @@ describe('@/Usage/UsageResolver', (): void => {
   })
 
   it('should report the keys no finding covers, in catalogue order', (): void => {
-    const report: Lexicon.Report = UsageResolver.resolve(
+    const report: Deleatur.Report = UsageResolver.resolve(
       [
         { parser: 'literal', origin: 'a.ts:1', key: 'HOURS.TITLE' },
         { parser: 'literal', origin: 'a.ts:2', pattern: 'MENU.ITEM.*' },
@@ -26,7 +26,7 @@ describe('@/Usage/UsageResolver', (): void => {
   })
 
   it('should count per pattern the keys that are not written out, with the first origin', (): void => {
-    const report: Lexicon.Report = UsageResolver.resolve(
+    const report: Deleatur.Report = UsageResolver.resolve(
       [
         { parser: 'literal', origin: 'a.ts:1', key: 'MENU.ITEM.HOME' },
         { parser: 'literal', origin: 'a.ts:2', pattern: 'MENU.ITEM.*' },
@@ -44,7 +44,7 @@ describe('@/Usage/UsageResolver', (): void => {
   })
 
   it('should report directive entries that match no key as stale', (): void => {
-    const report: Lexicon.Report = UsageResolver.resolve(
+    const report: Deleatur.Report = UsageResolver.resolve(
       [
         { parser: 'directive', origin: 'a.ts:1', pattern: 'RULES.#*' },
         { parser: 'directive', origin: 'a.ts:2', pattern: 'GONE.*' },

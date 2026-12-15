@@ -3,7 +3,7 @@
   "configVersion": 1,
   "workspaces": {
     "": {
-      "name": "@jeroenzwart/lexicon",
+      "name": "@jeroenzwart/deleatur",
       "devDependencies": {
         "@eslint/js": "^10.0.0",
         "@grazulex/shipmark": "^2.1.5",

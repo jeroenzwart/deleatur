@@ -1,6 +1,6 @@
 # Development
 
-How to work on lexicon itself. For using it, see the [README](README.md).
+How to work on deleatur itself. For using it, see the [README](README.md).
 
 ## Requirements
 
@@ -45,25 +45,25 @@ fixture projects in `test/fixtures` are small projects to run against:
 
 ```bash
 cd test/fixtures/flat-project
-bun ../../../bin/lexicon.ts
+bun ../../../bin/deleatur.ts
 ```
 
 Do not pass `--write` there: it changes the fixture. Copy the fixture first.
 
 To check the built package the way CI does, run `bun run build` and call
-`node dist/bin/lexicon.js` instead.
+`node dist/bin/deleatur.js` instead.
 
 ## Project structure
 
 ```
-bin/lexicon.ts           CLI entry point
+bin/deleatur.ts          CLI entry point
 src/
   index.ts               Public package exports
-  Lexicon.ts             Facade behind the programmatic API: analyse() and prune()
+  Deleatur.ts            Facade behind the programmatic API: analyse() and prune()
   @types/                Shared type definitions
-  Cli/                   Argument parsing, the report text and the lexicon command
+  Cli/                   Argument parsing, the report text and the deleatur command
   Config/                Finds, imports and validates the configuration file
-  Errors/                LexiconError
+  Errors/                DeleaturError
   Locale/                The key catalogue, and reading and rewriting locale files
   Parser/                The built-in parsers: literal, property and directive
   Source/                Finds the source files to scan

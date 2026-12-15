@@ -1,5 +1,5 @@
-import type { Lexicon as LexiconTypes } from '@@types/Lexicon'
-import Lexicon from '@/Lexicon'
+import type { Deleatur as DeleaturTypes } from '@@types/Deleatur'
+import Deleatur from '@/Deleatur'
 import LiteralParser from '@/Parser/LiteralParser'
 import PropertyParser from '@/Parser/PropertyParser'
 import { fixturePath } from '#test/helpers/Fixtures'
@@ -8,8 +8,8 @@ import { afterEach, beforeEach, describe, expect, it } from 'bun:test'
 import { chmodSync, mkdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 
-describe('@/Lexicon', (): void => {
-  const flat: LexiconTypes.Config = { locales: 'app/i18n', source: 'en.json', include: ['app'] }
+describe('@/Deleatur', (): void => {
+  const flat: DeleaturTypes.Config = { locales: 'app/i18n', source: 'en.json', include: ['app'] }
   let directory: TemporaryDirectory
 
   /**
@@ -22,10 +22,10 @@ describe('@/Lexicon', (): void => {
   }
 
   /**
-   * A lexicon for the nested fixture, which names its keys as property chains.
+   * A deleatur for the nested fixture, which names its keys as property chains.
    */
-  function nested(): Lexicon {
-    return Lexicon.create(
+  function nested(): Deleatur {
+    return Deleatur.create(
       {
         locales: 'src/i18n',
         source: 'en.json',
@@ -50,7 +50,7 @@ describe('@/Lexicon', (): void => {
     })
 
     it('should report the unused keys and the patterns of a project with string keys', (): void => {
-      const report: LexiconTypes.Report = Lexicon.create(flat, directory.path).analyse()
+      const report: DeleaturTypes.Report = Deleatur.create(flat, directory.path).analyse()
 
       expect(report.keys).toBe(7)
       expect(report.unused).toEqual(['HOURS.OLD', 'DEAD.KEY'])
@@ -63,11 +63,11 @@ describe('@/Lexicon', (): void => {
     })
 
     it('should let a custom parser that is a plain object protect a key', (): void => {
-      const own: LexiconTypes.Parser = {
+      const own: DeleaturTypes.Parser = {
         name: 'own',
-        parse: (): LexiconTypes.Usage[] => [{ key: 'DEAD.KEY' }],
+        parse: (): DeleaturTypes.Usage[] => [{ key: 'DEAD.KEY' }],
       }
-      const report: LexiconTypes.Report = Lexicon.create(
+      const report: DeleaturTypes.Report = Deleatur.create(
         { ...flat, parsers: [LiteralParser.create(), own] },
         directory.path,
       ).analyse()
@@ -76,12 +76,12 @@ describe('@/Lexicon', (): void => {
     })
 
     it('should give a usage without a line the file as origin', (): void => {
-      const own: LexiconTypes.Parser = {
+      const own: DeleaturTypes.Parser = {
         name: 'own',
-        parse: (file: LexiconTypes.SourceFile): LexiconTypes.Usage[] =>
+        parse: (file: DeleaturTypes.SourceFile): DeleaturTypes.Usage[] =>
           file.path === 'app/src/menu.ts' ? [{ pattern: 'DEAD.*' }] : [],
       }
-      const report: LexiconTypes.Report = Lexicon.create(
+      const report: DeleaturTypes.Report = Deleatur.create(
         { ...flat, parsers: [own] },
         directory.path,
       ).analyse()
@@ -95,27 +95,27 @@ describe('@/Lexicon', (): void => {
 
     it('should report a directive entry that matches no key as stale', (): void => {
       directory.write('app/src/stale.ts', '// i18n-keep: GONE.*')
-      const report: LexiconTypes.Report = Lexicon.create(flat, directory.path).analyse()
+      const report: DeleaturTypes.Report = Deleatur.create(flat, directory.path).analyse()
 
       expect(report.stale).toEqual([{ entry: 'GONE.*', origin: 'app/src/stale.ts:1' }])
     })
 
     it('should stop when a custom parser throws or returns something that is not a usage', (): void => {
-      const parsers: LexiconTypes.Parser[] = [
+      const parsers: DeleaturTypes.Parser[] = [
         {
           name: 'own',
-          parse: (): LexiconTypes.Usage[] => {
+          parse: (): DeleaturTypes.Usage[] => {
             throw new Error('boom')
           },
         },
-        { name: 'own', parse: (): LexiconTypes.Usage[] => [{ nope: true }] as never },
-        { name: 'own', parse: (): LexiconTypes.Usage[] => 'nope' as never },
+        { name: 'own', parse: (): DeleaturTypes.Usage[] => [{ nope: true }] as never },
+        { name: 'own', parse: (): DeleaturTypes.Usage[] => 'nope' as never },
       ]
 
       for (const parser of parsers) {
-        const lexicon: Lexicon = Lexicon.create({ ...flat, parsers: [parser] }, directory.path)
+        const deleatur: Deleatur = Deleatur.create({ ...flat, parsers: [parser] }, directory.path)
 
-        expect((): LexiconTypes.Report => lexicon.analyse()).toThrow(
+        expect((): DeleaturTypes.Report => deleatur.analyse()).toThrow(
           expect.objectContaining({
             code: 'PARSER_FAILED',
             message: expect.stringMatching(/own.*app\/src\/errors\.ts/),
@@ -125,15 +125,15 @@ describe('@/Lexicon', (): void => {
     })
 
     it('should refuse a source locale that does not exist', (): void => {
-      const lexicon: Lexicon = Lexicon.create({ ...flat, source: 'de.json' }, directory.path)
+      const deleatur: Deleatur = Deleatur.create({ ...flat, source: 'de.json' }, directory.path)
 
-      expect((): LexiconTypes.Report => lexicon.analyse()).toThrow(
+      expect((): DeleaturTypes.Report => deleatur.analyse()).toThrow(
         expect.objectContaining({ code: 'LOCALE_UNREADABLE' }),
       )
     })
 
     it('should remove the unused keys from every locale file', (): void => {
-      const results: LexiconTypes.PruneResult[] = Lexicon.create(flat, directory.path).prune([
+      const results: DeleaturTypes.PruneResult[] = Deleatur.create(flat, directory.path).prune([
         'HOURS.OLD',
         'DEAD.KEY',
       ])
@@ -153,7 +153,7 @@ describe('@/Lexicon', (): void => {
 
     it('should count what a dry run would remove without writing', (): void => {
       const before: string = read('app/i18n/en.json')
-      const results: LexiconTypes.PruneResult[] = Lexicon.create(flat, directory.path).prune(
+      const results: DeleaturTypes.PruneResult[] = Deleatur.create(flat, directory.path).prune(
         ['HOURS.OLD', 'DEAD.KEY'],
         true,
       )
@@ -167,7 +167,7 @@ describe('@/Lexicon', (): void => {
 
     it('should report a locale file that loses nothing with a zero count and leave it alone', (): void => {
       directory.write('app/i18n/de.json', '{"HOURS.TITLE":"Stunden"}')
-      const results: LexiconTypes.PruneResult[] = Lexicon.create(flat, directory.path).prune([
+      const results: DeleaturTypes.PruneResult[] = Deleatur.create(flat, directory.path).prune([
         'DEAD.KEY',
       ])
 
@@ -178,9 +178,9 @@ describe('@/Lexicon', (): void => {
     it('should change no file when one locale file cannot be rewritten', (): void => {
       const before: string = read('app/i18n/en.json')
       directory.write('app/i18n/nl.json', '{"DEAD.KEY":"x"}')
-      const lexicon: Lexicon = Lexicon.create(flat, directory.path)
+      const deleatur: Deleatur = Deleatur.create(flat, directory.path)
 
-      expect((): LexiconTypes.PruneResult[] => lexicon.prune(['DEAD.KEY'])).toThrow(
+      expect((): DeleaturTypes.PruneResult[] => deleatur.prune(['DEAD.KEY'])).toThrow(
         expect.objectContaining({ code: 'LOCALE_LAYOUT_UNSUPPORTED' }),
       )
       expect(read('app/i18n/en.json')).toBe(before)
@@ -188,9 +188,9 @@ describe('@/Lexicon', (): void => {
     })
 
     it('should refuse to analyse when no source file is found', (): void => {
-      const lexicon: Lexicon = Lexicon.create({ ...flat, include: ['app/i18n'] }, directory.path)
+      const deleatur: Deleatur = Deleatur.create({ ...flat, include: ['app/i18n'] }, directory.path)
 
-      expect((): LexiconTypes.Report => lexicon.analyse()).toThrow(
+      expect((): DeleaturTypes.Report => deleatur.analyse()).toThrow(
         expect.objectContaining({ code: 'SOURCE_UNREADABLE' }),
       )
     })
@@ -201,9 +201,9 @@ describe('@/Lexicon', (): void => {
       (): void => {
         const before: string = read('app/i18n/en.json')
         chmodSync(join(directory.path, 'app/i18n/nl.json'), 0o444)
-        const lexicon: Lexicon = Lexicon.create(flat, directory.path)
+        const deleatur: Deleatur = Deleatur.create(flat, directory.path)
 
-        expect((): LexiconTypes.PruneResult[] => lexicon.prune(['DEAD.KEY'])).toThrow(
+        expect((): DeleaturTypes.PruneResult[] => deleatur.prune(['DEAD.KEY'])).toThrow(
           expect.objectContaining({ code: 'LOCALE_UNWRITABLE' }),
         )
         expect(read('app/i18n/en.json')).toBe(before)
@@ -211,32 +211,35 @@ describe('@/Lexicon', (): void => {
     )
 
     it('should refuse a custom parser that takes the name of the directive parser', (): void => {
-      const own: LexiconTypes.Parser = { name: 'directive', parse: (): LexiconTypes.Usage[] => [] }
+      const own: DeleaturTypes.Parser = {
+        name: 'directive',
+        parse: (): DeleaturTypes.Usage[] => [],
+      }
 
-      expect((): Lexicon => Lexicon.create({ ...flat, parsers: [own] }, directory.path)).toThrow(
+      expect((): Deleatur => Deleatur.create({ ...flat, parsers: [own] }, directory.path)).toThrow(
         expect.objectContaining({ code: 'CONFIG_INVALID' }),
       )
     })
 
     it('should stop when a custom parser returns a line that is not a line number', (): void => {
-      const own: LexiconTypes.Parser = {
+      const own: DeleaturTypes.Parser = {
         name: 'own',
-        parse: (): LexiconTypes.Usage[] => [{ pattern: 'DEAD.*', line: 'x' }] as never,
+        parse: (): DeleaturTypes.Usage[] => [{ pattern: 'DEAD.*', line: 'x' }] as never,
       }
-      const lexicon: Lexicon = Lexicon.create({ ...flat, parsers: [own] }, directory.path)
+      const deleatur: Deleatur = Deleatur.create({ ...flat, parsers: [own] }, directory.path)
 
-      expect((): LexiconTypes.Report => lexicon.analyse()).toThrow(
+      expect((): DeleaturTypes.Report => deleatur.analyse()).toThrow(
         expect.objectContaining({ code: 'PARSER_FAILED' }),
       )
     })
 
     it('should ignore a directory in the locale directory whose name ends in .json', (): void => {
       mkdirSync(join(directory.path, 'app/i18n/archive.json'))
-      const results: LexiconTypes.PruneResult[] = Lexicon.create(flat, directory.path).prune([
+      const results: DeleaturTypes.PruneResult[] = Deleatur.create(flat, directory.path).prune([
         'DEAD.KEY',
       ])
 
-      expect(results.map((result: LexiconTypes.PruneResult): string => result.file)).toEqual([
+      expect(results.map((result: DeleaturTypes.PruneResult): string => result.file)).toEqual([
         'en.json',
         'nl.json',
       ])
@@ -245,9 +248,9 @@ describe('@/Lexicon', (): void => {
     it('should change no file when one locale file cannot be read', (): void => {
       const before: string = read('app/i18n/en.json')
       directory.write('app/i18n/broken.json', '{ nope')
-      const lexicon: Lexicon = Lexicon.create(flat, directory.path)
+      const deleatur: Deleatur = Deleatur.create(flat, directory.path)
 
-      expect((): LexiconTypes.PruneResult[] => lexicon.prune(['DEAD.KEY'])).toThrow(
+      expect((): DeleaturTypes.PruneResult[] => deleatur.prune(['DEAD.KEY'])).toThrow(
         expect.objectContaining({ code: 'LOCALE_UNREADABLE' }),
       )
       expect(read('app/i18n/en.json')).toBe(before)
@@ -255,7 +258,7 @@ describe('@/Lexicon', (): void => {
   })
 
   describe('with a directory per language', (): void => {
-    const config: LexiconTypes.Config = {
+    const config: DeleaturTypes.Config = {
       locales: 'locales',
       source: 'en/common.json',
       include: ['src'],
@@ -274,14 +277,14 @@ describe('@/Lexicon', (): void => {
     })
 
     it('should read the keys of the source file only', (): void => {
-      const report: LexiconTypes.Report = Lexicon.create(config, directory.path).analyse()
+      const report: DeleaturTypes.Report = Deleatur.create(config, directory.path).analyse()
 
       expect(report.keys).toBe(2)
       expect(report.unused).toEqual(['old'])
     })
 
     it('should clean the file with the same name in every language directory, and no other', (): void => {
-      const results: LexiconTypes.PruneResult[] = Lexicon.create(config, directory.path).prune([
+      const results: DeleaturTypes.PruneResult[] = Deleatur.create(config, directory.path).prune([
         'old',
       ])
 
@@ -302,7 +305,7 @@ describe('@/Lexicon', (): void => {
     })
 
     it('should report the unused keys of a project with property chains', (): void => {
-      const report: LexiconTypes.Report = nested().analyse()
+      const report: DeleaturTypes.Report = nested().analyse()
 
       expect(report.unused).toEqual(['common.unused', 'legacy.only'])
       expect(report.patterns).toEqual([{ pattern: 'menu.*', protects: 2, origin: 'src/App.vue:3' }])

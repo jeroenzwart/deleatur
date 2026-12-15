@@ -1,5 +1,5 @@
-import type { Lexicon } from '@@types/Lexicon'
-import LexiconError from '@/Errors/LexiconError'
+import type { Deleatur } from '@@types/Deleatur'
+import DeleaturError from '@/Errors/DeleaturError'
 import LineLocator from '@/Source/LineLocator'
 import Pattern from '@/Usage/Pattern'
 
@@ -20,35 +20,35 @@ const NOT_IN_CHAIN: string = String.raw`(?<![\w$]|(?<!\.\.)\.)`
  * Detects keys that the code names as property chains on the translation object, such as
  * `t.common.save`. It only sees chains that start at one of the configured accessors.
  */
-export default class PropertyParser implements Lexicon.Parser {
+export default class PropertyParser implements Deleatur.Parser {
   public readonly name: string = 'property'
   private readonly accessor: RegExp
 
   /**
    * Create the property parser.
    *
-   * @param {Lexicon.PropertyOptions} options The accessor expressions, such as `t` and `t.value`.
+   * @param {Deleatur.PropertyOptions} options The accessor expressions, such as `t` and `t.value`.
    *
-   * @throws {LexiconError} CONFIG_INVALID when no accessor is given.
+   * @throws {DeleaturError} CONFIG_INVALID when no accessor is given.
    *
    * @public
    */
-  public static create(options: Lexicon.PropertyOptions): PropertyParser {
+  public static create(options: Deleatur.PropertyOptions): PropertyParser {
     return new PropertyParser(options)
   }
 
   /**
    * Compile the accessors into one expression in which the longest accessor wins.
    *
-   * @param {Lexicon.PropertyOptions} options The accessor expressions.
+   * @param {Deleatur.PropertyOptions} options The accessor expressions.
    *
-   * @throws {LexiconError} CONFIG_INVALID when no accessor is given.
+   * @throws {DeleaturError} CONFIG_INVALID when no accessor is given.
    *
    * @public
    */
-  public constructor(options: Lexicon.PropertyOptions) {
+  public constructor(options: Deleatur.PropertyOptions) {
     if (options.accessors.length === 0) {
-      throw new LexiconError(
+      throw new DeleaturError(
         'CONFIG_INVALID',
         'The property parser needs at least one accessor.',
         "Pass the names the translation object has in your code: { accessors: ['t'] }.",
@@ -71,16 +71,16 @@ export default class PropertyParser implements Lexicon.Parser {
   /**
    * Follow the chain behind every accessor in a file.
    *
-   * @param {Lexicon.SourceFile} file The source file.
-   * @param {Lexicon.Catalogue} catalogue The keys that exist.
+   * @param {Deleatur.SourceFile} file The source file.
+   * @param {Deleatur.Catalogue} catalogue The keys that exist.
    *
    * @public
    */
-  public parse(file: Lexicon.SourceFile, catalogue: Lexicon.Catalogue): Lexicon.Usage[] {
-    const usages: Lexicon.Usage[] = []
+  public parse(file: Deleatur.SourceFile, catalogue: Deleatur.Catalogue): Deleatur.Usage[] {
+    const usages: Deleatur.Usage[] = []
 
     for (const match of file.content.matchAll(this.accessor)) {
-      const usage: Lexicon.Usage | undefined = this.walk(
+      const usage: Deleatur.Usage | undefined = this.walk(
         file.content,
         match.index,
         match.index + match[0].length,
@@ -102,7 +102,7 @@ export default class PropertyParser implements Lexicon.Parser {
    * @param {string} content The file content.
    * @param {number} start Position of the accessor.
    * @param {number} end Position right after the accessor.
-   * @param {Lexicon.Catalogue} catalogue The keys that exist.
+   * @param {Deleatur.Catalogue} catalogue The keys that exist.
    *
    * @private
    */
@@ -110,8 +110,8 @@ export default class PropertyParser implements Lexicon.Parser {
     content: string,
     start: number,
     end: number,
-    catalogue: Lexicon.Catalogue,
-  ): Lexicon.Usage | undefined {
+    catalogue: Deleatur.Catalogue,
+  ): Deleatur.Usage | undefined {
     const step: RegExp = new RegExp(STEP, 'y')
     const first: RegExpExecArray | null = this.execAt(step, content, end)
     let path: string | undefined = undefined

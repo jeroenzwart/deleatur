@@ -1,5 +1,5 @@
-export { default as Lexicon } from '@/Lexicon'
-export { default as LexiconError } from '@/Errors/LexiconError'
+export { default as Deleatur } from '@/Deleatur'
+export { default as DeleaturError } from '@/Errors/DeleaturError'
 export { default as LiteralParser } from '@/Parser/LiteralParser'
 export { default as PropertyParser } from '@/Parser/PropertyParser'
-export type * from '@@types/Lexicon'
+export type * from '@@types/Deleatur'

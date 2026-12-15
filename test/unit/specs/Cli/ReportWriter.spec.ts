@@ -1,9 +1,9 @@
-import type { Lexicon } from '@@types/Lexicon'
+import type { Deleatur } from '@@types/Deleatur'
 import ReportWriter from '@/Cli/ReportWriter'
 import { describe, expect, it } from 'bun:test'
 
 describe('@/Cli/ReportWriter', (): void => {
-  const report: Lexicon.Report = {
+  const report: Deleatur.Report = {
     keys: 7,
     unused: ['HOURS.OLD', 'DEAD.KEY'],
     patterns: [
@@ -23,7 +23,7 @@ describe('@/Cli/ReportWriter', (): void => {
     expect(text).toMatch(/^\s+1\s+\*\.ERROR\.#\*\s+app\/src\/errors\.ts:2$/m)
     expect(text).toMatch(/^\s+GONE\.\*\s+app\/src\/stale\.ts:1$/m)
     expect(text).toEndWith(
-      'Run "lexicon --write" to remove the unused keys from every locale file.\n',
+      'Run "deleatur --write" to remove the unused keys from every locale file.\n',
     )
   })
 
@@ -37,7 +37,7 @@ describe('@/Cli/ReportWriter', (): void => {
     expect(written).toContain('Removed 2 keys from en.json\n')
     expect(written).toContain('Removed 1 key from nl.json\n')
     expect(written).not.toContain('de.json')
-    expect(written).not.toContain('Run "lexicon --write"')
+    expect(written).not.toContain('Run "deleatur --write"')
   })
 
   it('should say what would be removed for a dry run', (): void => {
@@ -52,7 +52,7 @@ describe('@/Cli/ReportWriter', (): void => {
 
     expect(written).toContain('Would remove 2 keys from en.json\n')
     expect(written).toContain('Would remove 1 key from nl.json\n')
-    expect(written).not.toContain('Run "lexicon --write"')
+    expect(written).not.toContain('Run "deleatur --write"')
   })
 
   it('should write only the summary when there is nothing to report', (): void => {

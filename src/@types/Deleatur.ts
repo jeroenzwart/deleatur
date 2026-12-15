@@ -1,4 +1,4 @@
-export namespace Lexicon {
+export namespace Deleatur {
   export type Config = {
     /**
      * Directory with the locale files. Holds one file per language (`en.json`), or one directory

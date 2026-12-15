@@ -1,4 +1,4 @@
-import type { Lexicon } from '@@types/Lexicon'
+import type { Deleatur } from '@@types/Deleatur'
 import DirectiveParser from '@/Parser/DirectiveParser'
 import { describe, expect, it } from 'bun:test'
 
@@ -8,7 +8,7 @@ describe('@/Parser/DirectiveParser', (): void => {
    *
    * @param {string} content The source code.
    */
-  function parse(content: string): Lexicon.Usage[] {
+  function parse(content: string): Deleatur.Usage[] {
     return DirectiveParser.create().parse({ path: 'a.ts', content })
   }
 

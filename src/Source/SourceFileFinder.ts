@@ -1,10 +1,10 @@
-import type { Lexicon } from '@@types/Lexicon'
-import LexiconError from '@/Errors/LexiconError'
+import type { Deleatur } from '@@types/Deleatur'
+import DeleaturError from '@/Errors/DeleaturError'
 import Pattern from '@/Usage/Pattern'
 import { readdirSync, readFileSync, realpathSync, statSync, type Stats } from 'node:fs'
 import { join, relative, resolve, sep } from 'node:path'
 
-type Scope = Pick<Lexicon.Config, 'include' | 'locales' | 'exclude'>
+type Scope = Pick<Deleatur.Config, 'include' | 'locales' | 'exclude'>
 
 const SOURCE_EXTENSION: RegExp = /\.(ts|tsx|mts|cts|js|jsx|mjs|cjs|vue|json|html)$/
 const SKIPPED_DIRECTORY: string = 'node_modules'
@@ -16,11 +16,11 @@ class SourceFileFinder {
    * @param {string} root Absolute path of the project root.
    * @param {Scope} scope The include directories, the locale directory and the exclude entries.
    *
-   * @throws {LexiconError} SOURCE_UNREADABLE when a directory or file cannot be read.
+   * @throws {DeleaturError} SOURCE_UNREADABLE when a directory or file cannot be read.
    *
    * @public
    */
-  public find(root: string, scope: Scope): Lexicon.SourceFile[] {
+  public find(root: string, scope: Scope): Deleatur.SourceFile[] {
     const localesPath: string = this.realPath(resolve(root, scope.locales))
     const visited: Set<string> = new Set()
     const excluded: RegExp[] = (scope.exclude ?? []).map(
@@ -37,7 +37,7 @@ class SourceFileFinder {
         excluded.every((entry: RegExp): boolean => entry.test(path) === false),
       )
       .sort((left: string, right: string): number => (left < right ? -1 : 1))
-      .map((path: string): Lexicon.SourceFile => ({ path, content: this.read(join(root, path)) }))
+      .map((path: string): Deleatur.SourceFile => ({ path, content: this.read(join(root, path)) }))
   }
 
   /**
@@ -48,7 +48,7 @@ class SourceFileFinder {
    * @param {string} localesPath Real path of the locale directory.
    * @param {Set<string>} visited Real paths of the directories walked so far.
    *
-   * @throws {LexiconError} SOURCE_UNREADABLE when the directory cannot be read.
+   * @throws {DeleaturError} SOURCE_UNREADABLE when the directory cannot be read.
    *
    * @private
    */
@@ -93,7 +93,7 @@ class SourceFileFinder {
    *
    * @param {string} directory Absolute path of the directory.
    *
-   * @throws {LexiconError} SOURCE_UNREADABLE when the directory cannot be read.
+   * @throws {DeleaturError} SOURCE_UNREADABLE when the directory cannot be read.
    *
    * @private
    */
@@ -101,7 +101,7 @@ class SourceFileFinder {
     try {
       return readdirSync(directory)
     } catch {
-      throw new LexiconError(
+      throw new DeleaturError(
         'SOURCE_UNREADABLE',
         `Cannot read the source directory ${directory}.`,
         'Check the "include" entries of the configuration; they are relative to the config file.',
@@ -114,7 +114,7 @@ class SourceFileFinder {
    *
    * @param {string} path Absolute path of the file.
    *
-   * @throws {LexiconError} SOURCE_UNREADABLE when the file cannot be read.
+   * @throws {DeleaturError} SOURCE_UNREADABLE when the file cannot be read.
    *
    * @private
    */
@@ -122,7 +122,7 @@ class SourceFileFinder {
     try {
       return readFileSync(path, 'utf-8')
     } catch {
-      throw new LexiconError('SOURCE_UNREADABLE', `Cannot read the source file ${path}.`)
+      throw new DeleaturError('SOURCE_UNREADABLE', `Cannot read the source file ${path}.`)
     }
   }
 }

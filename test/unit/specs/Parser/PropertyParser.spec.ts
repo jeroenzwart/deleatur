@@ -1,4 +1,4 @@
-import type { Lexicon } from '@@types/Lexicon'
+import type { Deleatur } from '@@types/Deleatur'
 import KeyCatalogue from '@/Locale/KeyCatalogue'
 import PropertyParser from '@/Parser/PropertyParser'
 import { describe, expect, it } from 'bun:test'
@@ -15,7 +15,7 @@ describe('@/Parser/PropertyParser', (): void => {
    *
    * @param {string} content The source code.
    */
-  function parse(content: string): Lexicon.Usage[] {
+  function parse(content: string): Deleatur.Usage[] {
     return parser.parse({ path: 'a.vue', content }, catalogue)
   }
 
@@ -105,7 +105,7 @@ describe('@/Parser/PropertyParser', (): void => {
   })
 
   it('should accept an accessor with characters that are special in a regular expression', (): void => {
-    const usages: Lexicon.Usage[] = PropertyParser.create({ accessors: ['$t'] }).parse(
+    const usages: Deleatur.Usage[] = PropertyParser.create({ accessors: ['$t'] }).parse(
       { path: 'a.vue', content: '$t.common.save' },
       catalogue,
     )

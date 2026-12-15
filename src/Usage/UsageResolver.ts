@@ -1,4 +1,4 @@
-import type { Lexicon } from '@@types/Lexicon'
+import type { Deleatur } from '@@types/Deleatur'
 import Pattern from '@/Usage/Pattern'
 
 type PatternEntry = { pattern: string; origin: string; matcher: Pattern; protects: number }
@@ -10,12 +10,12 @@ class UsageResolver {
    * Turn the findings of all parsers into a report: which keys are unused, and which patterns
    * protect keys that are not written out anywhere.
    *
-   * @param {Lexicon.Finding[]} findings Every usage found, in the order it was found.
-   * @param {Lexicon.Catalogue} catalogue The keys that exist.
+   * @param {Deleatur.Finding[]} findings Every usage found, in the order it was found.
+   * @param {Deleatur.Catalogue} catalogue The keys that exist.
    *
    * @public
    */
-  public resolve(findings: Lexicon.Finding[], catalogue: Lexicon.Catalogue): Lexicon.Report {
+  public resolve(findings: Deleatur.Finding[], catalogue: Deleatur.Catalogue): Deleatur.Report {
     const writtenOut: Set<string> = this.writtenOutKeys(findings)
     const entries: PatternEntry[] = this.patternEntries(findings)
     const unused: string[] = []
@@ -40,11 +40,11 @@ class UsageResolver {
   /**
    * The keys that a key usage names.
    *
-   * @param {Lexicon.Finding[]} findings Every usage found.
+   * @param {Deleatur.Finding[]} findings Every usage found.
    *
    * @private
    */
-  private writtenOutKeys(findings: Lexicon.Finding[]): Set<string> {
+  private writtenOutKeys(findings: Deleatur.Finding[]): Set<string> {
     const keys: Set<string> = new Set()
     for (const finding of findings) {
       if ('key' in finding) {
@@ -58,11 +58,11 @@ class UsageResolver {
   /**
    * One entry per distinct pattern, with the origin of its first finding.
    *
-   * @param {Lexicon.Finding[]} findings Every usage found.
+   * @param {Deleatur.Finding[]} findings Every usage found.
    *
    * @private
    */
-  private patternEntries(findings: Lexicon.Finding[]): PatternEntry[] {
+  private patternEntries(findings: Deleatur.Finding[]): PatternEntry[] {
     const entries: Map<string, PatternEntry> = new Map()
     for (const finding of findings) {
       if ('pattern' in finding && entries.has(finding.pattern) === false) {
@@ -105,7 +105,7 @@ class UsageResolver {
    *
    * @private
    */
-  private patternReports(entries: PatternEntry[]): Lexicon.PatternReport[] {
+  private patternReports(entries: PatternEntry[]): Deleatur.PatternReport[] {
     return entries
       .filter((entry: PatternEntry): boolean => entry.protects > 0)
       .sort((left: PatternEntry, right: PatternEntry): number => {
@@ -115,7 +115,7 @@ class UsageResolver {
 
         return left.pattern < right.pattern ? -1 : 1
       })
-      .map((entry: PatternEntry): Lexicon.PatternReport => ({
+      .map((entry: PatternEntry): Deleatur.PatternReport => ({
         pattern: entry.pattern,
         protects: entry.protects,
         origin: entry.origin,
@@ -125,16 +125,16 @@ class UsageResolver {
   /**
    * The declared entries that no longer match any key.
    *
-   * @param {Lexicon.Finding[]} findings Every usage found.
-   * @param {Lexicon.Catalogue} catalogue The keys that exist.
+   * @param {Deleatur.Finding[]} findings Every usage found.
+   * @param {Deleatur.Catalogue} catalogue The keys that exist.
    *
    * @private
    */
   private staleEntries(
-    findings: Lexicon.Finding[],
-    catalogue: Lexicon.Catalogue,
-  ): Lexicon.StaleEntry[] {
-    const stale: Lexicon.StaleEntry[] = []
+    findings: Deleatur.Finding[],
+    catalogue: Deleatur.Catalogue,
+  ): Deleatur.StaleEntry[] {
+    const stale: Deleatur.StaleEntry[] = []
     for (const finding of findings) {
       if (finding.parser !== DIRECTIVE_PARSER) {
         continue
@@ -151,12 +151,12 @@ class UsageResolver {
   /**
    * Whether a usage names an existing key or its pattern matches one.
    *
-   * @param {Lexicon.Usage} usage A key or pattern usage.
-   * @param {Lexicon.Catalogue} catalogue The keys that exist.
+   * @param {Deleatur.Usage} usage A key or pattern usage.
+   * @param {Deleatur.Catalogue} catalogue The keys that exist.
    *
    * @private
    */
-  private matchesAnyKey(usage: Lexicon.Usage, catalogue: Lexicon.Catalogue): boolean {
+  private matchesAnyKey(usage: Deleatur.Usage, catalogue: Deleatur.Catalogue): boolean {
     if ('key' in usage) {
       return catalogue.has(usage.key)
     }

@@ -1,4 +1,4 @@
-import type { Lexicon } from '@@types/Lexicon'
+import type { Deleatur } from '@@types/Deleatur'
 import ConfigLoader from '@/Config/ConfigLoader'
 import TemporaryDirectory from '#test/helpers/TemporaryDirectory'
 import { afterEach, beforeEach, describe, expect, it } from 'bun:test'
@@ -15,20 +15,20 @@ describe('@/Config/ConfigLoader', (): void => {
     directory.remove()
   })
 
-  it('should load the default export of lexicon.config.mjs', async (): Promise<void> => {
+  it('should load the default export of deleatur.config.mjs', async (): Promise<void> => {
     directory.write(
-      'lexicon.config.mjs',
+      'deleatur.config.mjs',
       "export default { locales: 'i18n', source: 'en.json', include: ['src'] }",
     )
-    const loaded: Lexicon.LoadedConfig = await ConfigLoader.load(directory.path)
+    const loaded: Deleatur.LoadedConfig = await ConfigLoader.load(directory.path)
 
     expect(loaded.root).toBe(directory.path)
     expect(loaded.config).toEqual({ locales: 'i18n', source: 'en.json', include: ['src'] })
   })
 
-  it('should load module.exports of lexicon.config.cjs', async (): Promise<void> => {
+  it('should load module.exports of deleatur.config.cjs', async (): Promise<void> => {
     directory.write(
-      'lexicon.config.cjs',
+      'deleatur.config.cjs',
       "module.exports = { locales: 'i18n', source: 'en.json', include: ['src'] }",
     )
 
@@ -40,14 +40,17 @@ describe('@/Config/ConfigLoader', (): void => {
       'tools/custom.mjs',
       "export default { locales: 'i18n', source: 'en.json', include: ['src'] }",
     )
-    const loaded: Lexicon.LoadedConfig = await ConfigLoader.load(directory.path, 'tools/custom.mjs')
+    const loaded: Deleatur.LoadedConfig = await ConfigLoader.load(
+      directory.path,
+      'tools/custom.mjs',
+    )
 
     expect(loaded.root).toBe(join(directory.path, 'tools'))
   })
 
   it('should keep a custom parser that is a plain object', async (): Promise<void> => {
     directory.write(
-      'lexicon.config.mjs',
+      'deleatur.config.mjs',
       "export default { locales: 'i18n', source: 'en.json', include: ['src'], parsers: [{ name: 'own', parse: () => [] }] }",
     )
 

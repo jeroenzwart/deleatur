@@ -11,7 +11,7 @@ export default class TemporaryDirectory {
    * @public
    */
   public static create(): TemporaryDirectory {
-    return new TemporaryDirectory(mkdtempSync(join(tmpdir(), 'lexicon-test-')))
+    return new TemporaryDirectory(mkdtempSync(join(tmpdir(), 'deleatur-test-')))
   }
 
   /**

@@ -1,4 +1,4 @@
-import type { Lexicon } from '@@types/Lexicon'
+import type { Deleatur } from '@@types/Deleatur'
 import LineLocator from '@/Source/LineLocator'
 
 const TWO_LETTERS: RegExp = /[A-Za-z]{2}/
@@ -10,7 +10,7 @@ const ESCAPED_BACKSLASH: string = '\\\\'
  * Detects keys that the code names as strings, whatever the translate function is called:
  * keys that are written out, and keys that are composed from a string with an open end.
  */
-export default class LiteralParser implements Lexicon.Parser {
+export default class LiteralParser implements Deleatur.Parser {
   public readonly name: string = 'literal'
 
   /**
@@ -25,12 +25,12 @@ export default class LiteralParser implements Lexicon.Parser {
   /**
    * Find the keys a file writes out and the patterns it composes.
    *
-   * @param {Lexicon.SourceFile} file The source file.
-   * @param {Lexicon.Catalogue} catalogue The keys that exist.
+   * @param {Deleatur.SourceFile} file The source file.
+   * @param {Deleatur.Catalogue} catalogue The keys that exist.
    *
    * @public
    */
-  public parse(file: Lexicon.SourceFile, catalogue: Lexicon.Catalogue): Lexicon.Usage[] {
+  public parse(file: Deleatur.SourceFile, catalogue: Deleatur.Catalogue): Deleatur.Usage[] {
     return [...this.writtenOut(file.content, catalogue), ...this.composed(file.content, catalogue)]
   }
 
@@ -39,11 +39,11 @@ export default class LiteralParser implements Lexicon.Parser {
    * separator characters are stripped.
    *
    * @param {string} content The file content.
-   * @param {Lexicon.Catalogue} catalogue The keys that exist.
+   * @param {Deleatur.Catalogue} catalogue The keys that exist.
    *
    * @private
    */
-  private writtenOut(content: string, catalogue: Lexicon.Catalogue): Lexicon.KeyUsage[] {
+  private writtenOut(content: string, catalogue: Deleatur.Catalogue): Deleatur.KeyUsage[] {
     const keys: Set<string> = new Set()
     const run: RegExp = new RegExp(`[${catalogue.keyCharacterClass}]+`, 'g')
 
@@ -60,7 +60,7 @@ export default class LiteralParser implements Lexicon.Parser {
       }
     }
 
-    return [...keys].map((key: string): Lexicon.KeyUsage => ({ key }))
+    return [...keys].map((key: string): Deleatur.KeyUsage => ({ key }))
   }
 
   /**
@@ -68,12 +68,12 @@ export default class LiteralParser implements Lexicon.Parser {
    * where an interpolation bounds it or where it starts or ends with a separator character.
    *
    * @param {string} content The file content.
-   * @param {Lexicon.Catalogue} catalogue The keys that exist.
+   * @param {Deleatur.Catalogue} catalogue The keys that exist.
    *
    * @private
    */
-  private composed(content: string, catalogue: Lexicon.Catalogue): Lexicon.PatternUsage[] {
-    const usages: Lexicon.PatternUsage[] = []
+  private composed(content: string, catalogue: Deleatur.Catalogue): Deleatur.PatternUsage[] {
+    const usages: Deleatur.PatternUsage[] = []
     const bounded: RegExp = new RegExp(
       // A run stops before `${`, also when `$` and `{` occur in keys.
       `(['"\`]|\\})((?:(?!\\$\\{)[${catalogue.keyCharacterClass}])+)(?=(['"\`]|\\$\\{))`,
@@ -108,11 +108,11 @@ export default class LiteralParser implements Lexicon.Parser {
    * Whether a character is one of the catalogue's separator characters.
    *
    * @param {string | undefined} character A single character.
-   * @param {Lexicon.Catalogue} catalogue The keys that exist.
+   * @param {Deleatur.Catalogue} catalogue The keys that exist.
    *
    * @private
    */
-  private isSeparator(character: string | undefined, catalogue: Lexicon.Catalogue): boolean {
+  private isSeparator(character: string | undefined, catalogue: Deleatur.Catalogue): boolean {
     return character !== undefined && catalogue.separators.has(character)
   }
 

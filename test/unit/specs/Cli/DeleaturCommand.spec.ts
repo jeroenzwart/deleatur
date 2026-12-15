@@ -1,4 +1,4 @@
-import LexiconCommand from '@/Cli/LexiconCommand'
+import DeleaturCommand from '@/Cli/DeleaturCommand'
 import { fixturePath } from '#test/helpers/Fixtures'
 import TemporaryDirectory from '#test/helpers/TemporaryDirectory'
 import { afterEach, beforeEach, describe, expect, it, spyOn, type Mock } from 'bun:test'
@@ -7,7 +7,7 @@ import { join } from 'node:path'
 
 type WriteSpy = Mock<typeof process.stdout.write>
 
-describe('@/Cli/LexiconCommand', (): void => {
+describe('@/Cli/DeleaturCommand', (): void => {
   let directory: TemporaryDirectory
   let stdout: WriteSpy
   let stderr: WriteSpy
@@ -27,7 +27,7 @@ describe('@/Cli/LexiconCommand', (): void => {
    * @param {string[]} argv Command-line arguments.
    */
   function run(argv: string[]): Promise<number> {
-    return LexiconCommand.create(argv, directory.path).run()
+    return DeleaturCommand.create(argv, directory.path).run()
   }
 
   /**
@@ -51,7 +51,7 @@ describe('@/Cli/LexiconCommand', (): void => {
 
   it('should print the usage for --help', async (): Promise<void> => {
     expect(await run(['--help'])).toBe(0)
-    expect(written(stdout)).toStartWith('Usage: lexicon')
+    expect(written(stdout)).toStartWith('Usage: deleatur')
   })
 
   it('should report and change nothing by default', async (): Promise<void> => {
@@ -89,7 +89,7 @@ describe('@/Cli/LexiconCommand', (): void => {
     directory.write('app/i18n/nl.json', '{"DEAD.KEY":"x"}')
 
     expect(await run(['--dry-run'])).toBe(1)
-    expect(written(stderr)).toStartWith('lexicon: LOCALE_LAYOUT_UNSUPPORTED: ')
+    expect(written(stderr)).toStartWith('deleatur: LOCALE_LAYOUT_UNSUPPORTED: ')
   })
 
   it('should have nothing left to do on a second --write', async (): Promise<void> => {
@@ -104,7 +104,7 @@ describe('@/Cli/LexiconCommand', (): void => {
   })
 
   it('should load the file named by --config', async (): Promise<void> => {
-    renameSync(join(directory.path, 'lexicon.config.mjs'), join(directory.path, 'unused.mjs'))
+    renameSync(join(directory.path, 'deleatur.config.mjs'), join(directory.path, 'unused.mjs'))
     directory.write(
       'tools/other.mjs',
       "export default { locales: '../app/i18n', source: 'en.json', include: ['../app'] }",
@@ -116,11 +116,11 @@ describe('@/Cli/LexiconCommand', (): void => {
 
   it('should fail without a config file', async (): Promise<void> => {
     const empty: TemporaryDirectory = TemporaryDirectory.create()
-    const exitCode: number = await LexiconCommand.create([], empty.path).run()
+    const exitCode: number = await DeleaturCommand.create([], empty.path).run()
     empty.remove()
 
     expect(exitCode).toBe(1)
-    expect(written(stderr)).toStartWith('lexicon: CONFIG_NOT_FOUND: ')
+    expect(written(stderr)).toStartWith('deleatur: CONFIG_NOT_FOUND: ')
     expect(written(stderr)).toContain('\n  hint: ')
   })
 

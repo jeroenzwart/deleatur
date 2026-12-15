@@ -1,23 +1,23 @@
 import type { Cli } from '@@types/Cli'
-import type { Lexicon as LexiconTypes } from '@@types/Lexicon'
+import type { Deleatur as DeleaturTypes } from '@@types/Deleatur'
 import ArgumentParser from '@/Cli/ArgumentParser'
 import ReportWriter from '@/Cli/ReportWriter'
 import ConfigLoader from '@/Config/ConfigLoader'
-import LexiconError from '@/Errors/LexiconError'
-import Lexicon from '@/Lexicon'
+import Deleatur from '@/Deleatur'
+import DeleaturError from '@/Errors/DeleaturError'
 
-const USAGE: string = `Usage: lexicon [options]
+const USAGE: string = `Usage: deleatur [options]
 
 Reports the translation keys that no code uses. Changes nothing unless --write is given.
 
 Options:
   --write           remove the unused keys from every locale file
   --dry-run         show what --write would remove from each locale file, change nothing
-  --config <path>   configuration file (default: lexicon.config.mjs, .js or .cjs)
+  --config <path>   configuration file (default: deleatur.config.mjs, .js or .cjs)
   --help            show this help
 `
 
-export default class LexiconCommand {
+export default class DeleaturCommand {
   private readonly argv: string[]
   private readonly workingDirectory: string
 
@@ -29,8 +29,8 @@ export default class LexiconCommand {
    *
    * @public
    */
-  public static create(argv: string[], workingDirectory: string = process.cwd()): LexiconCommand {
-    return new LexiconCommand(argv, workingDirectory)
+  public static create(argv: string[], workingDirectory: string = process.cwd()): DeleaturCommand {
+    return new DeleaturCommand(argv, workingDirectory)
   }
 
   /**
@@ -73,15 +73,15 @@ export default class LexiconCommand {
       return 0
     }
 
-    const loaded: LexiconTypes.LoadedConfig = await ConfigLoader.load(
+    const loaded: DeleaturTypes.LoadedConfig = await ConfigLoader.load(
       this.workingDirectory,
       parsed.config,
     )
-    const lexicon: Lexicon = Lexicon.create(loaded.config, loaded.root)
-    const report: LexiconTypes.Report = lexicon.analyse()
+    const deleatur: Deleatur = Deleatur.create(loaded.config, loaded.root)
+    const report: DeleaturTypes.Report = deleatur.analyse()
     const prunes: boolean = (parsed.write || parsed.dryRun) && report.unused.length > 0
-    const results: LexiconTypes.PruneResult[] | undefined = prunes
-      ? lexicon.prune(report.unused, parsed.dryRun)
+    const results: DeleaturTypes.PruneResult[] | undefined = prunes
+      ? deleatur.prune(report.unused, parsed.dryRun)
       : undefined
     process.stdout.write(ReportWriter.write(report, results, parsed.dryRun))
 
@@ -89,15 +89,15 @@ export default class LexiconCommand {
   }
 
   /**
-   * Print the error to stderr: a lexicon error with its code and hint, anything else as it is.
+   * Print the error to stderr: a deleatur error with its code and hint, anything else as it is.
    *
    * @param {unknown} error The caught error.
    *
    * @private
    */
   private reportError(error: unknown): number {
-    if (error instanceof LexiconError) {
-      process.stderr.write(`lexicon: ${error.code}: ${error.message}\n`)
+    if (error instanceof DeleaturError) {
+      process.stderr.write(`deleatur: ${error.code}: ${error.message}\n`)
       if (error.hint !== undefined) {
         process.stderr.write(`  hint: ${error.hint}\n`)
       }
@@ -106,7 +106,7 @@ export default class LexiconCommand {
     }
 
     const message: string = error instanceof Error ? error.message : String(error)
-    process.stderr.write(`lexicon: ${message}\n`)
+    process.stderr.write(`deleatur: ${message}\n`)
 
     return 1
   }
