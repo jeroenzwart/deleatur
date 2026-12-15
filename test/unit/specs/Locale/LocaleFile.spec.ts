@@ -126,6 +126,18 @@ describe('@/Locale/LocaleFile', (): void => {
     expect(rewrite('\uFEFF{\n  "A": "1",\n  "B": "2"\n}\n', ['B'])).toBe('\uFEFF{\n  "A": "1"\n}\n')
   })
 
+  it('should say that keys that look like numbers must come first', (): void => {
+    const text: string = '{\n  "unknown": "Oops",\n  "404": "Not found"\n}\n'
+    const file: LocaleFile = LocaleFile.read(directory.write('en.json', text))
+
+    expect((): void => file.assertWritable()).toThrow(
+      expect.objectContaining({
+        code: 'LOCALE_LAYOUT_UNSUPPORTED',
+        hint: expect.stringContaining('look like numbers'),
+      }),
+    )
+  })
+
   it('should refuse a missing file and invalid JSON', (): void => {
     expect((): LocaleFile => LocaleFile.read(join(directory.path, 'none.json'))).toThrow(
       expect.objectContaining({ code: 'LOCALE_UNREADABLE' }),

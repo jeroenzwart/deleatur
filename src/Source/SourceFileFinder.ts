@@ -1,5 +1,6 @@
 import type { Lexicon } from '@@types/Lexicon'
 import LexiconError from '@/Errors/LexiconError'
+import Pattern from '@/Usage/Pattern'
 import { readdirSync, readFileSync, realpathSync, statSync, type Stats } from 'node:fs'
 import { join, relative, resolve, sep } from 'node:path'
 
@@ -7,7 +8,6 @@ type Scope = Pick<Lexicon.Config, 'include' | 'locales' | 'exclude'>
 
 const SOURCE_EXTENSION: RegExp = /\.(ts|tsx|mts|cts|js|jsx|mjs|cjs|vue|json|html)$/
 const SKIPPED_DIRECTORY: string = 'node_modules'
-const REGULAR_EXPRESSION_SPECIAL_CHARACTER: RegExp = /[.+?^${}()|[\]\\]/g
 
 class SourceFileFinder {
   /**
@@ -23,12 +23,9 @@ class SourceFileFinder {
   public find(root: string, scope: Scope): Lexicon.SourceFile[] {
     const localesPath: string = this.realPath(resolve(root, scope.locales))
     const visited: Set<string> = new Set()
-    const excluded: RegExp[] = (scope.exclude ?? []).map((entry: string): RegExp => {
-      return new RegExp(
-        entry.replace(REGULAR_EXPRESSION_SPECIAL_CHARACTER, '\\$&').replaceAll('*', '.*'),
-        's',
-      )
-    })
+    const excluded: RegExp[] = (scope.exclude ?? []).map(
+      (entry: string): RegExp => new RegExp(Pattern.escape(entry).replaceAll('\\*', '.*'), 's'),
+    )
 
     return scope.include
       .flatMap((directory: string): string[] =>

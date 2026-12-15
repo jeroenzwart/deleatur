@@ -112,7 +112,7 @@ export default class LocaleFile {
       throw new LexiconError(
         'LOCALE_LAYOUT_UNSUPPORTED',
         `Cannot rewrite the locale file ${this.path} without changing its layout.`,
-        'Format the file as JSON.stringify does: one property per line, LF line endings, no duplicate keys.',
+        'Format the file as JSON.stringify does: one property per line, LF line endings, no duplicate keys. Keys that look like numbers must come first in their object, in ascending order.',
       )
     }
   }

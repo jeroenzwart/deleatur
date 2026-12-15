@@ -115,6 +115,7 @@ source locale:
   keeps everything beneath it.
 - `t[group].title` reads from the root with a name the parser cannot know: the pattern `*` keeps
   every key. The report shows where it comes from; write the access out to get precise results.
+  A number (`t[0]`) cannot name a key and is ignored.
 - `t.unknown.thing` is not in the locale file and is ignored.
 
 Optional chaining (`t?.common?.save`), non-null assertions (`t.value!.common.save`), quoted

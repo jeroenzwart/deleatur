@@ -1,4 +1,5 @@
-import type { Cli, Lexicon as LexiconTypes } from '@@types/Lexicon'
+import type { Cli } from '@@types/Cli'
+import type { Lexicon as LexiconTypes } from '@@types/Lexicon'
 import ArgumentParser from '@/Cli/ArgumentParser'
 import ReportWriter from '@/Cli/ReportWriter'
 import ConfigLoader from '@/Config/ConfigLoader'

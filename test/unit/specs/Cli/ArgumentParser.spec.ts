@@ -1,4 +1,4 @@
-import type { Cli } from '@@types/Lexicon'
+import type { Cli } from '@@types/Cli'
 import ArgumentParser from '@/Cli/ArgumentParser'
 import { describe, expect, it } from 'bun:test'
 

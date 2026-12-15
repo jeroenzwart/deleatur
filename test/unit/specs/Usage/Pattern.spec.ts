@@ -10,6 +10,11 @@ describe('@/Usage/Pattern', (): void => {
     expect(Pattern.create('*.LONG').matches('DAYS.MONDAY.LONG')).toBe(true)
   })
 
+  it('should escape text for use in a regular expression', (): void => {
+    expect(Pattern.escape('a.b*c(d)[e]$')).toBe('a\\.b\\*c\\(d\\)\\[e\\]\\$')
+    expect(new RegExp(`^${Pattern.escape('PRICE(EUR).+')}$`).test('PRICE(EUR).+')).toBe(true)
+  })
+
   it('should match a pattern without * exactly', (): void => {
     expect(Pattern.create('HOURS.TITLE').matches('HOURS.TITLE')).toBe(true)
     expect(Pattern.create('HOURS.TITLE').matches('HOURS.TITLE.SHORT')).toBe(false)

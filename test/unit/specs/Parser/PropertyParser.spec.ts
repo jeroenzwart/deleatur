@@ -80,6 +80,18 @@ describe('@/Parser/PropertyParser', (): void => {
     expect(parse('t.value[group].title')).toEqual([{ pattern: '*', line: 1 }])
   })
 
+  it('should ignore a number as index on the accessor, which cannot name a key', (): void => {
+    expect(parse('const firsts = rows.map(t => t[0])')).toEqual([])
+    expect(parse('t.value[ 12 ]')).toEqual([])
+  })
+
+  it('should not slow down on a long run of whitespace behind an accessor', (): void => {
+    const started: number = performance.now()
+
+    expect(parse(`t${' '.repeat(50_000)}x t.value${'\n'.repeat(50_000)}x`)).toEqual([])
+    expect(performance.now() - started).toBeLessThan(1000)
+  })
+
   it('should ignore a chain outside the catalogue', (): void => {
     expect(parse('t.unknown.thing')).toEqual([])
   })

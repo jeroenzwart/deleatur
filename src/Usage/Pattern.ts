@@ -16,6 +16,17 @@ export default class Pattern {
   }
 
   /**
+   * Escape text so that a regular expression takes every character of it literally.
+   *
+   * @param {string} text Any text.
+   *
+   * @public
+   */
+  public static escape(text: string): string {
+    return text.replace(REGULAR_EXPRESSION_SPECIAL_CHARACTER, '\\$&')
+  }
+
+  /**
    * Compile the pattern; every character but `*` is taken literally.
    *
    * @param {string} source The pattern as written.
@@ -25,7 +36,7 @@ export default class Pattern {
   public constructor(source: string) {
     const body: string = source
       .split(WILDCARD)
-      .map((part: string): string => part.replace(REGULAR_EXPRESSION_SPECIAL_CHARACTER, '\\$&'))
+      .map((part: string): string => Pattern.escape(part))
       .join('.+')
 
     this.expression = new RegExp(`^${body}$`, 's')

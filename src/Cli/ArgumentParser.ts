@@ -1,4 +1,4 @@
-import type { Cli } from '@@types/Lexicon'
+import type { Cli } from '@@types/Cli'
 import { parseArgs } from 'node:util'
 
 class ArgumentParser {

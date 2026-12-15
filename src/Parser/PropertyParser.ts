@@ -1,13 +1,17 @@
 import type { Lexicon } from '@@types/Lexicon'
 import LexiconError from '@/Errors/LexiconError'
 import LineLocator from '@/Source/LineLocator'
+import Pattern from '@/Usage/Pattern'
 
-const REGULAR_EXPRESSION_SPECIAL_CHARACTER: RegExp = /[.*+?^${}()|[\]\\]/g
+// Whitespace and an optional `!`. Written so that each whitespace character can match in one
+// place only; `\s*!?\s*` makes the search time grow with the cube of a run of whitespace.
+const LEAD: string = String.raw`\s*(?:!\s*)?`
 // A dot between two names, as the code may write it: `.`, `?.` or `!.`, with whitespace.
-const JOINT: string = String.raw`\s*!?\s*\??\.\s*`
+const JOINT: string = String.raw`${LEAD}\??\.\s*`
 // One step of a chain: `.name`, or `['name']` with either kind of quote.
-const STEP: string = String.raw`${JOINT}([A-Za-z_$][\w$]*)|\s*!?\s*(?:\?\.)?\s*\[\s*(['"])((?:(?!\2).)+)\2\s*\]`
-const BRACKET: string = String.raw`\s*!?\s*(?:\?\.)?\s*\[`
+const STEP: string = String.raw`${LEAD}(?:\??\.\s*([A-Za-z_$][\w$]*)|(?:\?\.\s*)?\[\s*(['"])((?:(?!\2).)+)\2\s*\])`
+// Bracket access with something that can name a key: not a number, as in `t[0]`.
+const BRACKET: string = String.raw`${LEAD}(?:\?\.\s*)?\[(?!\s*\d+\s*\])`
 const EVERY_KEY: string = '*'
 // Not inside a longer name or chain; the dots of a spread (`...t.menu`) do not make a chain.
 const NOT_IN_CHAIN: string = String.raw`(?<![\w$]|(?<!\.\.)\.)`
@@ -56,7 +60,7 @@ export default class PropertyParser implements Lexicon.Parser {
       .map((accessor: string): string =>
         accessor
           .split('.')
-          .map((name: string): string => name.replace(REGULAR_EXPRESSION_SPECIAL_CHARACTER, '\\$&'))
+          .map((name: string): string => Pattern.escape(name))
           .join(JOINT),
       )
       .join('|')
