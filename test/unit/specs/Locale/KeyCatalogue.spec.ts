@@ -1,0 +1,76 @@
+import KeyCatalogue from '@/Locale/KeyCatalogue'
+import { describe, expect, it } from 'bun:test'
+
+describe('@/Locale/KeyCatalogue', (): void => {
+  it('should take the keys of a flat tree as written', (): void => {
+    const catalogue: KeyCatalogue = KeyCatalogue.create({
+      'MENU.HOME': 'Home',
+      'MENU.ABOUT': 'About',
+    })
+
+    expect([...catalogue.keys]).toEqual(['MENU.HOME', 'MENU.ABOUT'])
+    expect(catalogue.has('MENU.HOME')).toBe(true)
+    expect(catalogue.has('MENU')).toBe(false)
+  })
+
+  it('should join the paths of a nested tree with a dot', (): void => {
+    const catalogue: KeyCatalogue = KeyCatalogue.create({
+      menu: { home: 'Home', sub: { a: 'A' } },
+    })
+
+    expect([...catalogue.keys]).toEqual(['menu.home', 'menu.sub.a'])
+    expect(catalogue.isParent('menu')).toBe(true)
+    expect(catalogue.isParent('menu.sub')).toBe(true)
+    expect(catalogue.isParent('menu.home')).toBe(false)
+  })
+
+  it('should know a flat key that is also the prefix of other keys as key and as parent', (): void => {
+    const catalogue: KeyCatalogue = KeyCatalogue.create({
+      'HOURS.BREAK': 'x',
+      'HOURS.BREAK.CLOCKED': 'y',
+    })
+
+    expect(catalogue.has('HOURS.BREAK')).toBe(true)
+    expect(catalogue.isParent('HOURS.BREAK')).toBe(true)
+  })
+
+  it('should treat arrays, null and numbers as values, not as nesting', (): void => {
+    const catalogue: KeyCatalogue = KeyCatalogue.create({
+      a: { list: ['x'], none: null, count: 3 },
+    })
+
+    expect([...catalogue.keys]).toEqual(['a.list', 'a.none', 'a.count'])
+  })
+
+  it('should derive the separators from the keys', (): void => {
+    const catalogue: KeyCatalogue = KeyCatalogue.create({ 'A.B_C': '1', 'A.#D': '2', 'X-Y:Z': '3' })
+
+    expect([...catalogue.separators].sort()).toEqual(['#', '-', '.', ':', '_'])
+  })
+
+  it('should build a character class that matches key characters literally', (): void => {
+    const catalogue: KeyCatalogue = KeyCatalogue.create({
+      'PRICE(EUR).LABEL': '1',
+      'A+B': '2',
+      'LIST[0]': '3',
+      'say hi': '4',
+    })
+    const run: RegExp = new RegExp(`^[${catalogue.keyCharacterClass}]+$`)
+
+    expect(run.test('PRICE(EUR).LABEL')).toBe(true)
+    expect(run.test('LIST[0]')).toBe(true)
+    expect(run.test('lower9')).toBe(true)
+    expect(run.test('say hi')).toBe(false)
+    expect(run.test("it's")).toBe(false)
+  })
+
+  it('should accept an empty tree', (): void => {
+    expect(KeyCatalogue.create({}).keys.size).toBe(0)
+  })
+
+  it('should refuse a tree that is not an object', (): void => {
+    expect((): KeyCatalogue => KeyCatalogue.create(['a'])).toThrow(
+      expect.objectContaining({ code: 'LOCALE_INVALID' }),
+    )
+  })
+})

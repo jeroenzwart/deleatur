@@ -1,0 +1,119 @@
+import type { Lexicon } from '@@types/Lexicon'
+import LexiconError from '@/Errors/LexiconError'
+
+type Tree = Record<string, unknown>
+
+const ORDINARY_CHARACTER: RegExp = /[A-Za-z0-9\s'"`]/
+const CLASS_SPECIAL_CHARACTER: RegExp = /[\\\]^-]/g
+
+export default class KeyCatalogue implements Lexicon.Catalogue {
+  public readonly keys: ReadonlySet<string>
+  public readonly separators: ReadonlySet<string>
+  public readonly keyCharacterClass: string
+
+  /**
+   * Read the catalogue from the parsed content of a locale file.
+   *
+   * @param {unknown} tree Parsed JSON of the source locale file.
+   *
+   * @throws {LexiconError} LOCALE_INVALID when the content is not an object.
+   *
+   * @public
+   */
+  public static create(tree: unknown): KeyCatalogue {
+    return new KeyCatalogue(tree)
+  }
+
+  /**
+   * Whether a value is an object that can hold keys: not null and not an array.
+   *
+   * @param {unknown} value Any parsed JSON value.
+   *
+   * @public
+   */
+  public static isPlainObject(value: unknown): value is Tree {
+    return typeof value === 'object' && value !== null && Array.isArray(value) === false
+  }
+
+  /**
+   * Whether a locale tree is nested: at least one top-level value is a plain object.
+   *
+   * @param {Tree} tree Parsed content of a locale file.
+   *
+   * @public
+   */
+  public static isNested(tree: Tree): boolean {
+    return Object.values(tree).some((value: unknown): boolean => KeyCatalogue.isPlainObject(value))
+  }
+
+  /**
+   * Collect the keys and derive the key characters from them.
+   *
+   * @param {unknown} tree Parsed JSON of the source locale file.
+   *
+   * @throws {LexiconError} LOCALE_INVALID when the content is not an object.
+   *
+   * @public
+   */
+  public constructor(tree: unknown) {
+    if (KeyCatalogue.isPlainObject(tree) === false) {
+      throw new LexiconError('LOCALE_INVALID', 'The source locale file must contain a JSON object.')
+    }
+
+    const keys: string[] = KeyCatalogue.isNested(tree) ? this.flatten(tree, '') : Object.keys(tree)
+    const separators: string[] = [...new Set(keys.join(''))].filter(
+      (character: string): boolean => ORDINARY_CHARACTER.test(character) === false,
+    )
+
+    this.keys = new Set(keys)
+    this.separators = new Set(separators)
+    this.keyCharacterClass = `A-Za-z0-9${separators.join('').replace(CLASS_SPECIAL_CHARACTER, '\\$&')}`
+  }
+
+  /**
+   * Whether the catalogue has this exact key.
+   *
+   * @param {string} key A complete key.
+   *
+   * @public
+   */
+  public has(key: string): boolean {
+    return this.keys.has(key)
+  }
+
+  /**
+   * Whether at least one key lies beneath this path.
+   *
+   * @param {string} path A key or the start of one, without a trailing dot.
+   *
+   * @public
+   */
+  public isParent(path: string): boolean {
+    const prefix: string = `${path}.`
+    for (const key of this.keys) {
+      if (key.startsWith(prefix) === true) {
+        return true
+      }
+    }
+
+    return false
+  }
+
+  /**
+   * The dot-joined paths to every value that is not a plain object.
+   *
+   * @param {Tree} node The object to walk.
+   * @param {string} prefix Path of the object, with a trailing dot unless it is the root.
+   *
+   * @private
+   */
+  private flatten(node: Tree, prefix: string): string[] {
+    return Object.entries(node).flatMap(([segment, value]: [string, unknown]): string[] => {
+      if (KeyCatalogue.isPlainObject(value) === true) {
+        return this.flatten(value, `${prefix}${segment}.`)
+      }
+
+      return [`${prefix}${segment}`]
+    })
+  }
+}
