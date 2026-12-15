@@ -1,6 +1,6 @@
 import LexiconError from '@/Errors/LexiconError'
 import KeyCatalogue from '@/Locale/KeyCatalogue'
-import { readFileSync, writeFileSync } from 'node:fs'
+import { accessSync, constants, readFileSync, writeFileSync } from 'node:fs'
 
 type Tree = Record<string, unknown>
 
@@ -79,8 +79,9 @@ export default class LocaleFile {
   public remove(keys: Iterable<string>): number {
     let removed: number = 0
     for (const key of keys) {
-      const segments: string[] = this.nested ? key.split('.') : [key]
-      if (this.removePath(this.tree, segments) === true) {
+      // A nested file can still hold a top-level key with dots: try the key as written first.
+      const asWritten: boolean = this.removePath(this.tree, [key])
+      if (asWritten === true || (this.nested && this.removePath(this.tree, key.split('.')))) {
         removed++
       }
     }
@@ -93,10 +94,17 @@ export default class LocaleFile {
    * Make sure the file can be written back without changing anything but the removed keys.
    *
    * @throws {LexiconError} LOCALE_LAYOUT_UNSUPPORTED when the layout cannot be reproduced.
+   * @throws {LexiconError} LOCALE_UNWRITABLE when the file may not be written to.
    *
    * @public
    */
   public assertWritable(): void {
+    try {
+      accessSync(this.path, constants.W_OK)
+    } catch {
+      throw new LexiconError('LOCALE_UNWRITABLE', `Cannot write to the locale file ${this.path}.`)
+    }
+
     if (this.reproducible === false) {
       throw new LexiconError(
         'LOCALE_LAYOUT_UNSUPPORTED',

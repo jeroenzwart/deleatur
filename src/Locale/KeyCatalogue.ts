@@ -4,6 +4,7 @@ import LexiconError from '@/Errors/LexiconError'
 type Tree = Record<string, unknown>
 
 const ORDINARY_CHARACTER: RegExp = /[A-Za-z0-9\s'"`]/
+const UNRECOGNISABLE_CHARACTER: RegExp = /[\s'"`]/
 const CLASS_SPECIAL_CHARACTER: RegExp = /[\\\]^-]/g
 
 export default class KeyCatalogue implements Lexicon.Catalogue {
@@ -60,7 +61,10 @@ export default class KeyCatalogue implements Lexicon.Catalogue {
       throw new LexiconError('LOCALE_INVALID', 'The source locale file must contain a JSON object.')
     }
 
-    const keys: string[] = KeyCatalogue.isNested(tree) ? this.flatten(tree, '') : Object.keys(tree)
+    // A key with whitespace or a quote can never be recognised in code: leave it alone.
+    const keys: string[] = (
+      KeyCatalogue.isNested(tree) ? this.flatten(tree, '') : Object.keys(tree)
+    ).filter((key: string): boolean => UNRECOGNISABLE_CHARACTER.test(key) === false)
     const separators: string[] = [...new Set(keys.join(''))].filter(
       (character: string): boolean => ORDINARY_CHARACTER.test(character) === false,
     )

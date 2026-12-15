@@ -209,7 +209,8 @@ The exit code is 0 on success and 1 on an error, such as a missing configuration
 - Understand plural conventions such as `item_one` / `item_other`; declare those keys or write
   a parser.
 - Remove keys that exist only in a locale file other than the source.
-- Handle keys that contain whitespace or quotes, such as whole sentences used as keys.
+- Judge keys that contain whitespace or quotes, such as whole sentences used as keys. They are
+  never reported and never removed.
 - Fail a CI run when unused keys exist, or print machine-readable output.
 - Edit source code, or talk to a translation platform.
 

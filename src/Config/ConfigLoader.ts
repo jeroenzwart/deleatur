@@ -104,8 +104,8 @@ class ConfigLoader {
     if (this.isStringArray(candidate.include) === false || candidate.include.length === 0) {
       throw this.invalid('"include" must be a non-empty array of directories.')
     }
-    if (candidate.exclude !== undefined && this.isStringArray(candidate.exclude) === false) {
-      throw this.invalid('"exclude" must be an array of strings.')
+    if (candidate.exclude !== undefined && this.isFilledStringArray(candidate.exclude) === false) {
+      throw this.invalid('"exclude" must be an array of non-empty strings.')
     }
     if (candidate.parsers !== undefined && this.isParserArray(candidate.parsers) === false) {
       throw this.invalid('"parsers" must be an array of objects with a name and a parse function.')
@@ -143,6 +143,17 @@ class ConfigLoader {
    */
   private isStringArray(value: unknown): value is string[] {
     return Array.isArray(value) && value.every((item: unknown): boolean => typeof item === 'string')
+  }
+
+  /**
+   * Whether a value is an array of non-empty strings.
+   *
+   * @param {unknown} value Any value.
+   *
+   * @private
+   */
+  private isFilledStringArray(value: unknown): value is string[] {
+    return this.isStringArray(value) && value.every((item: string): boolean => item.length > 0)
   }
 
   /**

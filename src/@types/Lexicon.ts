@@ -57,6 +57,7 @@ export namespace Lexicon {
     | 'LOCALE_UNREADABLE'
     | 'LOCALE_INVALID'
     | 'LOCALE_LAYOUT_UNSUPPORTED'
+    | 'LOCALE_UNWRITABLE'
     | 'SOURCE_UNREADABLE'
     | 'PARSER_FAILED'
 }

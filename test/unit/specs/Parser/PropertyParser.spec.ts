@@ -55,6 +55,16 @@ describe('@/Parser/PropertyParser', (): void => {
     expect(parse('\nconst menu = t.value.menu')).toEqual([{ pattern: 'menu.*', line: 2 }])
   })
 
+  it('should follow a chain behind a spread', (): void => {
+    expect(parse('const labels = { ...t.menu }')).toEqual([{ pattern: 'menu.*', line: 1 }])
+    expect(parse('call(...t.common.save)')).toEqual([{ key: 'common.save' }])
+  })
+
+  it('should follow a chain through a non-null assertion', (): void => {
+    expect(parse('t.value!.common.save')).toEqual([{ key: 'common.save' }])
+    expect(parse('t!.menu!.home')).toEqual([{ key: 'menu.home' }])
+  })
+
   it('should ignore a chain outside the catalogue', (): void => {
     expect(parse('t.unknown.thing')).toEqual([])
   })

@@ -5,7 +5,7 @@ import PropertyParser from '@/Parser/PropertyParser'
 import { fixturePath } from '#test/helpers/Fixtures'
 import TemporaryDirectory from '#test/helpers/TemporaryDirectory'
 import { afterEach, beforeEach, describe, expect, it } from 'bun:test'
-import { readFileSync } from 'node:fs'
+import { chmodSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 
 describe('@/Lexicon', (): void => {
@@ -171,6 +171,25 @@ describe('@/Lexicon', (): void => {
       )
       expect(read('app/i18n/en.json')).toBe(before)
       expect(read('app/i18n/nl.json')).toBe('{"DEAD.KEY":"x"}')
+    })
+
+    it('should refuse to analyse when no source file is found', (): void => {
+      const lexicon: Lexicon = Lexicon.create({ ...flat, include: ['app/i18n'] }, directory.path)
+
+      expect((): LexiconTypes.Report => lexicon.analyse()).toThrow(
+        expect.objectContaining({ code: 'SOURCE_UNREADABLE' }),
+      )
+    })
+
+    it('should change no file when one locale file may not be written to', (): void => {
+      const before: string = read('app/i18n/en.json')
+      chmodSync(join(directory.path, 'app/i18n/nl.json'), 0o444)
+      const lexicon: Lexicon = Lexicon.create(flat, directory.path)
+
+      expect((): LexiconTypes.PruneResult[] => lexicon.prune(['DEAD.KEY'])).toThrow(
+        expect.objectContaining({ code: 'LOCALE_UNWRITABLE' }),
+      )
+      expect(read('app/i18n/en.json')).toBe(before)
     })
 
     it('should change no file when one locale file cannot be read', (): void => {

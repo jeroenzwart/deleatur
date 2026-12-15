@@ -64,6 +64,16 @@ describe('@/Locale/KeyCatalogue', (): void => {
     expect(run.test("it's")).toBe(false)
   })
 
+  it('should leave out keys with whitespace or quotes, which it cannot recognise in code', (): void => {
+    const catalogue: KeyCatalogue = KeyCatalogue.create({
+      'Hello world': '1',
+      "Don't": '2',
+      'A.B': '3',
+    })
+
+    expect([...catalogue.keys]).toEqual(['A.B'])
+  })
+
   it('should accept an empty tree', (): void => {
     expect(KeyCatalogue.create({}).keys.size).toBe(0)
   })

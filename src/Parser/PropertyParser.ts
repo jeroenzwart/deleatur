@@ -3,7 +3,9 @@ import LexiconError from '@/Errors/LexiconError'
 import LineLocator from '@/Source/LineLocator'
 
 const REGULAR_EXPRESSION_SPECIAL_CHARACTER: RegExp = /[.*+?^${}()|[\]\\]/g
-const STEP: string = String.raw`\s*\??\.\s*([A-Za-z_$][\w$]*)`
+const STEP: string = String.raw`\s*!?\s*\??\.\s*([A-Za-z_$][\w$]*)`
+// Not inside a longer name or chain; the dots of a spread (`...t.menu`) do not make a chain.
+const NOT_IN_CHAIN: string = String.raw`(?<![\w$]|(?<!\.\.)\.)`
 
 /**
  * Detects keys that the code names as property chains on the translation object, such as
@@ -51,7 +53,7 @@ export default class PropertyParser implements Lexicon.Parser {
       )
       .join('|')
 
-    this.accessor = new RegExp(`(?<![\\w$.])(?:${alternatives})(?![\\w$])`, 'g')
+    this.accessor = new RegExp(`${NOT_IN_CHAIN}(?:${alternatives})(?![\\w$])`, 'g')
   }
 
   /**

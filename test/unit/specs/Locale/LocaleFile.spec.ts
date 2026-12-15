@@ -1,7 +1,7 @@
 import LocaleFile from '@/Locale/LocaleFile'
 import TemporaryDirectory from '#test/helpers/TemporaryDirectory'
 import { afterEach, beforeEach, describe, expect, it } from 'bun:test'
-import { readFileSync } from 'node:fs'
+import { chmodSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 
 describe('@/Locale/LocaleFile', (): void => {
@@ -104,6 +104,22 @@ describe('@/Locale/LocaleFile', (): void => {
         expect.objectContaining({ code: 'LOCALE_LAYOUT_UNSUPPORTED' }),
       )
     }
+  })
+
+  it('should remove a dotted top-level key from a file that also has nested values', (): void => {
+    const text: string = '{\n  "HOURS.OLD": "b",\n  "ITEMS": {\n    "one": "1"\n  }\n}\n'
+
+    expect(rewrite(text, ['HOURS.OLD'])).toBe('{\n  "ITEMS": {\n    "one": "1"\n  }\n}\n')
+  })
+
+  it('should refuse to rewrite a file it may not write to', (): void => {
+    const path: string = directory.write('en.json', '{\n  "A": "1"\n}\n')
+    chmodSync(path, 0o444)
+    const file: LocaleFile = LocaleFile.read(path)
+
+    expect((): void => file.assertWritable()).toThrow(
+      expect.objectContaining({ code: 'LOCALE_UNWRITABLE' }),
+    )
   })
 
   it('should refuse a missing file and invalid JSON', (): void => {

@@ -92,4 +92,15 @@ describe('@/Config/ConfigLoader', (): void => {
       })
     }
   })
+  it('should refuse an empty exclude entry, which would exclude every file', async (): Promise<void> => {
+    directory.write(
+      'empty.mjs',
+      "export default { locales: 'i18n', source: 'en.json', include: ['src'], exclude: [''] }",
+    )
+
+    await expect(ConfigLoader.load(directory.path, 'empty.mjs')).rejects.toMatchObject({
+      code: 'CONFIG_INVALID',
+      message: expect.stringContaining('exclude'),
+    })
+  })
 })

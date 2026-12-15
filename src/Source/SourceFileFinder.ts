@@ -52,9 +52,13 @@ class SourceFileFinder {
    * @private
    */
   private walk(directory: string, localesPath: string): string[] {
+    if (directory === localesPath) {
+      return []
+    }
+
     return this.entries(directory).flatMap((entry: Dirent): string[] => {
       const path: string = join(directory, entry.name)
-      if (path === localesPath || entry.name === SKIPPED_DIRECTORY) {
+      if (entry.name === SKIPPED_DIRECTORY) {
         return []
       }
       if (entry.isDirectory() === true) {

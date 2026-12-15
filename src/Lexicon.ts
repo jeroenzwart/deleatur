@@ -54,7 +54,16 @@ export default class Lexicon {
       ...(this.config.parsers ?? [LiteralParser.create()]),
       DirectiveParser.create(),
     ]
-    const findings: LexiconTypes.Finding[] = SourceFileFinder.find(this.root, this.config).flatMap(
+    const files: LexiconTypes.SourceFile[] = SourceFileFinder.find(this.root, this.config)
+    if (files.length === 0) {
+      throw new LexiconError(
+        'SOURCE_UNREADABLE',
+        'No source files found, so every key would count as unused.',
+        'Check the "include" and "exclude" entries of the configuration.',
+      )
+    }
+
+    const findings: LexiconTypes.Finding[] = files.flatMap(
       (file: LexiconTypes.SourceFile): LexiconTypes.Finding[] =>
         parsers.flatMap((parser: LexiconTypes.Parser): LexiconTypes.Finding[] =>
           this.findings(parser, file, catalogue),
@@ -69,7 +78,7 @@ export default class Lexicon {
    *
    * @param {string[]} unused The keys to remove, as reported by `analyse()`.
    *
-   * @throws {LexiconError} LOCALE_UNREADABLE, LOCALE_INVALID, LOCALE_LAYOUT_UNSUPPORTED
+   * @throws {LexiconError} LOCALE_UNREADABLE, LOCALE_INVALID, LOCALE_LAYOUT_UNSUPPORTED, LOCALE_UNWRITABLE
    *
    * @public
    */
