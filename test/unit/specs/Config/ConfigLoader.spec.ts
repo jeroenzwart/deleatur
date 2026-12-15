@@ -1,0 +1,95 @@
+import type { Lexicon } from '@@types/Lexicon'
+import ConfigLoader from '@/Config/ConfigLoader'
+import TemporaryDirectory from '#test/helpers/TemporaryDirectory'
+import { afterEach, beforeEach, describe, expect, it } from 'bun:test'
+import { join } from 'node:path'
+
+describe('@/Config/ConfigLoader', (): void => {
+  let directory: TemporaryDirectory
+
+  beforeEach((): void => {
+    directory = TemporaryDirectory.create()
+  })
+
+  afterEach((): void => {
+    directory.remove()
+  })
+
+  it('should load the default export of lexicon.config.mjs', async (): Promise<void> => {
+    directory.write(
+      'lexicon.config.mjs',
+      "export default { locales: 'i18n', source: 'en.json', include: ['src'] }",
+    )
+    const loaded: Lexicon.LoadedConfig = await ConfigLoader.load(directory.path)
+
+    expect(loaded.root).toBe(directory.path)
+    expect(loaded.config).toEqual({ locales: 'i18n', source: 'en.json', include: ['src'] })
+  })
+
+  it('should load module.exports of lexicon.config.cjs', async (): Promise<void> => {
+    directory.write(
+      'lexicon.config.cjs',
+      "module.exports = { locales: 'i18n', source: 'en.json', include: ['src'] }",
+    )
+
+    expect((await ConfigLoader.load(directory.path)).config.source).toBe('en.json')
+  })
+
+  it('should load an explicit path and take its directory as root', async (): Promise<void> => {
+    directory.write(
+      'tools/custom.mjs',
+      "export default { locales: 'i18n', source: 'en.json', include: ['src'] }",
+    )
+    const loaded: Lexicon.LoadedConfig = await ConfigLoader.load(directory.path, 'tools/custom.mjs')
+
+    expect(loaded.root).toBe(join(directory.path, 'tools'))
+  })
+
+  it('should keep a custom parser that is a plain object', async (): Promise<void> => {
+    directory.write(
+      'lexicon.config.mjs',
+      "export default { locales: 'i18n', source: 'en.json', include: ['src'], parsers: [{ name: 'own', parse: () => [] }] }",
+    )
+
+    expect((await ConfigLoader.load(directory.path)).config.parsers?.[0]?.name).toBe('own')
+  })
+
+  it('should refuse when no config file exists', async (): Promise<void> => {
+    await expect(ConfigLoader.load(directory.path)).rejects.toMatchObject({
+      code: 'CONFIG_NOT_FOUND',
+    })
+    await expect(ConfigLoader.load(directory.path, 'none.mjs')).rejects.toMatchObject({
+      code: 'CONFIG_NOT_FOUND',
+    })
+  })
+
+  it('should refuse a config file that cannot be loaded', async (): Promise<void> => {
+    directory.write('broken.mjs', 'export default {')
+
+    await expect(ConfigLoader.load(directory.path, 'broken.mjs')).rejects.toMatchObject({
+      code: 'CONFIG_INVALID',
+    })
+  })
+
+  it('should name the field that is invalid', async (): Promise<void> => {
+    const cases: [string, string][] = [
+      ['locales', "{ source: 'en.json', include: ['src'] }"],
+      ['source', "{ locales: 'i18n', source: '', include: ['src'] }"],
+      ['include', "{ locales: 'i18n', source: 'en.json', include: [] }"],
+      ['exclude', "{ locales: 'i18n', source: 'en.json', include: ['src'], exclude: 'x' }"],
+      [
+        'parsers',
+        "{ locales: 'i18n', source: 'en.json', include: ['src'], parsers: [{ name: 'x' }] }",
+      ],
+    ]
+
+    for (const [field, config] of cases) {
+      directory.write(`${field}.mjs`, `export default ${config}`)
+
+      await expect(ConfigLoader.load(directory.path, `${field}.mjs`)).rejects.toMatchObject({
+        code: 'CONFIG_INVALID',
+        message: expect.stringContaining(field),
+      })
+    }
+  })
+})
