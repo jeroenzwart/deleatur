@@ -79,7 +79,8 @@ export default class DeleaturCommand {
     )
     const deleatur: Deleatur = Deleatur.create(loaded.config, loaded.root)
     const report: DeleaturTypes.Report = deleatur.analyse()
-    const prunes: boolean = (parsed.write || parsed.dryRun) && report.unused.length > 0
+    const prunes: boolean =
+      (parsed.write === true || parsed.dryRun === true) && report.unused.length > 0
     const results: DeleaturTypes.PruneResult[] | undefined = prunes
       ? deleatur.prune(report.unused, parsed.dryRun)
       : undefined
