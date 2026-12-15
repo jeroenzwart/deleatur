@@ -1,0 +1,171 @@
+import type { Lexicon } from '@@types/Lexicon'
+import Pattern from '@/Usage/Pattern'
+
+type PatternEntry = { pattern: string; origin: string; matcher: Pattern; protects: number }
+
+const DIRECTIVE_PARSER: string = 'directive'
+
+class UsageResolver {
+  /**
+   * Turn the findings of all parsers into a report: which keys are unused, and which patterns
+   * protect keys that are not written out anywhere.
+   *
+   * @param {Lexicon.Finding[]} findings Every usage found, in the order it was found.
+   * @param {Lexicon.Catalogue} catalogue The keys that exist.
+   *
+   * @public
+   */
+  public resolve(findings: Lexicon.Finding[], catalogue: Lexicon.Catalogue): Lexicon.Report {
+    const writtenOut: Set<string> = this.writtenOutKeys(findings)
+    const entries: PatternEntry[] = this.patternEntries(findings)
+    const unused: string[] = []
+
+    for (const key of catalogue.keys) {
+      if (writtenOut.has(key) === true) {
+        continue
+      }
+      if (this.protect(key, entries) === false) {
+        unused.push(key)
+      }
+    }
+
+    return {
+      keys: catalogue.keys.size,
+      unused,
+      patterns: this.patternReports(entries),
+      stale: this.staleEntries(findings, catalogue),
+    }
+  }
+
+  /**
+   * The keys that a key usage names.
+   *
+   * @param {Lexicon.Finding[]} findings Every usage found.
+   *
+   * @private
+   */
+  private writtenOutKeys(findings: Lexicon.Finding[]): Set<string> {
+    const keys: Set<string> = new Set()
+    for (const finding of findings) {
+      if ('key' in finding) {
+        keys.add(finding.key)
+      }
+    }
+
+    return keys
+  }
+
+  /**
+   * One entry per distinct pattern, with the origin of its first finding.
+   *
+   * @param {Lexicon.Finding[]} findings Every usage found.
+   *
+   * @private
+   */
+  private patternEntries(findings: Lexicon.Finding[]): PatternEntry[] {
+    const entries: Map<string, PatternEntry> = new Map()
+    for (const finding of findings) {
+      if ('pattern' in finding && entries.has(finding.pattern) === false) {
+        entries.set(finding.pattern, {
+          pattern: finding.pattern,
+          origin: finding.origin,
+          matcher: Pattern.create(finding.pattern),
+          protects: 0,
+        })
+      }
+    }
+
+    return [...entries.values()]
+  }
+
+  /**
+   * Count the key for every pattern that matches it; false when none does.
+   *
+   * @param {string} key A key that is not written out.
+   * @param {PatternEntry[]} entries The distinct patterns.
+   *
+   * @private
+   */
+  private protect(key: string, entries: PatternEntry[]): boolean {
+    let isProtected: boolean = false
+    for (const entry of entries) {
+      if (entry.matcher.matches(key) === true) {
+        entry.protects++
+        isProtected = true
+      }
+    }
+
+    return isProtected
+  }
+
+  /**
+   * The patterns that protect at least one key, most keys first, then by pattern.
+   *
+   * @param {PatternEntry[]} entries The distinct patterns with their counts.
+   *
+   * @private
+   */
+  private patternReports(entries: PatternEntry[]): Lexicon.PatternReport[] {
+    return entries
+      .filter((entry: PatternEntry): boolean => entry.protects > 0)
+      .sort((left: PatternEntry, right: PatternEntry): number => {
+        if (left.protects !== right.protects) {
+          return right.protects - left.protects
+        }
+
+        return left.pattern < right.pattern ? -1 : 1
+      })
+      .map((entry: PatternEntry): Lexicon.PatternReport => ({
+        pattern: entry.pattern,
+        protects: entry.protects,
+        origin: entry.origin,
+      }))
+  }
+
+  /**
+   * The declared entries that no longer match any key.
+   *
+   * @param {Lexicon.Finding[]} findings Every usage found.
+   * @param {Lexicon.Catalogue} catalogue The keys that exist.
+   *
+   * @private
+   */
+  private staleEntries(
+    findings: Lexicon.Finding[],
+    catalogue: Lexicon.Catalogue,
+  ): Lexicon.StaleEntry[] {
+    const stale: Lexicon.StaleEntry[] = []
+    for (const finding of findings) {
+      if (finding.parser !== DIRECTIVE_PARSER) {
+        continue
+      }
+      const entry: string = 'key' in finding ? finding.key : finding.pattern
+      if (this.matchesAnyKey(finding, catalogue) === false) {
+        stale.push({ entry, origin: finding.origin })
+      }
+    }
+
+    return stale
+  }
+
+  /**
+   * Whether a usage names an existing key or its pattern matches one.
+   *
+   * @param {Lexicon.Usage} usage A key or pattern usage.
+   * @param {Lexicon.Catalogue} catalogue The keys that exist.
+   *
+   * @private
+   */
+  private matchesAnyKey(usage: Lexicon.Usage, catalogue: Lexicon.Catalogue): boolean {
+    if ('key' in usage) {
+      return catalogue.has(usage.key)
+    }
+    const matcher: Pattern = Pattern.create(usage.pattern)
+
+    return [...catalogue.keys].some((key: string): boolean => matcher.matches(key))
+  }
+}
+
+const usageResolver: UsageResolver = new UsageResolver()
+
+export default usageResolver
