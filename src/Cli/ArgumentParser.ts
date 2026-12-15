@@ -12,18 +12,22 @@ class ArgumentParser {
    * @public
    */
   public parse(argv: string[]): Cli.Arguments {
-    const parsed: { values: { write?: boolean; config?: string; help?: boolean } } = parseArgs({
+    const parsed: {
+      values: { 'write'?: boolean; 'dry-run'?: boolean; 'config'?: string; 'help'?: boolean }
+    } = parseArgs({
       args: argv,
       options: {
-        write: { type: 'boolean' },
-        config: { type: 'string' },
-        help: { type: 'boolean' },
+        'write': { type: 'boolean' },
+        'dry-run': { type: 'boolean' },
+        'config': { type: 'string' },
+        'help': { type: 'boolean' },
       },
       strict: true,
     })
 
     return {
       write: parsed.values.write === true,
+      dryRun: parsed.values['dry-run'] === true,
       config: parsed.values.config,
       help: parsed.values.help === true,
     }

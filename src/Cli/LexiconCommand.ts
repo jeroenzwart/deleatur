@@ -11,6 +11,7 @@ Reports the translation keys that no code uses. Changes nothing unless --write i
 
 Options:
   --write           remove the unused keys from every locale file
+  --dry-run         show what --write would remove from each locale file, change nothing
   --config <path>   configuration file (default: lexicon.config.mjs, .js or .cjs)
   --help            show this help
 `
@@ -58,7 +59,8 @@ export default class LexiconCommand {
   }
 
   /**
-   * Parse the arguments, analyse the project, print the report and prune when asked.
+   * Parse the arguments, analyse the project, prune when asked (for real or as a dry run) and
+   * print the report.
    *
    * @private
    */
@@ -76,9 +78,11 @@ export default class LexiconCommand {
     )
     const lexicon: Lexicon = Lexicon.create(loaded.config, loaded.root)
     const report: LexiconTypes.Report = lexicon.analyse()
-    const results: LexiconTypes.PruneResult[] | undefined =
-      parsed.write === true && report.unused.length > 0 ? lexicon.prune(report.unused) : undefined
-    process.stdout.write(ReportWriter.write(report, results))
+    const prunes: boolean = (parsed.write || parsed.dryRun) && report.unused.length > 0
+    const results: LexiconTypes.PruneResult[] | undefined = prunes
+      ? lexicon.prune(report.unused, parsed.dryRun)
+      : undefined
+    process.stdout.write(ReportWriter.write(report, results, parsed.dryRun))
 
     return 0
   }

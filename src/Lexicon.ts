@@ -87,15 +87,17 @@ export default class Lexicon {
   }
 
   /**
-   * Remove keys from every locale file: all files are written, or none.
+   * Remove keys from every locale file: all files are written, or none. A dry run does everything
+   * but the writing, so it fails where a real run would fail.
    *
    * @param {string[]} unused The keys to remove, as reported by `analyse()`.
+   * @param {boolean} dryRun Only count what would be removed.
    *
    * @throws {LexiconError} LOCALE_UNREADABLE, LOCALE_INVALID, LOCALE_LAYOUT_UNSUPPORTED, LOCALE_UNWRITABLE
    *
    * @public
    */
-  public prune(unused: string[]): LexiconTypes.PruneResult[] {
+  public prune(unused: string[], dryRun: boolean = false): LexiconTypes.PruneResult[] {
     const files: LocaleFile[] = this.localeFiles()
     const results: LexiconTypes.PruneResult[] = files.map(
       (file: LocaleFile): LexiconTypes.PruneResult => ({
@@ -109,6 +111,10 @@ export default class Lexicon {
         file.assertWritable()
       }
     })
+    if (dryRun === true) {
+      return results
+    }
+
     files.forEach((file: LocaleFile): void => {
       file.write()
     })

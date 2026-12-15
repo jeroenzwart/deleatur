@@ -9,11 +9,16 @@ class ReportWriter {
    * to run `--write` makes way for one line per file that lost keys.
    *
    * @param {Lexicon.Report} report The report of an analysis.
-   * @param {Lexicon.PruneResult[]} results What was removed, when `--write` ran.
+   * @param {Lexicon.PruneResult[]} results What was removed, when `--write` or `--dry-run` ran.
+   * @param {boolean} dryRun Whether the results are of a dry run.
    *
    * @public
    */
-  public write(report: Lexicon.Report, results?: Lexicon.PruneResult[]): string {
+  public write(
+    report: Lexicon.Report,
+    results?: Lexicon.PruneResult[],
+    dryRun: boolean = false,
+  ): string {
     const sections: string[][] = [
       [this.summary(report)],
       this.section(
@@ -32,7 +37,7 @@ class ReportWriter {
         'Stale i18n-keep entries',
         report.stale.map((row: Lexicon.StaleEntry): string[] => [row.entry, row.origin]),
       ),
-      this.closing(report, results),
+      this.closing(report, results, dryRun),
     ]
 
     return `${sections
@@ -96,18 +101,25 @@ class ReportWriter {
    * What was removed, or how to remove what is unused.
    *
    * @param {Lexicon.Report} report The report of an analysis.
-   * @param {Lexicon.PruneResult[] | undefined} results What was removed, when `--write` ran.
+   * @param {Lexicon.PruneResult[] | undefined} results What was removed, if anything was.
+   * @param {boolean} dryRun Whether the results are of a dry run.
    *
    * @private
    */
-  private closing(report: Lexicon.Report, results: Lexicon.PruneResult[] | undefined): string[] {
+  private closing(
+    report: Lexicon.Report,
+    results: Lexicon.PruneResult[] | undefined,
+    dryRun: boolean,
+  ): string[] {
     if (results !== undefined) {
       return results
         .filter((result: Lexicon.PruneResult): boolean => result.removed > 0)
         .map((result: Lexicon.PruneResult): string => {
           const noun: string = result.removed === 1 ? 'key' : 'keys'
 
-          return `Removed ${result.removed} ${noun} from ${result.file}`
+          const verb: string = dryRun ? 'Would remove' : 'Removed'
+
+          return `${verb} ${result.removed} ${noun} from ${result.file}`
         })
     }
 

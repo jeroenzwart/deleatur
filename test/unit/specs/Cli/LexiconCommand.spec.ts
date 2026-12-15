@@ -68,6 +68,30 @@ describe('@/Cli/LexiconCommand', (): void => {
     expect(Object.keys(JSON.parse(sourceLocale()))).toHaveLength(5)
   })
 
+  it('should say what --write would remove with --dry-run, and change nothing', async (): Promise<void> => {
+    const before: string = sourceLocale()
+
+    expect(await run(['--dry-run'])).toBe(0)
+    expect(written(stdout)).toContain(
+      'Would remove 2 keys from en.json\nWould remove 1 key from nl.json',
+    )
+    expect(sourceLocale()).toBe(before)
+  })
+
+  it('should let --dry-run win from --write', async (): Promise<void> => {
+    const before: string = sourceLocale()
+
+    expect(await run(['--write', '--dry-run'])).toBe(0)
+    expect(sourceLocale()).toBe(before)
+  })
+
+  it('should fail a dry run on a locale file that --write could not rewrite', async (): Promise<void> => {
+    directory.write('app/i18n/nl.json', '{"DEAD.KEY":"x"}')
+
+    expect(await run(['--dry-run'])).toBe(1)
+    expect(written(stderr)).toStartWith('lexicon: LOCALE_LAYOUT_UNSUPPORTED: ')
+  })
+
   it('should have nothing left to do on a second --write', async (): Promise<void> => {
     await run(['--write'])
     const afterFirst: string = sourceLocale()

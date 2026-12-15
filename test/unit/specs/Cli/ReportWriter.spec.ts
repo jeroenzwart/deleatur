@@ -40,6 +40,21 @@ describe('@/Cli/ReportWriter', (): void => {
     expect(written).not.toContain('Run "lexicon --write"')
   })
 
+  it('should say what would be removed for a dry run', (): void => {
+    const written: string = ReportWriter.write(
+      report,
+      [
+        { file: 'en.json', removed: 2 },
+        { file: 'nl.json', removed: 1 },
+      ],
+      true,
+    )
+
+    expect(written).toContain('Would remove 2 keys from en.json\n')
+    expect(written).toContain('Would remove 1 key from nl.json\n')
+    expect(written).not.toContain('Run "lexicon --write"')
+  })
+
   it('should write only the summary when there is nothing to report', (): void => {
     const clean: string = ReportWriter.write({ keys: 3, unused: [], patterns: [], stale: [] })
 

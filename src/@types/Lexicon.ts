@@ -63,5 +63,10 @@ export namespace Lexicon {
 }
 
 export namespace Cli {
-  export type Arguments = { write: boolean; config: string | undefined; help: boolean }
+  export type Arguments = {
+    write: boolean
+    dryRun: boolean
+    config: string | undefined
+    help: boolean
+  }
 }

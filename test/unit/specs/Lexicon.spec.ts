@@ -151,6 +151,20 @@ describe('@/Lexicon', (): void => {
       ])
     })
 
+    it('should count what a dry run would remove without writing', (): void => {
+      const before: string = read('app/i18n/en.json')
+      const results: LexiconTypes.PruneResult[] = Lexicon.create(flat, directory.path).prune(
+        ['HOURS.OLD', 'DEAD.KEY'],
+        true,
+      )
+
+      expect(results).toEqual([
+        { file: 'en.json', removed: 2 },
+        { file: 'nl.json', removed: 1 },
+      ])
+      expect(read('app/i18n/en.json')).toBe(before)
+    })
+
     it('should report a locale file that loses nothing with a zero count and leave it alone', (): void => {
       directory.write('app/i18n/de.json', '{"HOURS.TITLE":"Stunden"}')
       const results: LexiconTypes.PruneResult[] = Lexicon.create(flat, directory.path).prune([

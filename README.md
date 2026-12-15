@@ -170,6 +170,7 @@ written.
 ```bash
 npx lexicon                    # report, change nothing
 npx lexicon --write            # remove the unused keys from every locale file
+npx lexicon --dry-run          # show what --write would remove from each file, change nothing
 npx lexicon --config <path>    # use another configuration file
 ```
 
@@ -203,6 +204,10 @@ your own diff. A locale file from which nothing is removed is not written. A fil
 written keeps its indentation, key order and final newline. When a locale file that would lose a key cannot be
 written back exactly (minified, CRLF line endings, unusual spacing), lexicon stops before it
 changes any file.
+
+`--dry-run` does everything `--write` does except the writing. It ends the report with one line
+per locale file, such as `Would remove 2 keys from en.json`, and fails where `--write` would
+fail.
 
 The exit code is 0 on success and 1 on an error, such as a missing configuration file.
 
