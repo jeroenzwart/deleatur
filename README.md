@@ -1,4 +1,9 @@
-# deleatur
+<h1 align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="assets/logo/deleatur-logo-dark.svg" />
+    <img src="assets/logo/deleatur-logo.svg" alt="deleatur" width="320" />
+  </picture>
+</h1>
 
 Find and remove the translation keys your code no longer uses.
 
@@ -10,7 +15,15 @@ Most clean-up scripts stop at keys that are written out in full, and then remove
 code composes at runtime, such as `'MENU.ITEM.' + item.key`. deleatur recognises those and keeps
 every key they could produce. When in doubt, it keeps the key.
 
-The name is the proofreader's mark for "take this out": _deleatur_, Latin for "let it be deleted".
+## The name
+
+_Deleatur_ is Latin for "let it be deleted". It comes from _delere_, to wipe out, the verb that
+also gave English the word _delete_. Proofreaders write it in the margin of a proof, next to
+anything that has to go, shortened to a single looped stroke. In Dutch and German that mark is
+itself called a deleatur; in English it is a dele.
+
+deleatur does the same for locale files: it marks what can go, and takes it out only when you say
+so. The looped `l` in the logo is that mark.
 
 ## Install
 
