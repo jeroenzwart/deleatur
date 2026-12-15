@@ -1,0 +1,66 @@
+export namespace Lexicon {
+  export type Config = {
+    /** Directory with the locale files; every .json file in it is cleaned. */
+    locales: string
+    /** File name, inside `locales`, of the locale that defines which keys exist. */
+    source: string
+    /** Directories with source code. */
+    include: string[]
+    /** Skip files whose project-relative path contains an entry; `*` matches any run of characters. */
+    exclude?: string[]
+    /** Parsers to run; defaults to the literal parser. The directive parser always runs. */
+    parsers?: Parser[]
+  }
+
+  export type Parser = {
+    name: string
+    parse(file: SourceFile, catalogue: Catalogue): Usage[]
+  }
+
+  /** `path` is relative to the project root, with `/` separators. */
+  export type SourceFile = { path: string; content: string }
+
+  /** `line` is 1-based. */
+  export type KeyUsage = { key: string; line?: number }
+  export type PatternUsage = { pattern: string; line?: number }
+  export type Usage = KeyUsage | PatternUsage
+
+  export type Catalogue = {
+    readonly keys: ReadonlySet<string>
+    readonly separators: ReadonlySet<string>
+    /** Body of a regular-expression character class that matches one key character. */
+    readonly keyCharacterClass: string
+    has(key: string): boolean
+    isParent(path: string): boolean
+  }
+
+  export type PropertyOptions = { accessors: string[] }
+
+  /** A usage with the parser that found it and `path:line` (or `path`) as origin. */
+  export type Finding = Usage & { parser: string; origin: string }
+
+  export type PatternReport = { pattern: string; protects: number; origin: string }
+  export type StaleEntry = { entry: string; origin: string }
+  export type Report = {
+    keys: number
+    unused: string[]
+    patterns: PatternReport[]
+    stale: StaleEntry[]
+  }
+
+  export type PruneResult = { file: string; removed: number }
+  export type LoadedConfig = { root: string; config: Config }
+
+  export type ErrorCode =
+    | 'CONFIG_NOT_FOUND'
+    | 'CONFIG_INVALID'
+    | 'LOCALE_UNREADABLE'
+    | 'LOCALE_INVALID'
+    | 'LOCALE_LAYOUT_UNSUPPORTED'
+    | 'SOURCE_UNREADABLE'
+    | 'PARSER_FAILED'
+}
+
+export namespace Cli {
+  export type Arguments = { write: boolean; config: string | undefined; help: boolean }
+}
