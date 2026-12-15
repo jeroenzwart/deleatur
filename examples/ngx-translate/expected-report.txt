@@ -1,0 +1,11 @@
+9 keys, 7 used, 2 unused
+
+Unused keys
+  HOME.PROMO
+  ACTIONS.ARCHIVE
+
+Patterns protecting keys that are not written out
+  3  ERRORS.*  src/app/home.component.html:5
+
+Would remove 2 keys from en.json
+Would remove 2 keys from nl.json

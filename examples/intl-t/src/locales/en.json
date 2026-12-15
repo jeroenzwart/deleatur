@@ -1,0 +1,35 @@
+{
+  "homepage": {
+    "title": "Good morning, {name}",
+    "intro": "Here is your day"
+  },
+  "tasks": {
+    "count": "{count, plural, =0 {no tasks} one {# task} other {# tasks}}",
+    "status": {
+      "todo": "To do",
+      "doing": "In progress",
+      "done": "Done"
+    },
+    "empty": "Nothing to do"
+  },
+  "settings": {
+    "title": "Settings",
+    "theme": {
+      "light": "Light",
+      "dark": "Dark"
+    },
+    "beta_notice": "This is a beta feature"
+  },
+  "onboarding": {
+    "steps": [
+      "Create a task",
+      "Plan your day"
+    ]
+  },
+  "archive": {
+    "restore": "Restore"
+  },
+  "values": {
+    "name": "there"
+  }
+}

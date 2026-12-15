@@ -1,0 +1,17 @@
+{
+  "HOME": {
+    "TITLE": "Welkom",
+    "SUBTITLE": "Jouw overzicht",
+    "PROMO": "Probeer de nieuwe planner"
+  },
+  "ACTIONS": {
+    "SAVE": "Opslaan",
+    "CANCEL": "Annuleren",
+    "ARCHIVE": "Archiveren"
+  },
+  "ERRORS": {
+    "REQUIRED": "Dit veld is verplicht",
+    "TOO_LONG": "Deze waarde is te lang",
+    "UNKNOWN": "Er ging iets mis"
+  }
+}

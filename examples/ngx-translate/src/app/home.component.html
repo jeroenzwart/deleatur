@@ -1,0 +1,5 @@
+<h1>{{ 'HOME.TITLE' | translate }}</h1>
+<p [translate]="'HOME.SUBTITLE'"></p>
+<button (click)="save()">{{ 'ACTIONS.SAVE' | translate }}</button>
+<button (click)="cancel()" translate>ACTIONS.CANCEL</button>
+<small *ngIf="error">{{ 'ERRORS.' + error | translate }}</small>

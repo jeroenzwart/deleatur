@@ -1,0 +1,12 @@
+10 keys, 8 used, 2 unused
+
+Unused keys
+  message.goodbye
+  banner.summer
+
+Patterns protecting keys that are not written out
+  3  menu.*    src/App.vue:16
+  2  errors.*  src/App.vue:9
+
+Would remove 2 keys from en.json
+Would remove 2 keys from nl.json

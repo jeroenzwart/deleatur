@@ -1,0 +1,10 @@
+{
+  "app.title": "Inbox",
+  "app.greeting": "Hello, {name}!",
+  "inbox.unread": "{count, plural, one {# unread message} other {# unread messages}}",
+  "inbox.empty": "Nothing new",
+  "inbox.filter.all": "All",
+  "inbox.filter.starred": "Starred",
+  "settings.title": "Settings",
+  "onboarding.tip": "Drag a message to archive it"
+}

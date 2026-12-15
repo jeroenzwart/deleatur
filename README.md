@@ -222,6 +222,12 @@ fail.
 
 The exit code is 0 on success and 1 on an error, such as a missing configuration file.
 
+## Examples
+
+[`examples/`](examples/) holds one small project per popular i18n library, each with its
+configuration, its locale files in that library's format, and the report deleatur gives for it:
+i18next (one file per language, and one file per namespace), vue-i18n, ngx-translate, react-intl, next-intl, Paraglide and intl-t.
+
 ## What it does not do
 
 - Read locale files that are not JSON (`.ts` modules, YAML, PO).

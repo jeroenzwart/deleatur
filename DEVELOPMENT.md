@@ -26,17 +26,18 @@ Renovate waits the same 3 days before it proposes an update (`renovate.json`).
 
 ## Scripts
 
-| Command                   | What it does                                                    |
-| ------------------------- | --------------------------------------------------------------- |
-| `bun run build`           | Build `src/` and `bin/` into `dist/` (ESM, CJS and `.d.ts`)     |
-| `bun run typecheck`       | Type-check with `tsc --noEmit`                                  |
-| `bun run declutter`       | Find unused exports and types with Knip                         |
-| `bun run test:complexity` | Fail when a file in `src/` has an FTA complexity score above 60 |
-| `bun run test:unit`       | Run the unit tests in `test/unit`                               |
-| `bun run lint`            | Run ESLint                                                      |
-| `bun run format`          | Format everything with Prettier                                 |
-| `bun run format:check`    | Check formatting without writing                                |
-| `bun run release`         | Release a new version with Shipmark (see Releasing)             |
+| Command                   | What it does                                                     |
+| ------------------------- | ---------------------------------------------------------------- |
+| `bun run build`           | Build `src/` and `bin/` into `dist/` (ESM, CJS and `.d.ts`)      |
+| `bun run typecheck`       | Type-check with `tsc --noEmit`                                   |
+| `bun run declutter`       | Find unused exports and types with Knip                          |
+| `bun run test:complexity` | Fail when a file in `src/` has an FTA complexity score above 60  |
+| `bun run test:unit`       | Run the unit tests in `test/unit`                                |
+| `bun run test:functional` | Build, then run the built CLI against the projects in `examples` |
+| `bun run lint`            | Run ESLint                                                       |
+| `bun run format`          | Format everything with Prettier                                  |
+| `bun run format:check`    | Check formatting without writing                                 |
+| `bun run release`         | Release a new version with Shipmark (see Releasing)              |
 
 ## Running the CLI locally
 
@@ -72,7 +73,9 @@ eslint/rules/            Project-specific ESLint rules
 test/
   unit/specs/            Unit tests, mirroring src/
   helpers/               Shared test helpers, imported as #test/helpers/*
+  functional/specs/      Functional tests: the built CLI against the example projects
   fixtures/              Fixture projects: one with string keys, one with property chains
+examples/                One small project per popular i18n library (see examples/README.md)
 .github/
   workflows/             Checks (checks.yml), CodeQL analysis (codeql.yml) and npm publishing (publish.yml)
   actions/setup/         Shared job setup: Bun, cached dependencies
@@ -89,7 +92,7 @@ parser uses, and get nothing a custom parser does not get.
 ## Code style
 
 - **Prettier** owns formatting (`.prettierrc`), including import order. The fixtures are not
-  formatted: their line numbers are part of what the tests assert.
+  formatted, and neither are the examples: their line numbers are part of what the tests assert.
 - **ESLint** only checks semantic rules, plus a blank line before every `return`. It also
   enforces explicit types, braces on every `if` and no `!` negation; the last one is a custom
   rule in `eslint/rules/no-negation-operator.js`. Compare explicitly instead:
@@ -115,12 +118,31 @@ bun run test:unit
 `test/helpers/Fixtures.ts` points at the fixtures. Specs that write locale files copy a fixture
 into a temporary directory first; the fixtures themselves never change.
 
-The Checks workflow (`.github/workflows/checks.yml`) runs `format`, `lint`, `typecheck`, `test`,
-`declutter` and `complexity` as parallel jobs; `build` waits for all six, then builds and
-smoke-tests the CLI against a fixture project on Node 22. Run the same checks before you push:
+### Functional tests
 
 ```bash
-bun run format:check && bun run lint && bun run typecheck && bun run test:unit && bun run declutter && bun run test:complexity && bun run build
+bun run test:functional
+```
+
+`test/functional/specs/Examples.spec.ts` builds nothing itself: the script builds first, and the
+spec then runs `node dist/bin/deleatur.js` in every project under `examples/`, the way a consuming
+project runs it. Per example it checks two things:
+
+- `deleatur --dry-run` prints exactly the example's `expected-report.txt` and changes no file;
+- after `deleatur --write` on a copy, a second run finds nothing left to remove.
+
+To add an example: create the project, write its `expected-report.txt` by hand from what the code
+uses, and add its name to the list in the spec. Do not paste the tool's output into the expected
+report: the file is the check on the tool. An example must not have a `package.json`; its
+configuration imports `@jeroenzwart/deleatur` by name, which resolves to this package only while
+the root `package.json` is the nearest one.
+
+The Checks workflow (`.github/workflows/checks.yml`) runs `format`, `lint`, `typecheck`, `test`,
+`declutter` and `complexity` as parallel jobs; `build` waits for all six, then builds and
+runs the functional tests on Node 22. Run the same checks before you push:
+
+```bash
+bun run format:check && bun run lint && bun run typecheck && bun run test:unit && bun run declutter && bun run test:complexity && bun run test:functional
 ```
 
 ## Releasing

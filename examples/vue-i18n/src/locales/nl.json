@@ -1,0 +1,28 @@
+{
+  "message": {
+    "hello": "Hallo {name}",
+    "goodbye": "Tot ziens"
+  },
+  "menu": {
+    "dashboard": "Dashboard",
+    "reports": "Rapporten",
+    "billing": "Facturen"
+  },
+  "fruit": {
+    "apple": "geen appels | één appel | {count} appels"
+  },
+  "calendar": {
+    "days": [
+      "ma",
+      "di",
+      "wo"
+    ]
+  },
+  "errors": {
+    "404": "Niet gevonden",
+    "500": "Serverfout"
+  },
+  "banner": {
+    "summer": "Zomeruitverkoop"
+  }
+}

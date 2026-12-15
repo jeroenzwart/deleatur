@@ -1,0 +1,14 @@
+14 keys, 11 used, 3 unused
+
+Unused keys
+  homepage.intro
+  settings.beta_notice
+  archive.restore
+
+Patterns protecting keys that are not written out
+  3  tasks.status.*    src/Dashboard.tsx:14
+  2  settings.theme.*  src/Dashboard.tsx:21
+  1  values.*          src/i18n.ts:5
+
+Would remove 3 keys from en.json
+Would remove 2 keys from nl.json

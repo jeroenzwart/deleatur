@@ -1,0 +1,12 @@
+{
+  "title": "Bookshop",
+  "nav": {
+    "home": "Home",
+    "account": "Account",
+    "legacy": "Old shop"
+  },
+  "actions": {
+    "save": "Save",
+    "discard": "Discard"
+  }
+}

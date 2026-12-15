@@ -1,0 +1,22 @@
+{
+  "HomePage": {
+    "title": "Hallo wereld",
+    "about": "Over ons",
+    "teaser": "Binnenkort"
+  },
+  "Navigation": {
+    "home": "Start",
+    "pricing": "Prijzen",
+    "blog": "Blog"
+  },
+  "Pricing": {
+    "plans": {
+      "free": "Gratis",
+      "pro": "Pro"
+    },
+    "legacy": "Levenslang"
+  },
+  "Common": {
+    "loading": "Laden…"
+  }
+}

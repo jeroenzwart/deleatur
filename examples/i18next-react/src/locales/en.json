@@ -1,0 +1,23 @@
+{
+  "nav": {
+    "home": "Home",
+    "settings": "Settings",
+    "legacy": "Old dashboard"
+  },
+  "welcome": {
+    "title": "Welcome, <1>{{name}}</1>",
+    "subtitle": "Good to see you"
+  },
+  "status": {
+    "open": "Open",
+    "closed": "Closed"
+  },
+  "cart": {
+    "item_one": "{{count}} item",
+    "item_other": "{{count}} items",
+    "empty": "Your cart is empty"
+  },
+  "footer": {
+    "imprint": "Imprint"
+  }
+}

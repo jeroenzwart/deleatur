@@ -1,0 +1,8 @@
+6 keys, 4 used, 2 unused
+
+Unused keys
+  cookie_banner
+  old_promo
+
+Would remove 2 keys from en.json
+Would remove 2 keys from nl.json

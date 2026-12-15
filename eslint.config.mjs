@@ -12,6 +12,7 @@ export default tseslint.config(
       'dist/**',
       'coverage/**',
       'test/fixtures/**',
+      'examples/**',
       '.remember/**',
       '.superpowers/**',
     ],

@@ -1,0 +1,8 @@
+{
+  "$schema": "https://inlang.com/schema/inlang-message-format",
+  "hello_world": "Hello, {name}!",
+  "login_button": "Log in",
+  "logout_button": "Log out",
+  "cookie_banner": "We use cookies",
+  "old_promo": "Black Friday deals"
+}

@@ -1,0 +1,10 @@
+{
+  "app.title": "Inbox",
+  "app.greeting": "Hallo, {name}!",
+  "inbox.unread": "{count, plural, one {# ongelezen bericht} other {# ongelezen berichten}}",
+  "inbox.empty": "Niets nieuws",
+  "inbox.filter.all": "Alles",
+  "inbox.filter.starred": "Met ster",
+  "settings.title": "Instellingen",
+  "onboarding.tip": "Sleep een bericht om het te archiveren"
+}

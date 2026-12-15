@@ -48,6 +48,7 @@
     "declutter": "knip --exports",
     "test:complexity": "fta ./src --score-cap 60",
     "test:unit": "bun test test/unit",
+    "test:functional": "bunup && bun test test/functional",
     "lint": "eslint .",
     "format": "prettier --write .",
     "format:check": "prettier --check .",

@@ -1,0 +1,14 @@
+11 keys, 7 used, 4 unused
+
+Unused keys
+  nav.legacy
+  welcome.subtitle
+  cart.empty
+  footer.imprint
+
+Patterns protecting keys that are not written out
+  2  cart.item_*  src/App.tsx:18
+  2  status.*     src/App.tsx:17
+
+Would remove 4 keys from en.json
+Would remove 3 keys from nl.json

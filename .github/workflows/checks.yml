@@ -62,5 +62,5 @@ jobs:
         with:
           node-version: 22
       - run: bun run build
-      - name: Smoke test the CLI against the fixture project
-        run: cd test/fixtures/flat-project && node ../../../dist/bin/deleatur.js
+      - name: Run the built CLI against the example projects
+        run: bun test test/functional

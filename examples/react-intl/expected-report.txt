@@ -1,0 +1,11 @@
+8 keys, 6 used, 2 unused
+
+Unused keys
+  settings.title
+  onboarding.tip
+
+Patterns protecting keys that are not written out
+  2  inbox.filter.*  src/Inbox.tsx:17
+
+Would remove 2 keys from en.json
+Would remove 2 keys from nl.json

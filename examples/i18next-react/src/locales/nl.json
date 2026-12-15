@@ -1,0 +1,20 @@
+{
+  "nav": {
+    "home": "Start",
+    "settings": "Instellingen",
+    "legacy": "Oud dashboard"
+  },
+  "welcome": {
+    "title": "Welkom, <1>{{name}}</1>",
+    "subtitle": "Fijn dat je er bent"
+  },
+  "status": {
+    "open": "Open",
+    "closed": "Gesloten"
+  },
+  "cart": {
+    "item_one": "{{count}} artikel",
+    "item_other": "{{count}} artikelen",
+    "empty": "Je winkelwagen is leeg"
+  }
+}

@@ -1,0 +1,12 @@
+{
+  "title": "Boekwinkel",
+  "nav": {
+    "home": "Start",
+    "account": "Account",
+    "legacy": "Oude winkel"
+  },
+  "actions": {
+    "save": "Opslaan",
+    "discard": "Verwerpen"
+  }
+}

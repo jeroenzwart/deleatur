@@ -1,0 +1,7 @@
+6 keys, 5 used, 1 unused
+
+Unused keys
+  nav.legacy
+
+Would remove 1 key from en/common.json
+Would remove 1 key from nl/common.json

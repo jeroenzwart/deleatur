@@ -1,0 +1,11 @@
+10 keys, 8 used, 2 unused
+
+Unused keys
+  HomePage.teaser
+  Pricing.legacy
+
+Patterns protecting keys that are not written out
+  3  Navigation.*  src/Navigation.tsx
+
+Would remove 2 keys from en.json
+Would remove 2 keys from nl.json

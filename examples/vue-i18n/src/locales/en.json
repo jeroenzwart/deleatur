@@ -1,0 +1,28 @@
+{
+  "message": {
+    "hello": "Hello {name}",
+    "goodbye": "Goodbye"
+  },
+  "menu": {
+    "dashboard": "Dashboard",
+    "reports": "Reports",
+    "billing": "Billing"
+  },
+  "fruit": {
+    "apple": "no apples | one apple | {count} apples"
+  },
+  "calendar": {
+    "days": [
+      "Mon",
+      "Tue",
+      "Wed"
+    ]
+  },
+  "errors": {
+    "404": "Not found",
+    "500": "Server error"
+  },
+  "banner": {
+    "summer": "Summer sale"
+  }
+}

@@ -1,0 +1,22 @@
+{
+  "HomePage": {
+    "title": "Hello world",
+    "about": "About us",
+    "teaser": "Coming soon"
+  },
+  "Navigation": {
+    "home": "Home",
+    "pricing": "Pricing",
+    "blog": "Blog"
+  },
+  "Pricing": {
+    "plans": {
+      "free": "Free",
+      "pro": "Pro"
+    },
+    "legacy": "Lifetime"
+  },
+  "Common": {
+    "loading": "Loading…"
+  }
+}
