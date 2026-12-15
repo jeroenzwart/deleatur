@@ -1,0 +1,14 @@
+{
+  "common": {
+    "save": "Save",
+    "cancel": "Cancel",
+    "unused": "Unused"
+  },
+  "menu": {
+    "home": "Home",
+    "about": "About"
+  },
+  "legacy": {
+    "only": "Only"
+  }
+}

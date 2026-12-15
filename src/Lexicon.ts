@@ -1,0 +1,201 @@
+import type { Lexicon as LexiconTypes } from '@@types/Lexicon'
+import LexiconError from '@/Errors/LexiconError'
+import KeyCatalogue from '@/Locale/KeyCatalogue'
+import LocaleFile from '@/Locale/LocaleFile'
+import DirectiveParser from '@/Parser/DirectiveParser'
+import LiteralParser from '@/Parser/LiteralParser'
+import SourceFileFinder from '@/Source/SourceFileFinder'
+import UsageResolver from '@/Usage/UsageResolver'
+import { readdirSync } from 'node:fs'
+import { basename, join, resolve } from 'node:path'
+
+const LOCALE_EXTENSION: string = '.json'
+
+export default class Lexicon {
+  private readonly config: LexiconTypes.Config
+  private readonly root: string
+
+  /**
+   * Create a lexicon for one project.
+   *
+   * @param {LexiconTypes.Config} config The project's configuration.
+   * @param {string} root Directory that the paths in the configuration are relative to.
+   *
+   * @public
+   */
+  public static create(config: LexiconTypes.Config, root: string): Lexicon {
+    return new Lexicon(config, root)
+  }
+
+  /**
+   * Store the configuration and the root.
+   *
+   * @param {LexiconTypes.Config} config The project's configuration.
+   * @param {string} root Directory that the paths in the configuration are relative to.
+   *
+   * @public
+   */
+  public constructor(config: LexiconTypes.Config, root: string) {
+    this.config = config
+    this.root = resolve(root)
+  }
+
+  /**
+   * Find out which keys of the source locale no code uses. Changes nothing.
+   *
+   * @throws {LexiconError} LOCALE_UNREADABLE, LOCALE_INVALID, SOURCE_UNREADABLE, PARSER_FAILED
+   *
+   * @public
+   */
+  public analyse(): LexiconTypes.Report {
+    const source: LocaleFile = LocaleFile.read(join(this.localesPath(), this.config.source))
+    const catalogue: KeyCatalogue = KeyCatalogue.create(source.tree)
+    const parsers: LexiconTypes.Parser[] = [
+      ...(this.config.parsers ?? [LiteralParser.create()]),
+      DirectiveParser.create(),
+    ]
+    const findings: LexiconTypes.Finding[] = SourceFileFinder.find(this.root, this.config).flatMap(
+      (file: LexiconTypes.SourceFile): LexiconTypes.Finding[] =>
+        parsers.flatMap((parser: LexiconTypes.Parser): LexiconTypes.Finding[] =>
+          this.findings(parser, file, catalogue),
+        ),
+    )
+
+    return UsageResolver.resolve(findings, catalogue)
+  }
+
+  /**
+   * Remove keys from every locale file: all files are written, or none.
+   *
+   * @param {string[]} unused The keys to remove, as reported by `analyse()`.
+   *
+   * @throws {LexiconError} LOCALE_UNREADABLE, LOCALE_INVALID, LOCALE_LAYOUT_UNSUPPORTED
+   *
+   * @public
+   */
+  public prune(unused: string[]): LexiconTypes.PruneResult[] {
+    const files: LocaleFile[] = this.localeFiles()
+    const results: LexiconTypes.PruneResult[] = files.map(
+      (file: LocaleFile): LexiconTypes.PruneResult => ({
+        file: basename(file.path),
+        removed: file.remove(unused),
+      }),
+    )
+
+    files.forEach((file: LocaleFile, index: number): void => {
+      if (results[index]?.removed !== 0) {
+        file.assertWritable()
+      }
+    })
+    files.forEach((file: LocaleFile): void => {
+      file.write()
+    })
+
+    return results
+  }
+
+  /**
+   * The absolute path of the locale directory.
+   *
+   * @private
+   */
+  private localesPath(): string {
+    return resolve(this.root, this.config.locales)
+  }
+
+  /**
+   * Every `.json` file in the locale directory, sorted by name.
+   *
+   * @throws {LexiconError} LOCALE_UNREADABLE when the directory or a file cannot be read.
+   *
+   * @private
+   */
+  private localeFiles(): LocaleFile[] {
+    const directory: string = this.localesPath()
+    let names: string[]
+    try {
+      names = readdirSync(directory)
+    } catch {
+      throw new LexiconError('LOCALE_UNREADABLE', `Cannot read the locale directory ${directory}.`)
+    }
+
+    return names
+      .filter((name: string): boolean => name.endsWith(LOCALE_EXTENSION))
+      .sort((left: string, right: string): number => (left < right ? -1 : 1))
+      .map((name: string): LocaleFile => LocaleFile.read(join(directory, name)))
+  }
+
+  /**
+   * Run one parser on one file and label what it finds with the parser and the origin.
+   *
+   * @param {LexiconTypes.Parser} parser The parser to run.
+   * @param {LexiconTypes.SourceFile} file The source file.
+   * @param {LexiconTypes.Catalogue} catalogue The keys that exist.
+   *
+   * @throws {LexiconError} PARSER_FAILED when the parser throws or returns something else than usages.
+   *
+   * @private
+   */
+  private findings(
+    parser: LexiconTypes.Parser,
+    file: LexiconTypes.SourceFile,
+    catalogue: LexiconTypes.Catalogue,
+  ): LexiconTypes.Finding[] {
+    let usages: unknown
+    try {
+      usages = parser.parse(file, catalogue)
+    } catch (error) {
+      const reason: string = error instanceof Error ? error.message : String(error)
+
+      throw this.parserFailed(parser, file, reason)
+    }
+    if (this.areUsages(usages) === false) {
+      throw this.parserFailed(parser, file, 'it must return an array of { key } or { pattern }')
+    }
+
+    return usages.map((usage: LexiconTypes.Usage): LexiconTypes.Finding => ({
+      ...usage,
+      parser: parser.name,
+      origin: usage.line === undefined ? file.path : `${file.path}:${usage.line}`,
+    }))
+  }
+
+  /**
+   * Whether a parser's return value is an array of usages.
+   *
+   * @param {unknown} value What the parser returned.
+   *
+   * @private
+   */
+  private areUsages(value: unknown): value is LexiconTypes.Usage[] {
+    return (
+      Array.isArray(value) &&
+      value.every((usage: unknown): boolean => {
+        const candidate: Record<string, unknown> | null =
+          typeof usage === 'object' ? (usage as Record<string, unknown> | null) : null
+
+        return typeof candidate?.key === 'string' || typeof candidate?.pattern === 'string'
+      })
+    )
+  }
+
+  /**
+   * A PARSER_FAILED error that names the parser and the file.
+   *
+   * @param {LexiconTypes.Parser} parser The parser that failed.
+   * @param {LexiconTypes.SourceFile} file The file it failed on.
+   * @param {string} reason What went wrong.
+   *
+   * @private
+   */
+  private parserFailed(
+    parser: LexiconTypes.Parser,
+    file: LexiconTypes.SourceFile,
+    reason: string,
+  ): LexiconError {
+    return new LexiconError(
+      'PARSER_FAILED',
+      `The parser "${parser.name}" failed on ${file.path}: ${reason}`,
+    )
+  }
+}

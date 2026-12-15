@@ -1,0 +1,14 @@
+{
+  "common": {
+    "save": "Opslaan",
+    "cancel": "Annuleren",
+    "unused": "Ongebruikt"
+  },
+  "menu": {
+    "home": "Start",
+    "about": "Over"
+  },
+  "legacy": {
+    "only": "Alleen"
+  }
+}

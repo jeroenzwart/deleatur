@@ -5,3 +5,4 @@ bun.lock
 .remember
 .superpowers
 CHANGELOG.md
+test/fixtures

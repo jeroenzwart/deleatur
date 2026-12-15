@@ -1,0 +1,9 @@
+{
+  "MENU.ITEM.HOME": "Home",
+  "MENU.ITEM.SETTINGS": "Settings",
+  "HOURS.TITLE": "Hours",
+  "HOURS.OLD": "Old hours",
+  "SHIFT.ERROR.#CLOSED": "This shift is closed",
+  "RULES.#MAX_HOURS": "Too many hours",
+  "DEAD.KEY": "Nobody reads this"
+}

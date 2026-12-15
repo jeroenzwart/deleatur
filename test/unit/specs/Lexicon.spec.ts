@@ -1,0 +1,210 @@
+import type { Lexicon as LexiconTypes } from '@@types/Lexicon'
+import Lexicon from '@/Lexicon'
+import LiteralParser from '@/Parser/LiteralParser'
+import PropertyParser from '@/Parser/PropertyParser'
+import { fixturePath } from '#test/helpers/Fixtures'
+import TemporaryDirectory from '#test/helpers/TemporaryDirectory'
+import { afterEach, beforeEach, describe, expect, it } from 'bun:test'
+import { readFileSync } from 'node:fs'
+import { join } from 'node:path'
+
+describe('@/Lexicon', (): void => {
+  const flat: LexiconTypes.Config = { locales: 'app/i18n', source: 'en.json', include: ['app'] }
+  let directory: TemporaryDirectory
+
+  /**
+   * The content of a file in the temporary project.
+   *
+   * @param {string} path Path relative to the project.
+   */
+  function read(path: string): string {
+    return readFileSync(join(directory.path, path), 'utf-8')
+  }
+
+  /**
+   * A lexicon for the nested fixture, which names its keys as property chains.
+   */
+  function nested(): Lexicon {
+    return Lexicon.create(
+      {
+        locales: 'src/i18n',
+        source: 'en.json',
+        include: ['src'],
+        parsers: [PropertyParser.create({ accessors: ['t', 't.value'] })],
+      },
+      directory.path,
+    )
+  }
+
+  beforeEach((): void => {
+    directory = TemporaryDirectory.create()
+  })
+
+  afterEach((): void => {
+    directory.remove()
+  })
+
+  describe('with string keys', (): void => {
+    beforeEach((): void => {
+      directory.copyFrom(fixturePath('flat-project'))
+    })
+
+    it('should report the unused keys and the patterns of a project with string keys', (): void => {
+      const report: LexiconTypes.Report = Lexicon.create(flat, directory.path).analyse()
+
+      expect(report.keys).toBe(7)
+      expect(report.unused).toEqual(['HOURS.OLD', 'DEAD.KEY'])
+      expect(report.patterns).toEqual([
+        { pattern: 'MENU.ITEM.*', protects: 2, origin: 'app/src/menu.ts:1' },
+        { pattern: '*.ERROR.#*', protects: 1, origin: 'app/src/errors.ts:2' },
+        { pattern: 'RULES.#*', protects: 1, origin: 'app/src/errors.ts:1' },
+      ])
+      expect(report.stale).toEqual([])
+    })
+
+    it('should let a custom parser that is a plain object protect a key', (): void => {
+      const own: LexiconTypes.Parser = {
+        name: 'own',
+        parse: (): LexiconTypes.Usage[] => [{ key: 'DEAD.KEY' }],
+      }
+      const report: LexiconTypes.Report = Lexicon.create(
+        { ...flat, parsers: [LiteralParser.create(), own] },
+        directory.path,
+      ).analyse()
+
+      expect(report.unused).toEqual(['HOURS.OLD'])
+    })
+
+    it('should give a usage without a line the file as origin', (): void => {
+      const own: LexiconTypes.Parser = {
+        name: 'own',
+        parse: (file: LexiconTypes.SourceFile): LexiconTypes.Usage[] =>
+          file.path === 'app/src/menu.ts' ? [{ pattern: 'DEAD.*' }] : [],
+      }
+      const report: LexiconTypes.Report = Lexicon.create(
+        { ...flat, parsers: [own] },
+        directory.path,
+      ).analyse()
+
+      expect(report.patterns).toContainEqual({
+        pattern: 'DEAD.*',
+        protects: 1,
+        origin: 'app/src/menu.ts',
+      })
+    })
+
+    it('should report a directive entry that matches no key as stale', (): void => {
+      directory.write('app/src/stale.ts', '// i18n-keep: GONE.*')
+      const report: LexiconTypes.Report = Lexicon.create(flat, directory.path).analyse()
+
+      expect(report.stale).toEqual([{ entry: 'GONE.*', origin: 'app/src/stale.ts:1' }])
+    })
+
+    it('should stop when a custom parser throws or returns something that is not a usage', (): void => {
+      const parsers: LexiconTypes.Parser[] = [
+        {
+          name: 'own',
+          parse: (): LexiconTypes.Usage[] => {
+            throw new Error('boom')
+          },
+        },
+        { name: 'own', parse: (): LexiconTypes.Usage[] => [{ nope: true }] as never },
+        { name: 'own', parse: (): LexiconTypes.Usage[] => 'nope' as never },
+      ]
+
+      for (const parser of parsers) {
+        const lexicon: Lexicon = Lexicon.create({ ...flat, parsers: [parser] }, directory.path)
+
+        expect((): LexiconTypes.Report => lexicon.analyse()).toThrow(
+          expect.objectContaining({
+            code: 'PARSER_FAILED',
+            message: expect.stringMatching(/own.*app\/src\/errors\.ts/),
+          }),
+        )
+      }
+    })
+
+    it('should refuse a source locale that does not exist', (): void => {
+      const lexicon: Lexicon = Lexicon.create({ ...flat, source: 'de.json' }, directory.path)
+
+      expect((): LexiconTypes.Report => lexicon.analyse()).toThrow(
+        expect.objectContaining({ code: 'LOCALE_UNREADABLE' }),
+      )
+    })
+
+    it('should remove the unused keys from every locale file', (): void => {
+      const results: LexiconTypes.PruneResult[] = Lexicon.create(flat, directory.path).prune([
+        'HOURS.OLD',
+        'DEAD.KEY',
+      ])
+
+      expect(results).toEqual([
+        { file: 'en.json', removed: 2 },
+        { file: 'nl.json', removed: 1 },
+      ])
+      expect(Object.keys(JSON.parse(read('app/i18n/en.json')))).toEqual([
+        'MENU.ITEM.HOME',
+        'MENU.ITEM.SETTINGS',
+        'HOURS.TITLE',
+        'SHIFT.ERROR.#CLOSED',
+        'RULES.#MAX_HOURS',
+      ])
+    })
+
+    it('should report a locale file that loses nothing with a zero count and leave it alone', (): void => {
+      directory.write('app/i18n/de.json', '{"HOURS.TITLE":"Stunden"}')
+      const results: LexiconTypes.PruneResult[] = Lexicon.create(flat, directory.path).prune([
+        'DEAD.KEY',
+      ])
+
+      expect(results[0]).toEqual({ file: 'de.json', removed: 0 })
+      expect(read('app/i18n/de.json')).toBe('{"HOURS.TITLE":"Stunden"}')
+    })
+
+    it('should change no file when one locale file cannot be rewritten', (): void => {
+      const before: string = read('app/i18n/en.json')
+      directory.write('app/i18n/nl.json', '{"DEAD.KEY":"x"}')
+      const lexicon: Lexicon = Lexicon.create(flat, directory.path)
+
+      expect((): LexiconTypes.PruneResult[] => lexicon.prune(['DEAD.KEY'])).toThrow(
+        expect.objectContaining({ code: 'LOCALE_LAYOUT_UNSUPPORTED' }),
+      )
+      expect(read('app/i18n/en.json')).toBe(before)
+      expect(read('app/i18n/nl.json')).toBe('{"DEAD.KEY":"x"}')
+    })
+
+    it('should change no file when one locale file cannot be read', (): void => {
+      const before: string = read('app/i18n/en.json')
+      directory.write('app/i18n/broken.json', '{ nope')
+      const lexicon: Lexicon = Lexicon.create(flat, directory.path)
+
+      expect((): LexiconTypes.PruneResult[] => lexicon.prune(['DEAD.KEY'])).toThrow(
+        expect.objectContaining({ code: 'LOCALE_UNREADABLE' }),
+      )
+      expect(read('app/i18n/en.json')).toBe(before)
+    })
+  })
+
+  describe('with property chains', (): void => {
+    beforeEach((): void => {
+      directory.copyFrom(fixturePath('nested-project'))
+    })
+
+    it('should report the unused keys of a project with property chains', (): void => {
+      const report: LexiconTypes.Report = nested().analyse()
+
+      expect(report.unused).toEqual(['common.unused', 'legacy.only'])
+      expect(report.patterns).toEqual([{ pattern: 'menu.*', protects: 2, origin: 'src/App.vue:3' }])
+    })
+
+    it('should remove emptied parents from every nested locale file', (): void => {
+      nested().prune(['common.unused', 'legacy.only'])
+
+      expect(JSON.parse(read('src/i18n/nl.json'))).not.toHaveProperty('legacy')
+      expect(JSON.parse(read('src/i18n/nl.json')).common).toEqual({
+        save: 'Opslaan',
+        cancel: 'Annuleren',
+      })
+    })
+  })
+})
