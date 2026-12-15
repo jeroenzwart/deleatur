@@ -1,0 +1,35 @@
+import type { Cli } from '@@types/Lexicon'
+import { parseArgs } from 'node:util'
+
+class ArgumentParser {
+  /**
+   * Parse the command-line arguments.
+   *
+   * @param {string[]} argv Command-line arguments (without the executable and script).
+   *
+   * @throws {TypeError} Will throw an ERR_PARSE_ARGS error for an unknown option or argument.
+   *
+   * @public
+   */
+  public parse(argv: string[]): Cli.Arguments {
+    const parsed: { values: { write?: boolean; config?: string; help?: boolean } } = parseArgs({
+      args: argv,
+      options: {
+        write: { type: 'boolean' },
+        config: { type: 'string' },
+        help: { type: 'boolean' },
+      },
+      strict: true,
+    })
+
+    return {
+      write: parsed.values.write === true,
+      config: parsed.values.config,
+      help: parsed.values.help === true,
+    }
+  }
+}
+
+const argumentParser: ArgumentParser = new ArgumentParser()
+
+export default argumentParser

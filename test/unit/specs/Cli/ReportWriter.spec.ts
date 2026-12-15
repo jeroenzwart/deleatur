@@ -1,0 +1,48 @@
+import type { Lexicon } from '@@types/Lexicon'
+import ReportWriter from '@/Cli/ReportWriter'
+import { describe, expect, it } from 'bun:test'
+
+describe('@/Cli/ReportWriter', (): void => {
+  const report: Lexicon.Report = {
+    keys: 7,
+    unused: ['HOURS.OLD', 'DEAD.KEY'],
+    patterns: [
+      { pattern: 'MENU.ITEM.*', protects: 2, origin: 'app/src/menu.ts:1' },
+      { pattern: '*.ERROR.#*', protects: 1, origin: 'app/src/errors.ts:2' },
+      { pattern: 'RULES.#*', protects: 1, origin: 'app/src/errors.ts:1' },
+    ],
+    stale: [{ entry: 'GONE.*', origin: 'app/src/stale.ts:1' }],
+  }
+
+  it('should write the summary, the unused keys, the patterns and the stale entries', (): void => {
+    const text: string = ReportWriter.write(report)
+
+    expect(text).toStartWith('7 keys, 5 used, 2 unused\n')
+    expect(text).toMatch(/^Unused keys\n {2}HOURS\.OLD\n {2}DEAD\.KEY$/m)
+    expect(text).toMatch(/^\s+2\s+MENU\.ITEM\.\*\s+app\/src\/menu\.ts:1$/m)
+    expect(text).toMatch(/^\s+1\s+\*\.ERROR\.#\*\s+app\/src\/errors\.ts:2$/m)
+    expect(text).toMatch(/^\s+GONE\.\*\s+app\/src\/stale\.ts:1$/m)
+    expect(text).toEndWith(
+      'Run "lexicon --write" to remove the unused keys from every locale file.\n',
+    )
+  })
+
+  it('should replace the advice by the files that lost keys once they are removed', (): void => {
+    const written: string = ReportWriter.write(report, [
+      { file: 'en.json', removed: 2 },
+      { file: 'nl.json', removed: 1 },
+      { file: 'de.json', removed: 0 },
+    ])
+
+    expect(written).toContain('Removed 2 keys from en.json\n')
+    expect(written).toContain('Removed 1 key from nl.json\n')
+    expect(written).not.toContain('de.json')
+    expect(written).not.toContain('Run "lexicon --write"')
+  })
+
+  it('should write only the summary when there is nothing to report', (): void => {
+    const clean: string = ReportWriter.write({ keys: 3, unused: [], patterns: [], stale: [] })
+
+    expect(clean).toBe('3 keys, 3 used, 0 unused\n')
+  })
+})

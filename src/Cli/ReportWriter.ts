@@ -1,0 +1,120 @@
+import type { Lexicon } from '@@types/Lexicon'
+
+const INDENTATION: string = '  '
+const ADVICE: string = 'Run "lexicon --write" to remove the unused keys from every locale file.'
+
+class ReportWriter {
+  /**
+   * Render a report as text. Sections without rows are left out. With prune results, the advice
+   * to run `--write` makes way for one line per file that lost keys.
+   *
+   * @param {Lexicon.Report} report The report of an analysis.
+   * @param {Lexicon.PruneResult[]} results What was removed, when `--write` ran.
+   *
+   * @public
+   */
+  public write(report: Lexicon.Report, results?: Lexicon.PruneResult[]): string {
+    const sections: string[][] = [
+      [this.summary(report)],
+      this.section(
+        'Unused keys',
+        report.unused.map((key: string): string[] => [key]),
+      ),
+      this.section(
+        'Patterns protecting keys that are not written out',
+        report.patterns.map((row: Lexicon.PatternReport): string[] => [
+          String(row.protects).padStart(this.widestCount(report.patterns)),
+          row.pattern,
+          row.origin,
+        ]),
+      ),
+      this.section(
+        'Stale i18n-keep entries',
+        report.stale.map((row: Lexicon.StaleEntry): string[] => [row.entry, row.origin]),
+      ),
+      this.closing(report, results),
+    ]
+
+    return `${sections
+      .filter((section: string[]): boolean => section.length > 0)
+      .map((section: string[]): string => section.join('\n'))
+      .join('\n\n')}\n`
+  }
+
+  /**
+   * The line with the totals.
+   *
+   * @param {Lexicon.Report} report The report of an analysis.
+   *
+   * @private
+   */
+  private summary(report: Lexicon.Report): string {
+    const unused: number = report.unused.length
+
+    return `${report.keys} keys, ${report.keys - unused} used, ${unused} unused`
+  }
+
+  /**
+   * A title followed by its rows in aligned columns; nothing when there are no rows.
+   *
+   * @param {string} title The section title.
+   * @param {string[][]} rows The cells of every row.
+   *
+   * @private
+   */
+  private section(title: string, rows: string[][]): string[] {
+    if (rows.length === 0) {
+      return []
+    }
+
+    const widths: number[] = (rows[0] as string[]).map((_cell: string, column: number): number =>
+      Math.max(...rows.map((row: string[]): number => (row[column] as string).length)),
+    )
+    const lines: string[] = rows.map((row: string[]): string =>
+      `${INDENTATION}${row
+        .map((cell: string, column: number): string => cell.padEnd(widths[column] as number))
+        .join(INDENTATION)}`.trimEnd(),
+    )
+
+    return [title, ...lines]
+  }
+
+  /**
+   * The width of the largest number of protected keys.
+   *
+   * @param {Lexicon.PatternReport[]} patterns The pattern rows.
+   *
+   * @private
+   */
+  private widestCount(patterns: Lexicon.PatternReport[]): number {
+    return Math.max(
+      ...patterns.map((row: Lexicon.PatternReport): number => String(row.protects).length),
+    )
+  }
+
+  /**
+   * What was removed, or how to remove what is unused.
+   *
+   * @param {Lexicon.Report} report The report of an analysis.
+   * @param {Lexicon.PruneResult[] | undefined} results What was removed, when `--write` ran.
+   *
+   * @private
+   */
+  private closing(report: Lexicon.Report, results: Lexicon.PruneResult[] | undefined): string[] {
+    if (results !== undefined) {
+      return results
+        .filter((result: Lexicon.PruneResult): boolean => result.removed > 0)
+        .map((result: Lexicon.PruneResult): string => {
+          const noun: string = result.removed === 1 ? 'key' : 'keys'
+
+          return `Removed ${result.removed} ${noun} from ${result.file}`
+        })
+    }
+
+    return report.unused.length === 0 ? [] : [ADVICE]
+  }
+}
+
+const reportWriter: ReportWriter = new ReportWriter()
+
+export default reportWriter

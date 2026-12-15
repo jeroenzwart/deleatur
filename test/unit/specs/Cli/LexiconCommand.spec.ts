@@ -1,0 +1,107 @@
+import LexiconCommand from '@/Cli/LexiconCommand'
+import { fixturePath } from '#test/helpers/Fixtures'
+import TemporaryDirectory from '#test/helpers/TemporaryDirectory'
+import { afterEach, beforeEach, describe, expect, it, spyOn, type Mock } from 'bun:test'
+import { readFileSync, renameSync } from 'node:fs'
+import { join } from 'node:path'
+
+type WriteSpy = Mock<typeof process.stdout.write>
+
+describe('@/Cli/LexiconCommand', (): void => {
+  let directory: TemporaryDirectory
+  let stdout: WriteSpy
+  let stderr: WriteSpy
+
+  /**
+   * Everything written to a spied stream, joined.
+   *
+   * @param {WriteSpy} spy The stream spy.
+   */
+  function written(spy: WriteSpy): string {
+    return spy.mock.calls.map((call: unknown[]): string => String(call[0])).join('')
+  }
+
+  /**
+   * Run the command in the temporary project.
+   *
+   * @param {string[]} argv Command-line arguments.
+   */
+  function run(argv: string[]): Promise<number> {
+    return LexiconCommand.create(argv, directory.path).run()
+  }
+
+  /**
+   * The content of the source locale file of the temporary project.
+   */
+  function sourceLocale(): string {
+    return readFileSync(join(directory.path, 'app/i18n/en.json'), 'utf-8')
+  }
+
+  beforeEach((): void => {
+    directory = TemporaryDirectory.create().copyFrom(fixturePath('flat-project'))
+    stdout = spyOn(process.stdout, 'write').mockImplementation((): boolean => true)
+    stderr = spyOn(process.stderr, 'write').mockImplementation((): boolean => true)
+  })
+
+  afterEach((): void => {
+    stdout.mockRestore()
+    stderr.mockRestore()
+    directory.remove()
+  })
+
+  it('should print the usage for --help', async (): Promise<void> => {
+    expect(await run(['--help'])).toBe(0)
+    expect(written(stdout)).toStartWith('Usage: lexicon')
+  })
+
+  it('should report and change nothing by default', async (): Promise<void> => {
+    const before: string = sourceLocale()
+
+    expect(await run([])).toBe(0)
+    expect(written(stdout)).toContain('7 keys, 5 used, 2 unused')
+    expect(sourceLocale()).toBe(before)
+  })
+
+  it('should remove the unused keys with --write', async (): Promise<void> => {
+    expect(await run(['--write'])).toBe(0)
+    expect(written(stdout)).toContain('Removed 2 keys from en.json')
+    expect(Object.keys(JSON.parse(sourceLocale()))).toHaveLength(5)
+  })
+
+  it('should have nothing left to do on a second --write', async (): Promise<void> => {
+    await run(['--write'])
+    const afterFirst: string = sourceLocale()
+    stdout.mockClear()
+
+    expect(await run(['--write'])).toBe(0)
+    expect(written(stdout)).toStartWith('5 keys, 5 used, 0 unused\n')
+    expect(written(stdout)).not.toContain('Removed')
+    expect(sourceLocale()).toBe(afterFirst)
+  })
+
+  it('should load the file named by --config', async (): Promise<void> => {
+    renameSync(join(directory.path, 'lexicon.config.mjs'), join(directory.path, 'unused.mjs'))
+    directory.write(
+      'tools/other.mjs',
+      "export default { locales: '../app/i18n', source: 'en.json', include: ['../app'] }",
+    )
+
+    expect(await run(['--config', 'tools/other.mjs'])).toBe(0)
+    expect(written(stdout)).toContain('7 keys, 5 used, 2 unused')
+  })
+
+  it('should fail without a config file', async (): Promise<void> => {
+    const empty: TemporaryDirectory = TemporaryDirectory.create()
+    const exitCode: number = await LexiconCommand.create([], empty.path).run()
+    empty.remove()
+
+    expect(exitCode).toBe(1)
+    expect(written(stderr)).toStartWith('lexicon: CONFIG_NOT_FOUND: ')
+    expect(written(stderr)).toContain('\n  hint: ')
+  })
+
+  it('should fail on an unknown option', async (): Promise<void> => {
+    expect(await run(['--nope'])).toBe(1)
+    expect(written(stderr)).toContain('--nope')
+  })
+})
