@@ -7,7 +7,7 @@ import LiteralParser from '@/Parser/LiteralParser'
 import SourceFileFinder from '@/Source/SourceFileFinder'
 import UsageResolver from '@/Usage/UsageResolver'
 import { readdirSync, statSync } from 'node:fs'
-import { basename, join, resolve } from 'node:path'
+import { join, relative, resolve, sep } from 'node:path'
 
 const LOCALE_EXTENSION: string = '.json'
 const DIRECTIVE_PARSER: string = DirectiveParser.create().name
@@ -101,7 +101,7 @@ export default class Lexicon {
     const files: LocaleFile[] = this.localeFiles()
     const results: LexiconTypes.PruneResult[] = files.map(
       (file: LocaleFile): LexiconTypes.PruneResult => ({
-        file: basename(file.path),
+        file: relative(this.localesPath(), file.path).split(sep).join('/'),
         removed: file.remove(unused),
       }),
     )
@@ -132,7 +132,9 @@ export default class Lexicon {
   }
 
   /**
-   * Every `.json` file in the locale directory, sorted by name.
+   * The locale files to clean, sorted by path. With a source such as `en.json`: every `.json`
+   * file in the locale directory. With a source in a language directory, such as
+   * `en/common.json`: the file with that name in every language directory, and no other file.
    *
    * @throws {LexiconError} LOCALE_UNREADABLE when the directory or a file cannot be read.
    *
@@ -140,6 +142,7 @@ export default class Lexicon {
    */
   private localeFiles(): LocaleFile[] {
     const directory: string = this.localesPath()
+    const namespace: string[] = this.config.source.split(/[\\/]/).slice(1)
     let names: string[]
     try {
       names = readdirSync(directory)
@@ -148,10 +151,26 @@ export default class Lexicon {
     }
 
     return names
-      .filter((name: string): boolean => name.endsWith(LOCALE_EXTENSION))
-      .filter((name: string): boolean => statSync(join(directory, name)).isFile())
+      .filter((name: string): boolean => namespace.length > 0 || name.endsWith(LOCALE_EXTENSION))
+      .map((name: string): string => join(directory, name, ...namespace))
+      .filter((path: string): boolean => this.isFile(path))
       .sort((left: string, right: string): number => (left < right ? -1 : 1))
-      .map((name: string): LocaleFile => LocaleFile.read(join(directory, name)))
+      .map((path: string): LocaleFile => LocaleFile.read(path))
+  }
+
+  /**
+   * Whether a path is an existing file.
+   *
+   * @param {string} path Absolute path.
+   *
+   * @private
+   */
+  private isFile(path: string): boolean {
+    try {
+      return statSync(path).isFile()
+    } catch {
+      return false
+    }
   }
 
   /**

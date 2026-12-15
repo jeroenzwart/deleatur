@@ -250,6 +250,48 @@ describe('@/Lexicon', (): void => {
     })
   })
 
+  describe('with a directory per language', (): void => {
+    const config: LexiconTypes.Config = {
+      locales: 'locales',
+      source: 'en/common.json',
+      include: ['src'],
+    }
+    const home: string = '{\n  "old": "Still used on the home page"\n}\n'
+    const other: string = '{\n  "old": "Not a locale file"\n}\n'
+
+    beforeEach((): void => {
+      directory.write('locales/en/common.json', '{\n  "title": "Title",\n  "old": "Old"\n}\n')
+      directory.write('locales/nl/common.json', '{\n  "title": "Titel",\n  "old": "Oud"\n}\n')
+      directory.write('locales/en/home.json', home)
+      directory.write('locales/nl/home.json', home)
+      directory.write('locales/de/home.json', home)
+      directory.write('locales/languages.json', other)
+      directory.write('src/a.ts', "t('title')")
+    })
+
+    it('should read the keys of the source file only', (): void => {
+      const report: LexiconTypes.Report = Lexicon.create(config, directory.path).analyse()
+
+      expect(report.keys).toBe(2)
+      expect(report.unused).toEqual(['old'])
+    })
+
+    it('should clean the file with the same name in every language directory, and no other', (): void => {
+      const results: LexiconTypes.PruneResult[] = Lexicon.create(config, directory.path).prune([
+        'old',
+      ])
+
+      expect(results).toEqual([
+        { file: 'en/common.json', removed: 1 },
+        { file: 'nl/common.json', removed: 1 },
+      ])
+      expect(read('locales/nl/common.json')).toBe('{\n  "title": "Titel"\n}\n')
+      expect(read('locales/en/home.json')).toBe(home)
+      expect(read('locales/nl/home.json')).toBe(home)
+      expect(read('locales/languages.json')).toBe(other)
+    })
+  })
+
   describe('with property chains', (): void => {
     beforeEach((): void => {
       directory.copyFrom(fixturePath('nested-project'))

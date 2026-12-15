@@ -1,8 +1,14 @@
 export namespace Lexicon {
   export type Config = {
-    /** Directory with the locale files; every .json file in it is cleaned. */
+    /**
+     * Directory with the locale files. Holds one file per language (`en.json`), or one directory
+     * per language (`en/common.json`).
+     */
     locales: string
-    /** File name, inside `locales`, of the locale that defines which keys exist. */
+    /**
+     * The locale file, inside `locales`, that defines which keys exist. `en.json`: every .json file
+     * in `locales` is cleaned. `en/common.json`: `common.json` in every language directory is.
+     */
     source: string
     /** Directories with source code. */
     include: string[]

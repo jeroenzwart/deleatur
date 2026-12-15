@@ -46,8 +46,8 @@ export default {
 
 | Field     | Required | Meaning                                                                                                                            |
 | --------- | -------- | ---------------------------------------------------------------------------------------------------------------------------------- |
-| `locales` | yes      | Directory with the locale files. Every `.json` file in it is cleaned.                                                              |
-| `source`  | yes      | File name, inside `locales`, of the locale that defines which keys exist.                                                          |
+| `locales` | yes      | Directory with the locale files: one file per language, or one directory per language.                                             |
+| `source`  | yes      | The locale file, inside `locales`, that defines which keys exist: `en.json` or `en/common.json`.                                   |
 | `include` | yes      | Directories with source code. The locale directory and `node_modules` are always skipped.                                          |
 | `exclude` | no       | Skip files whose project-relative path contains an entry; `*` matches any run of characters. Example: `['.spec.', 'legacy/*.js']`. |
 | `parsers` | no       | The parsers to run. Default: the literal parser. The `i18n-keep` directive is always read.                                         |
@@ -55,6 +55,14 @@ export default {
 Paths are relative to the configuration file. Locale files are JSON, either flat
 (`{ "MENU.HOME": "Home" }`) or nested (`{ "menu": { "home": "Home" } }`); a nested key is its
 path joined with dots (`menu.home`).
+
+Which files `--write` cleans follows from `source`:
+
+- `source: 'en.json'`: every `.json` file in `locales`. Keep only locale files in that directory;
+  any other `.json` file there loses the keys it shares with the unused ones.
+- `source: 'en/common.json'`: the file `common.json` in every language directory, and no other
+  file. Other namespaces (`en/home.json`) are left alone; run lexicon with a second configuration
+  file (`--config`) to clean those.
 
 Files with these extensions are scanned: `ts`, `tsx`, `mts`, `cts`, `js`, `jsx`, `mjs`, `cjs`,
 `vue`, `json`, `html`. Use `exclude` to leave out tests: a key that only a test uses is unused.
