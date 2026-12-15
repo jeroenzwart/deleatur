@@ -112,15 +112,19 @@ describe('@/Locale/LocaleFile', (): void => {
     expect(rewrite(text, ['HOURS.OLD'])).toBe('{\n  "ITEMS": {\n    "one": "1"\n  }\n}\n')
   })
 
-  it('should refuse to rewrite a file it may not write to', (): void => {
-    const path: string = directory.write('en.json', '{\n  "A": "1"\n}\n')
-    chmodSync(path, 0o444)
-    const file: LocaleFile = LocaleFile.read(path)
+  // Root may write to a read-only file, so there is nothing to refuse.
+  it.skipIf(process.getuid?.() === 0)(
+    'should refuse to rewrite a file it may not write to',
+    (): void => {
+      const path: string = directory.write('en.json', '{\n  "A": "1"\n}\n')
+      chmodSync(path, 0o444)
+      const file: LocaleFile = LocaleFile.read(path)
 
-    expect((): void => file.assertWritable()).toThrow(
-      expect.objectContaining({ code: 'LOCALE_UNWRITABLE' }),
-    )
-  })
+      expect((): void => file.assertWritable()).toThrow(
+        expect.objectContaining({ code: 'LOCALE_UNWRITABLE' }),
+      )
+    },
+  )
 
   it('should read a file with a byte order mark and keep the mark', (): void => {
     expect(rewrite('\uFEFF{\n  "A": "1",\n  "B": "2"\n}\n', ['B'])).toBe('\uFEFF{\n  "A": "1"\n}\n')

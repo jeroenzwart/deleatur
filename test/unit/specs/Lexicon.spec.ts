@@ -195,16 +195,20 @@ describe('@/Lexicon', (): void => {
       )
     })
 
-    it('should change no file when one locale file may not be written to', (): void => {
-      const before: string = read('app/i18n/en.json')
-      chmodSync(join(directory.path, 'app/i18n/nl.json'), 0o444)
-      const lexicon: Lexicon = Lexicon.create(flat, directory.path)
+    // Root may write to a read-only file, so there is nothing to refuse.
+    it.skipIf(process.getuid?.() === 0)(
+      'should change no file when one locale file may not be written to',
+      (): void => {
+        const before: string = read('app/i18n/en.json')
+        chmodSync(join(directory.path, 'app/i18n/nl.json'), 0o444)
+        const lexicon: Lexicon = Lexicon.create(flat, directory.path)
 
-      expect((): LexiconTypes.PruneResult[] => lexicon.prune(['DEAD.KEY'])).toThrow(
-        expect.objectContaining({ code: 'LOCALE_UNWRITABLE' }),
-      )
-      expect(read('app/i18n/en.json')).toBe(before)
-    })
+        expect((): LexiconTypes.PruneResult[] => lexicon.prune(['DEAD.KEY'])).toThrow(
+          expect.objectContaining({ code: 'LOCALE_UNWRITABLE' }),
+        )
+        expect(read('app/i18n/en.json')).toBe(before)
+      },
+    )
 
     it('should refuse a custom parser that takes the name of the directive parser', (): void => {
       const own: LexiconTypes.Parser = { name: 'directive', parse: (): LexiconTypes.Usage[] => [] }
