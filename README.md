@@ -31,7 +31,16 @@ so. The looped `l` in the logo is that mark.
 npm install --save-dev @jeroenzwart/deleatur
 ```
 
-Requires Node 22 or newer. The package has no dependencies and installs a `deleatur` command.
+```bash
+bun add --dev @jeroenzwart/deleatur
+```
+
+```bash
+yarn add --dev @jeroenzwart/deleatur
+```
+
+Use the line for your package manager. Requires Node 22 or newer. The package has no dependencies
+and installs a `deleatur` command.
 
 ## Configuration
 
@@ -197,6 +206,8 @@ npx deleatur --write            # remove the unused keys from every locale file
 npx deleatur --dry-run          # show what --write would remove from each file, change nothing
 npx deleatur --config <path>    # use another configuration file
 ```
+
+With Bun, write `bunx deleatur`; with Yarn, `yarn deleatur`.
 
 A report:
 
