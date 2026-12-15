@@ -1,6 +1,12 @@
-node_modules/
-dist/
+# Dependencies and generated output
 /coverage/
+dist/
+node_modules/
+
+# Local state of development tools
+.preflight.yml
 .remember/
 .superpowers/
+
+# Operating system
 .DS_Store
