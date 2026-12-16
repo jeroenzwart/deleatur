@@ -8,7 +8,7 @@ export namespace Deleatur {
     /**
      * The locale file, inside `locales`, that defines which keys exist. `en.json`: every file of
      * that format in `locales` is cleaned. `en/common.json`: `common.json` in every language
-     * directory is.
+     * directory is. `en`, a language directory: every locale file in every language directory is.
      */
     source: string
     /** Directories with source code. */

@@ -158,6 +158,13 @@ describe('@/Locale/LocaleFile', (): void => {
     )
   })
 
+  it('should say which file names it can read', (): void => {
+    expect(
+      ['en.json', 'en.yml', 'en.YAML', 'nl.po', 'en.ts', 'en.mjs'].map(LocaleFile.supports),
+    ).toEqual([true, true, true, true, true, true])
+    expect(LocaleFile.supports('en.xlf')).toBe(false)
+  })
+
   it('should remove keys from a YAML file and leave the rest as it was written', (): void => {
     const text: string = [
       'en:',

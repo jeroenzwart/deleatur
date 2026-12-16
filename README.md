@@ -71,7 +71,7 @@ export default {
 | Field     | Required | Meaning                                                                                                                            |
 | --------- | -------- | ---------------------------------------------------------------------------------------------------------------------------------- |
 | `locales` | yes      | Directory with the locale files: one file per language, or one directory per language.                                             |
-| `source`  | yes      | The locale file, inside `locales`, that defines which keys exist: `en.json` or `en/common.json`.                                   |
+| `source`  | yes      | What defines which keys exist, inside `locales`: a file (`en.json`, `en/common.json`) or a language directory (`en`).              |
 | `include` | yes      | Directories with source code. The locale directory and `node_modules` are always skipped.                                          |
 | `exclude` | no       | Skip files whose project-relative path contains an entry; `*` matches any run of characters. Example: `['.spec.', 'legacy/*.js']`. |
 | `ignore`  | no       | Keys that are never reported or removed: exact keys, or patterns with `*`. Example: `['LEGAL.*', 'APP.NAME']`.                     |
@@ -84,9 +84,14 @@ Which files `--write` cleans follows from `source`:
 - `source: 'en.json'`: every file in `locales` with the same extension. Keep only locale files
   in that directory; any other `.json` file there loses the keys it shares with the unused ones.
 - `source: 'en/common.json'`: the file `common.json` in every language directory, and no other
-  file. Other namespaces (`en/home.json`) are left alone; run deleatur with a second configuration
-  file (`--config`) to clean those. Every directory in `locales` counts as a language, so keep
-  only language directories there.
+  file. Other namespaces (`en/home.json`) are left alone.
+- `source: 'en'`, a language directory: every locale file in it, and the file of the same name
+  in every other language directory. The keys of all namespaces count as one set: the parsers do
+  not know which namespace a `t('title')` reads from, so a key stays for as long as any code
+  names a key with that path.
+
+With a directory per language, every directory in `locales` counts as a language, so keep only
+language directories there.
 
 Files with these extensions are scanned: `ts`, `tsx`, `mts`, `cts`, `js`, `jsx`, `mjs`, `cjs`,
 `vue`, `json`, `html`. Use `exclude` to leave out tests: a key that only a test uses is unused.
@@ -304,6 +309,7 @@ next-intl, Paraglide, intl-t and typesafe-i18n.
 
 - Read XLIFF, `<i18n>` blocks in Vue components, or YAML and modules outside the subset
   described under [Locale files](#locale-files).
+- Know which namespace a key is read from.
 - Find keys that the code uses but the locale files lack.
 - Understand plural conventions such as `item_one` / `item_other`; declare those keys or write
   a parser.

@@ -12,7 +12,8 @@ class LocaleFinder {
    * The locale files that belong together: every source file with its translations. With a
    * source such as `en.json`: that file, with every file of the same format next to it. With a
    * source in a language directory, such as `en/common.json`: that file, with the file of that
-   * name in every other language directory.
+   * name in every other language directory. With a language directory as source, such as `en`:
+   * the same, for every locale file in that directory.
    *
    * @param {string} directory Absolute path of the locale directory.
    * @param {string} source The source of the configuration, relative to the directory.
@@ -27,21 +28,32 @@ class LocaleFinder {
       .split(PATH_SEPARATOR)
       .filter((segment: string): boolean => segment !== '')
     const language: string = segments[0] as string
-    if (segments.length === 1) {
+    const isDirectory: boolean = this.isDirectory(join(directory, source)) === true
+    if (segments.length === 1 && isDirectory === false) {
       return [this.siblings(directory, language)]
     }
 
-    const namespace: string = join(...segments.slice(1))
+    const namespaces: string[] = isDirectory
+      ? this.names(join(directory, source)).filter((name: string): boolean =>
+          LocaleFile.supports(name),
+        )
+      : [join(...segments.slice(1))]
+    if (namespaces.length === 0) {
+      throw new DeleaturError(
+        'LOCALE_UNREADABLE',
+        `The locale directory ${join(directory, source)} holds no locale files.`,
+      )
+    }
+
+    const sourceDirectory: string = isDirectory ? source : language
     const others: string[] = this.names(directory).filter(
-      (name: string): boolean => name !== language,
+      (name: string): boolean => name !== sourceDirectory,
     )
 
-    return [
-      {
-        source: LocaleFile.read(join(directory, language, namespace)),
-        others: this.read(others.map((name: string): string => join(directory, name, namespace))),
-      },
-    ]
+    return namespaces.map((namespace: string): Locale.Group => ({
+      source: LocaleFile.read(join(directory, sourceDirectory, namespace)),
+      others: this.read(others.map((name: string): string => join(directory, name, namespace))),
+    }))
   }
 
   /**

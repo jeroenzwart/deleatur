@@ -1,7 +1,7 @@
-// One directory per language, one file per namespace. The source names the namespace to clean:
-// only `common.json` in every language directory is touched, `home.json` is left alone.
+// One directory per language, one file per namespace. The source names the language directory,
+// so every namespace is read and cleaned. `source: 'en/common.json'` would clean that one only.
 export default {
   locales: 'public/locales',
-  source: 'en/common.json',
+  source: 'en',
   include: ['src'],
 }

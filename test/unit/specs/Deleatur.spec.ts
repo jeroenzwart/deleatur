@@ -323,6 +323,35 @@ describe('@/Deleatur', (): void => {
       expect(read('locales/nl/home.json')).toBe(home)
       expect(read('locales/languages.json')).toBe(other)
     })
+
+    it('should read and clean every file of a language directory that is the source', (): void => {
+      directory.write('locales/en/home.json', '{\n  "heading": "Heading",\n  "old": "Old"\n}\n')
+      directory.write('locales/en/notes.txt', 'not a locale file')
+      directory.write('src/b.ts', "t('home:heading')")
+      const deleatur: Deleatur = Deleatur.create({ ...config, source: 'en' }, directory.path)
+      const report: DeleaturTypes.Report = deleatur.analyse()
+
+      expect(report.keys).toBe(3)
+      expect(report.unused).toEqual(['old'])
+      expect(deleatur.prune(report.unused)).toEqual([
+        { file: 'de/home.json', removed: 1 },
+        { file: 'en/common.json', removed: 1 },
+        { file: 'en/home.json', removed: 1 },
+        { file: 'nl/common.json', removed: 1 },
+        { file: 'nl/home.json', removed: 1 },
+      ])
+      expect(read('locales/en/home.json')).toBe('{\n  "heading": "Heading"\n}\n')
+      expect(read('locales/languages.json')).toBe(other)
+    })
+
+    it('should refuse a language directory without locale files as the source', (): void => {
+      directory.write('locales/empty/notes.txt', 'not a locale file')
+      const deleatur: Deleatur = Deleatur.create({ ...config, source: 'empty' }, directory.path)
+
+      expect((): DeleaturTypes.Report => deleatur.analyse()).toThrow(
+        expect.objectContaining({ code: 'LOCALE_UNREADABLE' }),
+      )
+    })
   })
 
   describe('with YAML locale files', (): void => {

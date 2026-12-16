@@ -9,6 +9,7 @@ import { accessSync, constants, readFileSync, writeFileSync } from 'node:fs'
 import { extname } from 'node:path'
 
 const BYTE_ORDER_MARK: string = '﻿'
+const JSON_EXTENSION: string = '.json'
 const SCANNERS: Record<string, Locale.Scanner> = {
   '.yml': YamlScanner,
   '.yaml': YamlScanner,
@@ -27,6 +28,19 @@ export default class LocaleFile {
   private readonly document: Locale.Document
   private readonly byteOrderMark: string
   private removed: number = 0
+
+  /**
+   * Whether deleatur can read a locale file with this name.
+   *
+   * @param {string} name Name or path of a file.
+   *
+   * @public
+   */
+  public static supports(name: string): boolean {
+    const extension: string = extname(name).toLowerCase()
+
+    return extension === JSON_EXTENSION || Object.hasOwn(SCANNERS, extension)
+  }
 
   /**
    * Read and parse a locale file.
