@@ -16,6 +16,8 @@ const EXAMPLES: string[] = [
   'paraglide',
   'intl-t',
   'typesafe-i18n',
+  'i18n-js',
+  'lingui',
 ]
 
 /**

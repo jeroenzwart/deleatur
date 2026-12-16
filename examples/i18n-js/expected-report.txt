@@ -1,0 +1,14 @@
+10 keys, 8 used, 2 unused
+
+Unused keys
+  nav.legacy
+  footer.imprint
+
+Patterns protecting keys that are not written out
+  3  orders.status.*  app/javascript/orders.js:16
+
+Keys missing from other locale files
+  1  nl.yml
+
+Would remove 2 keys from en.yml
+Would remove 2 keys from nl.yml

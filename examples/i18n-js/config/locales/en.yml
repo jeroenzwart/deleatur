@@ -1,0 +1,26 @@
+en:
+  nav:
+    home: Home
+    account: Account
+    legacy: Old dashboard # the page is gone
+  # Shown on the order page.
+  orders:
+    title: Your orders
+    empty: >
+      You have no orders yet.
+      Start shopping to see them here.
+    status:
+      open: Open
+      shipped: Shipped
+      cancelled: Cancelled
+  date:
+    day_names:
+      - Sunday
+      - Monday
+      - Tuesday
+      - Wednesday
+      - Thursday
+      - Friday
+      - Saturday
+  footer:
+    imprint: "Imprint: who we are"

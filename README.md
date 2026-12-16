@@ -365,7 +365,7 @@ The exit code is 0 on success and 1 on an error, such as a missing configuration
 [`examples/`](examples/) holds one small project per popular i18n library, each with its
 configuration, its locale files in that library's format, and the report deleatur gives for it:
 i18next (one file per language, and one file per namespace), vue-i18n, ngx-translate, react-intl,
-next-intl, Paraglide, intl-t and typesafe-i18n.
+next-intl, Paraglide, intl-t, typesafe-i18n, i18n-js (YAML) and Lingui (PO).
 
 ## What it does not do
 

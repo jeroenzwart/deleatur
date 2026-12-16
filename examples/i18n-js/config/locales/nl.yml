@@ -1,0 +1,25 @@
+nl:
+  nav:
+    home: Start
+    account: Account
+    legacy: Oud dashboard
+  # Getoond op de bestelpagina.
+  orders:
+    title: Je bestellingen
+    empty: >
+      Je hebt nog geen bestellingen.
+      Ga winkelen om ze hier te zien.
+    status:
+      open: Open
+      shipped: Verzonden
+  date:
+    day_names:
+      - zondag
+      - maandag
+      - dinsdag
+      - woensdag
+      - donderdag
+      - vrijdag
+      - zaterdag
+  footer:
+    imprint: "Colofon: wie wij zijn"

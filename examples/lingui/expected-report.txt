@@ -1,0 +1,8 @@
+6 keys, 4 used, 2 unused
+
+Unused keys
+  nav.legacy
+  inbox.archive
+
+Would remove 2 keys from en/messages.po
+Would remove 2 keys from nl/messages.po
