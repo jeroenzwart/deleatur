@@ -5,7 +5,7 @@ Unused keys
   Pricing.legacy
 
 Patterns protecting keys that are not written out
-  3  Navigation.*  src/Navigation.tsx
+  3  Navigation.*  src/Navigation.tsx:10
 
 Would remove 2 keys from en.json
 Would remove 2 keys from nl.json

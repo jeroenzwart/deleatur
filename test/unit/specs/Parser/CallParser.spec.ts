@@ -70,6 +70,67 @@ describe('@/Parser/CallParser', (): void => {
     )
   })
 
+  describe('with a hook that scopes the keys', (): void => {
+    const scoped: KeyCatalogue = KeyCatalogue.create({
+      HomePage: { title: '1', about: '2', items_one: '3', items_other: '4' },
+      Navigation: { home: '5', blog: '6' },
+      Common: { loading: '7' },
+    })
+
+    /**
+     * Parse a piece of source code in which hooks give the keys a prefix.
+     *
+     * @param {string} content The source code.
+     */
+    function parseScoped(content: string): Deleatur.Usage[] {
+      return CallParser.create({
+        functions: ['t'],
+        scopes: ['useTranslations'],
+        hooks: ['useTranslation'],
+      }).parse({ path: 'a.tsx', content }, scoped)
+    }
+
+    it('should put the prefix of the hook in its file before a key', (): void => {
+      expect(parseScoped("const t = useTranslations('HomePage')\nt('title')")).toEqual([
+        { key: 'HomePage.title', line: 2 },
+      ])
+      expect(
+        parseScoped("useTranslation('common', { keyPrefix: 'HomePage' })\nt('about')"),
+      ).toEqual([{ key: 'HomePage.about', line: 2 }])
+    })
+
+    it('should also read a key as written when a hook names no prefix', (): void => {
+      const content: string = "useTranslations('HomePage')\nuseTranslations()\nt('Common.loading')"
+
+      expect(parseScoped(content)).toEqual([{ key: 'Common.loading', line: 3 }])
+    })
+
+    it('should report a missing key with the one prefix of its file', (): void => {
+      expect(parseScoped("useTranslations('HomePage')\nt('fresh')")).toEqual([
+        { key: 'HomePage.fresh', line: 2 },
+      ])
+    })
+
+    it('should keep every key beneath the prefix for a call without a written key', (): void => {
+      expect(parseScoped("useTranslations('Navigation')\nt(link)")).toEqual([
+        { pattern: 'Navigation.*', line: 2 },
+      ])
+    })
+
+    it('should keep the plural forms of a key behind a prefix', (): void => {
+      expect(parseScoped("useTranslations('HomePage')\nt('items', { count })")).toEqual([
+        { pattern: 'HomePage.items_*', line: 2 },
+      ])
+    })
+
+    it('should keep a key under any prefix when the hook does not write its prefix out', (): void => {
+      expect(parseScoped("useTranslations(scope)\nt('title')\nt('fresh')")).toEqual([
+        { pattern: '*.title', line: 2 },
+        { pattern: '*.fresh', line: 3 },
+      ])
+    })
+  })
+
   describe('with namespaces', (): void => {
     const namespaced: KeyCatalogue = KeyCatalogue.create({
       title: '1',

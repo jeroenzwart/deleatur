@@ -29,6 +29,25 @@ export default class NamespaceReader {
   }
 
   /**
+   * The text up to the parenthesis that closes a call.
+   *
+   * @param {string} rest The file content from inside the call.
+   *
+   * @public
+   */
+  public static argumentsIn(rest: string): string {
+    let depth: number = 1
+    let end: number = 0
+    while (end < rest.length && depth > 0) {
+      depth += rest[end] === '(' ? 1 : 0
+      depth -= rest[end] === ')' ? 1 : 0
+      end++
+    }
+
+    return rest.slice(0, end)
+  }
+
+  /**
    * Compile the hook names into one expression.
    *
    * @param {string[]} hooks The functions that are called with a namespace.
@@ -74,31 +93,12 @@ export default class NamespaceReader {
    * @public
    */
   public ofCall(rest: string, ofFile: string[] | undefined): string[] | undefined {
-    const option: RegExpExecArray | null = OPTION.exec(this.argumentsIn(rest))
+    const option: RegExpExecArray | null = OPTION.exec(NamespaceReader.argumentsIn(rest))
     if (option === null) {
       return ofFile
     }
 
     return option[2] === undefined ? undefined : [option[2]]
-  }
-
-  /**
-   * The text up to the parenthesis that closes a call.
-   *
-   * @param {string} rest The file content from inside the call.
-   *
-   * @private
-   */
-  private argumentsIn(rest: string): string {
-    let depth: number = 1
-    let end: number = 0
-    while (end < rest.length && depth > 0) {
-      depth += rest[end] === '(' ? 1 : 0
-      depth -= rest[end] === ')' ? 1 : 0
-      end++
-    }
-
-    return rest.slice(0, end)
   }
 
   /**

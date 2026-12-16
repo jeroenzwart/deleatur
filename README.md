@@ -274,6 +274,33 @@ A key that such a call names and the source locale lacks is reported under
 that key exists. A parent (`t('menu')`), a key that has only plural forms, a composed key and a
 string with whitespace are not reported. A method call counts too: `i18n.t('menu.home')`.
 
+### Keys behind a prefix
+
+Some libraries split a key over two places. In next-intl, `useTranslations('HomePage')` gives a
+`t` for which `t('title')` is the key `HomePage.title`; in i18next,
+`useTranslation('home', { keyPrefix: 'hero' })` does the same with `hero`. Name the functions
+that take the prefix as their argument in `scopes`; a `keyPrefix` option is read from the
+`hooks`:
+
+```js
+CallParser.create({
+  functions: ['t'],
+  scopes: ['useTranslations', 'getTranslations'],
+})
+```
+
+The parser does not follow which hook a `t` comes from. Every key of a file can stand behind
+every prefix of that file, and as it is written when a hook has no prefix; whichever of those
+exist are used. Three cases become a pattern in the report:
+
+- `t(name)`, a call without a written key, keeps everything beneath the prefixes: `HomePage.*`.
+- `t('items', { count })` keeps the plural forms: `HomePage.items_*`.
+- A prefix that is not written out, `useTranslations(scope)`, keeps the key under any prefix:
+  `*.title`.
+
+A key that exists behind no prefix is reported as missing, with the prefix when the file has
+exactly one.
+
 ## Namespaces
 
 With a language directory as `source`, every locale file in it is a namespace, named after its

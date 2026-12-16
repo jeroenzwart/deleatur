@@ -1,16 +1,17 @@
 import type { Deleatur } from '@@types/Deleatur'
 import DeleaturError from '@/Errors/DeleaturError'
 import NamespaceReader from '@/Parser/NamespaceReader'
-import PluralParser from '@/Parser/PluralParser'
+import ScopeReader from '@/Parser/ScopeReader'
 import LineLocator from '@/Source/LineLocator'
 import Pattern from '@/Usage/Pattern'
 
 // A complete string as the first argument: `('key')` or `('key', …)`, with any kind of quote.
 const FIRST_ARGUMENT: string = String.raw`\s*\(\s*(['"\x60])((?:(?!\1)[^\\\n])+)\1\s*[,)]`
-const UNRECOGNISABLE_CHARACTER: RegExp = /[\s'"`]/
-const INTERPOLATION_START: string = '${'
+// The start of a call, with its first argument when that is a complete string.
+const ANY_ARGUMENT: string = String.raw`\s*\(\s*(?:(['"\x60])((?:(?!\1)[^\\\n])+)\1\s*[,)]|(?![\s'"\x60)]))`
 const NAMESPACE_SEPARATOR: string = ':'
 
+type Scope = ReturnType<ScopeReader['ofFile']>
 type Call = { key: string; line: number; namespaces: string[] | undefined }
 type KeysByNamespace = ReadonlyMap<string, ReadonlySet<string>>
 
@@ -23,7 +24,9 @@ type KeysByNamespace = ReadonlyMap<string, ReadonlySet<string>>
 export default class CallParser implements Deleatur.Parser {
   public readonly name: string = 'call'
   private readonly call: RegExp
+  private readonly anyCall: RegExp
   private readonly reader: NamespaceReader
+  private readonly scopes: ScopeReader
 
   /**
    * Create a call parser for the given translate functions.
@@ -58,20 +61,24 @@ export default class CallParser implements Deleatur.Parser {
     }
 
     const hooks: unknown = options.hooks ?? []
+    const scopes: unknown = options.scopes ?? []
     const defaultNamespace: unknown = options.defaultNamespace
     if (
       this.areNames(hooks) === false ||
+      this.areNames(scopes) === false ||
       (defaultNamespace !== undefined && this.areNames([defaultNamespace]) === false)
     ) {
       throw new DeleaturError(
         'CONFIG_INVALID',
-        'CallParser needs "hooks" to be an array of function names and "defaultNamespace" to be a name.',
+        'CallParser needs "hooks" and "scopes" to be arrays of function names and "defaultNamespace" to be a name.',
       )
     }
 
     const alternatives: string = names.map((name: string): string => Pattern.escape(name)).join('|')
     this.call = new RegExp(String.raw`(?<![\w$])(?:${alternatives})${FIRST_ARGUMENT}`, 'g')
+    this.anyCall = new RegExp(String.raw`(?<![\w$])(?:${alternatives})${ANY_ARGUMENT}`, 'g')
     this.reader = NamespaceReader.create(hooks, options.defaultNamespace)
+    this.scopes = ScopeReader.create(scopes, hooks)
   }
 
   /**
@@ -83,17 +90,43 @@ export default class CallParser implements Deleatur.Parser {
    * @public
    */
   public parse(file: Deleatur.SourceFile, catalogue: Deleatur.Catalogue): Deleatur.Usage[] {
-    const calls: Call[] = this.calls(file.content, catalogue)
+    const scope: Scope = this.scopes.ofFile(file.content)
+    const calls: Call[] = this.calls(file.content, catalogue, scope)
     const unsure: Set<string> = this.keysOfUnknownNamespace(calls, file.content)
 
-    return calls.flatMap((call: Call): Deleatur.Usage[] =>
-      call.namespaces === undefined || unsure.has(call.key) === true
-        ? [{ key: call.key, line: call.line }]
-        : call.namespaces.map((namespace: string): Deleatur.Usage => ({
-            key: call.key,
-            namespace,
-            line: call.line,
-          })),
+    return [
+      ...calls.flatMap((call: Call): Deleatur.Usage[] =>
+        call.namespaces === undefined || unsure.has(call.key) === true
+          ? [{ key: call.key, line: call.line }]
+          : call.namespaces.map((namespace: string): Deleatur.Usage => ({
+              key: call.key,
+              namespace,
+              line: call.line,
+            })),
+      ),
+      ...this.patterns(file.content, catalogue, scope),
+    ]
+  }
+
+  /**
+   * The patterns that the calls of a file keep because of the prefixes of its hooks.
+   *
+   * @param {string} content The file content.
+   * @param {Deleatur.Catalogue} catalogue The keys that exist.
+   * @param {Scope} scope What the hooks of the file say about its keys.
+   *
+   * @private
+   */
+  private patterns(content: string, catalogue: Deleatur.Catalogue, scope: Scope): Deleatur.Usage[] {
+    if (scope.prefixes.length === 0 && scope.unknown === false) {
+      return []
+    }
+
+    return [...content.matchAll(this.anyCall)].flatMap((match: RegExpExecArray): Deleatur.Usage[] =>
+      this.scopes.patterns(match[2], catalogue, scope).map((pattern: string): Deleatur.Usage => ({
+        pattern,
+        line: LineLocator.lineAt(content, match.index),
+      })),
     )
   }
 
@@ -102,10 +135,11 @@ export default class CallParser implements Deleatur.Parser {
    *
    * @param {string} content The file content.
    * @param {Deleatur.Catalogue} catalogue The keys that exist.
+   * @param {Scope} scope What the hooks of the file say about its keys.
    *
    * @private
    */
-  private calls(content: string, catalogue: Deleatur.Catalogue): Call[] {
+  private calls(content: string, catalogue: Deleatur.Catalogue, scope: Scope): Call[] {
     const keysByNamespace: KeysByNamespace | undefined = catalogue.namespaces
     const ofFile: string[] | undefined =
       keysByNamespace === undefined ? undefined : this.reader.ofFile(content)
@@ -113,26 +147,23 @@ export default class CallParser implements Deleatur.Parser {
 
     for (const match of content.matchAll(this.call)) {
       const text: string = match[2] as string
-      const key: string | undefined = this.key(text, catalogue)
-      if (key === undefined) {
-        continue
-      }
-
       const end: number = match.index + match[0].length
-      calls.push({
-        key,
-        line: LineLocator.lineAt(content, match.index),
-        namespaces:
-          keysByNamespace === undefined
-            ? undefined
-            : this.namespaces(
-                text,
-                key,
-                keysByNamespace,
-                // Behind a closing parenthesis there are no more arguments to read.
-                this.reader.ofCall(match[0].endsWith(')') ? '' : content.slice(end), ofFile),
-              ),
-      })
+      for (const key of this.scopes.keys(text, catalogue, scope)) {
+        calls.push({
+          key,
+          line: LineLocator.lineAt(content, match.index),
+          namespaces:
+            keysByNamespace === undefined
+              ? undefined
+              : this.namespaces(
+                  text,
+                  key,
+                  keysByNamespace,
+                  // Behind a closing parenthesis there are no more arguments to read.
+                  this.reader.ofCall(match[0].endsWith(')') ? '' : content.slice(end), ofFile),
+                ),
+        })
+      }
     }
 
     return calls
@@ -157,7 +188,9 @@ export default class CallParser implements Deleatur.Parser {
     ofCall: string[] | undefined,
   ): string[] | undefined {
     const candidates: string[] =
-      text === key ? (ofCall ?? []) : [text.slice(0, text.length - key.length - 1)]
+      text.endsWith(`${NAMESPACE_SEPARATOR}${key}`) === true
+        ? [text.slice(0, text.length - key.length - 1)]
+        : (ofCall ?? [])
     const having: string[] = candidates.filter(
       (namespace: string): boolean => keysByNamespace.get(namespace)?.has(key) === true,
     )
@@ -222,36 +255,5 @@ export default class CallParser implements Deleatur.Parser {
       Array.isArray(value) &&
       value.every((name: unknown): boolean => typeof name === 'string' && name.length > 0)
     )
-  }
-
-  /**
-   * The key a string names: itself or, behind a namespace as in `common:save`, its last part.
-   * Undefined when the string is no key, or names something that exists without being a key: a
-   * parent, or a key that has only plural forms.
-   *
-   * @param {string} text The string as written.
-   * @param {Deleatur.Catalogue} catalogue The keys that exist.
-   *
-   * @private
-   */
-  private key(text: string, catalogue: Deleatur.Catalogue): string | undefined {
-    if (UNRECOGNISABLE_CHARACTER.test(text) === true || text.includes(INTERPOLATION_START)) {
-      return undefined
-    }
-
-    const candidates: string[] = [text, text.slice(text.lastIndexOf(NAMESPACE_SEPARATOR) + 1)]
-    const existing: string | undefined = candidates.find((candidate: string): boolean =>
-      catalogue.has(candidate),
-    )
-    if (existing !== undefined) {
-      return existing
-    }
-
-    const known: boolean = candidates.some(
-      (candidate: string): boolean =>
-        catalogue.isParent(candidate) || PluralParser.hasForms(candidate, catalogue),
-    )
-
-    return known ? undefined : text
   }
 }

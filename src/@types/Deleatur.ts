@@ -65,6 +65,11 @@ export namespace Deleatur {
     functions: string[]
     /** The functions that are called with a namespace, such as `useTranslation`. */
     hooks?: string[]
+    /**
+     * The functions that are called with a prefix for every key, such as `useTranslations`:
+     * after `useTranslations('HomePage')`, `t('title')` is the key `HomePage.title`.
+     */
+    scopes?: string[]
     /** The namespace of a hook that names none. */
     defaultNamespace?: string
   }
