@@ -347,8 +347,11 @@ CallParser.create({
 })
 ```
 
-The parser does not follow which hook a `t` comes from. Every key of a file can stand behind
-every prefix of that file, and as it is written when a hook has no prefix; whichever of those
+A function that is assigned from a hook has the prefix of that hook: after
+`const t = useTranslations('HomePage')` and `const nav = useTranslations('Navigation')`,
+`t('title')` is `HomePage.title` only. This also holds for `const { t } = useTranslation(…)`.
+A translate function that reaches the code another way, such as a parameter, can stand behind
+every prefix of its file, and as it is written when a hook has no prefix; whichever of those
 exist are used. Three cases become a pattern in the report:
 
 - `t(name)`, a call without a written key, keeps everything beneath the prefixes: `HomePage.*`.
@@ -356,7 +359,7 @@ exist are used. Three cases become a pattern in the report:
 - A prefix that is not written out, `useTranslations(scope)`, keeps the key under any prefix:
   `*.title`.
 
-A key that exists behind no prefix is reported as missing, with the prefix when the file has
+A key that exists behind no prefix is reported as missing, with the prefix when there is
 exactly one.
 
 ## Namespaces

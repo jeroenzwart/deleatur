@@ -5,13 +5,15 @@ import ScopeReader from '@/Parser/ScopeReader'
 import LineLocator from '@/Source/LineLocator'
 import Pattern from '@/Usage/Pattern'
 
+// Both follow the name of the function, which is the first group.
 // A complete string as the first argument: `('key')` or `('key', …)`, with any kind of quote.
-const FIRST_ARGUMENT: string = String.raw`\s*\(\s*(['"\x60])((?:(?!\1)[^\\\n])+)\1\s*[,)]`
+const FIRST_ARGUMENT: string = String.raw`\s*\(\s*(['"\x60])((?:(?!\2)[^\\\n])+)\2\s*[,)]`
 // The start of a call, with its first argument when that is a complete string.
-const ANY_ARGUMENT: string = String.raw`\s*\(\s*(?:(['"\x60])((?:(?!\1)[^\\\n])+)\1\s*[,)]|(?![\s'"\x60)]))`
+const ANY_ARGUMENT: string = String.raw`\s*\(\s*(?:(['"\x60])((?:(?!\2)[^\\\n])+)\2\s*[,)]|(?![\s'"\x60)]))`
 const NAMESPACE_SEPARATOR: string = ':'
 
-type Scope = ReturnType<ScopeReader['ofFile']>
+type FileScope = ReturnType<ScopeReader['ofFile']>
+type Scope = FileScope['file']
 type Call = { key: string; line: number; namespaces: string[] | undefined }
 type KeysByNamespace = ReadonlyMap<string, ReadonlySet<string>>
 
@@ -75,8 +77,8 @@ export default class CallParser implements Deleatur.Parser {
     }
 
     const alternatives: string = names.map((name: string): string => Pattern.escape(name)).join('|')
-    this.call = new RegExp(String.raw`(?<![\w$])(?:${alternatives})${FIRST_ARGUMENT}`, 'g')
-    this.anyCall = new RegExp(String.raw`(?<![\w$])(?:${alternatives})${ANY_ARGUMENT}`, 'g')
+    this.call = new RegExp(String.raw`(?<![\w$])(${alternatives})${FIRST_ARGUMENT}`, 'g')
+    this.anyCall = new RegExp(String.raw`(?<![\w$])(${alternatives})${ANY_ARGUMENT}`, 'g')
     this.reader = NamespaceReader.create(hooks, options.defaultNamespace)
     this.scopes = ScopeReader.create(scopes, hooks)
   }
@@ -90,8 +92,8 @@ export default class CallParser implements Deleatur.Parser {
    * @public
    */
   public parse(file: Deleatur.SourceFile, catalogue: Deleatur.Catalogue): Deleatur.Usage[] {
-    const scope: Scope = this.scopes.ofFile(file.content)
-    const calls: Call[] = this.calls(file.content, catalogue, scope)
+    const scopes: FileScope = this.scopes.ofFile(file.content)
+    const calls: Call[] = this.calls(file.content, catalogue, scopes)
     const unsure: Set<string> = this.keysOfUnknownNamespace(calls, file.content)
 
     return [
@@ -104,7 +106,7 @@ export default class CallParser implements Deleatur.Parser {
               line: call.line,
             })),
       ),
-      ...this.patterns(file.content, catalogue, scope),
+      ...this.patterns(file.content, catalogue, scopes),
     ]
   }
 
@@ -113,20 +115,22 @@ export default class CallParser implements Deleatur.Parser {
    *
    * @param {string} content The file content.
    * @param {Deleatur.Catalogue} catalogue The keys that exist.
-   * @param {Scope} scope What the hooks of the file say about its keys.
+   * @param {FileScope} scopes What the hooks of the file say about its keys.
    *
    * @private
    */
-  private patterns(content: string, catalogue: Deleatur.Catalogue, scope: Scope): Deleatur.Usage[] {
-    if (scope.prefixes.length === 0 && scope.unknown === false) {
-      return []
-    }
-
+  private patterns(
+    content: string,
+    catalogue: Deleatur.Catalogue,
+    scopes: FileScope,
+  ): Deleatur.Usage[] {
     return [...content.matchAll(this.anyCall)].flatMap((match: RegExpExecArray): Deleatur.Usage[] =>
-      this.scopes.patterns(match[2], catalogue, scope).map((pattern: string): Deleatur.Usage => ({
-        pattern,
-        line: LineLocator.lineAt(content, match.index),
-      })),
+      this.scopes
+        .patterns(match[3], catalogue, this.scopes.of(scopes, match[1] as string))
+        .map((pattern: string): Deleatur.Usage => ({
+          pattern,
+          line: LineLocator.lineAt(content, match.index),
+        })),
     )
   }
 
@@ -135,19 +139,20 @@ export default class CallParser implements Deleatur.Parser {
    *
    * @param {string} content The file content.
    * @param {Deleatur.Catalogue} catalogue The keys that exist.
-   * @param {Scope} scope What the hooks of the file say about its keys.
+   * @param {FileScope} scopes What the hooks of the file say about its keys.
    *
    * @private
    */
-  private calls(content: string, catalogue: Deleatur.Catalogue, scope: Scope): Call[] {
+  private calls(content: string, catalogue: Deleatur.Catalogue, scopes: FileScope): Call[] {
     const keysByNamespace: KeysByNamespace | undefined = catalogue.namespaces
     const ofFile: string[] | undefined =
       keysByNamespace === undefined ? undefined : this.reader.ofFile(content)
     const calls: Call[] = []
 
     for (const match of content.matchAll(this.call)) {
-      const text: string = match[2] as string
+      const text: string = match[3] as string
       const end: number = match.index + match[0].length
+      const scope: Scope = this.scopes.of(scopes, match[1] as string)
       for (const key of this.scopes.keys(text, catalogue, scope)) {
         calls.push({
           key,

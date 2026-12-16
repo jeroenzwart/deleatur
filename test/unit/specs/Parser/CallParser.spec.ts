@@ -99,6 +99,31 @@ describe('@/Parser/CallParser', (): void => {
       ).toEqual([{ key: 'HomePage.about', line: 2 }])
     })
 
+    it('should give a function the prefix of the hook it comes from', (): void => {
+      const content: string = [
+        "const t = useTranslations('HomePage')",
+        "const nav = await useTranslations('Navigation')",
+        "const { t: plain, i18n } = useTranslation('common')",
+        "t('home')",
+        "nav('home')",
+        "plain('Common.loading')",
+        "plain('title')",
+      ].join('\n')
+
+      expect(
+        CallParser.create({
+          functions: ['t', 'nav', 'plain'],
+          scopes: ['useTranslations'],
+          hooks: ['useTranslation'],
+        }).parse({ path: 'a.tsx', content }, scoped),
+      ).toEqual([
+        { key: 'HomePage.home', line: 4 },
+        { key: 'Navigation.home', line: 5 },
+        { key: 'Common.loading', line: 6 },
+        { key: 'title', line: 7 },
+      ])
+    })
+
     it('should also read a key as written when a hook names no prefix', (): void => {
       const content: string = "useTranslations('HomePage')\nuseTranslations()\nt('Common.loading')"
 
