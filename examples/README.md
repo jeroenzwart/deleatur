@@ -37,8 +37,7 @@ These layouts and formats are common, and deleatur does not handle them:
 - **A namespace that the file does not show.** In `i18next-namespaces` the hook is in the same
   file as the calls. A `t` that another file passes on, or a namespace in a variable, leaves the
   namespace unknown: the key then stays in use in every namespace that has it.
-- **Locale files in another format**: `<i18n>` blocks inside Vue components, and the FormatJS
-  extraction format, in which every message is an object with a `defaultMessage`.
+- **Locale files in another format**: `<i18n>` blocks inside Vue components.
 - **Paths that intl-t accepts in pieces**, such as `t('tasks', 'empty')` or `t('tasks').empty`.
   Neither parser can join the pieces; write the path out or declare the key.
 - **Sentences that the code builds from pieces.** With `sentences: true` a sentence is used when

@@ -54,6 +54,21 @@ describe('@/Locale/LocaleFile', (): void => {
     ).toBe(3)
   })
 
+  it('should remove a message from a file in the FormatJS extraction format', (): void => {
+    const extracted: string = JSON.stringify(
+      {
+        'inbox.title': { defaultMessage: 'Inbox', description: 'Heading' },
+        'inbox.old': { defaultMessage: 'Old' },
+      },
+      null,
+      2,
+    )
+
+    expect(rewrite(`${extracted}\n`, ['inbox.old'])).toBe(
+      '{\n  "inbox.title": {\n    "defaultMessage": "Inbox",\n    "description": "Heading"\n  }\n}\n',
+    )
+  })
+
   describe('with an XLIFF file', (): void => {
     const xliff: string = [
       '<?xml version="1.0" encoding="UTF-8"?>',

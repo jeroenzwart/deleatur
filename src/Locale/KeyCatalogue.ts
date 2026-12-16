@@ -42,14 +42,24 @@ export default class KeyCatalogue implements Deleatur.Catalogue {
   }
 
   /**
-   * Whether a locale tree is nested: at least one top-level value is a plain object.
+   * Whether a locale tree is nested: at least one top-level value is a plain object. A file in
+   * the FormatJS extraction format is not: each of its values is one message, an object with a
+   * `defaultMessage`.
    *
    * @param {Tree} tree Parsed content of a locale file.
    *
    * @public
    */
   public static isNested(tree: Tree): boolean {
-    return Object.values(tree).some((value: unknown): boolean => KeyCatalogue.isPlainObject(value))
+    const values: unknown[] = Object.values(tree)
+
+    return (
+      values.some((value: unknown): boolean => KeyCatalogue.isPlainObject(value)) &&
+      values.every(
+        (value: unknown): boolean =>
+          KeyCatalogue.isPlainObject(value) && typeof value.defaultMessage === 'string',
+      ) === false
+    )
   }
 
   /**

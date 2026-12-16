@@ -13,6 +13,18 @@ describe('@/Locale/KeyCatalogue', (): void => {
     expect(catalogue.has('MENU')).toBe(false)
   })
 
+  it('should take the ids of a file in the FormatJS extraction format as keys', (): void => {
+    const catalogue: KeyCatalogue = KeyCatalogue.create({
+      'inbox.title': { defaultMessage: 'Inbox', description: 'Heading of the inbox' },
+      'inbox.empty': { defaultMessage: 'No mail' },
+    })
+
+    expect([...catalogue.keys]).toEqual(['inbox.title', 'inbox.empty'])
+    expect(
+      KeyCatalogue.isNested({ a: { defaultMessage: 'A' }, b: { title: 'A parent, no message' } }),
+    ).toBe(true)
+  })
+
   it('should join the paths of a nested tree with a dot', (): void => {
     const catalogue: KeyCatalogue = KeyCatalogue.create({
       menu: { home: 'Home', sub: { a: 'A' } },

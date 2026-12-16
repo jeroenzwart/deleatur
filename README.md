@@ -125,6 +125,9 @@ The extension of a locale file says how it is read:
 
 A nested key is its path joined with dots (`menu.home`).
 
+- **JSON.** A file in which every value is an object with a `defaultMessage`, as
+  `formatjs extract` writes it, is read as flat: every id is a key, and a message goes with its
+  description.
 - **YAML.** One top-level key that names the language of the file (`en:` in `en.yml`) is not
   part of the keys. Anchors, aliases, tags and objects between braces are refused.
 - **PO.** Entries are separated by an empty line. The header and obsolete entries (`#~`) are
