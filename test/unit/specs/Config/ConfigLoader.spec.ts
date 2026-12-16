@@ -77,6 +77,8 @@ describe('@/Config/ConfigLoader', (): void => {
   it('should name the field that is invalid', async (): Promise<void> => {
     const cases: [string, string][] = [
       ['locales', "{ source: 'en.json', include: ['src'] }"],
+      ['locales', "{ locales: [], source: 'en.json', include: ['src'] }"],
+      ['locales', "{ locales: ['i18n', ''], source: 'en.json', include: ['src'] }"],
       ['source', "{ locales: 'i18n', source: '', include: ['src'] }"],
       ['include', "{ locales: 'i18n', source: 'en.json', include: [] }"],
       ['exclude', "{ locales: 'i18n', source: 'en.json', include: ['src'], exclude: 'x' }"],
@@ -89,10 +91,10 @@ describe('@/Config/ConfigLoader', (): void => {
       ],
     ]
 
-    for (const [field, config] of cases) {
-      directory.write(`${field}.mjs`, `export default ${config}`)
+    for (const [index, [field, config]] of cases.entries()) {
+      directory.write(`${index}.mjs`, `export default ${config}`)
 
-      await expect(ConfigLoader.load(directory.path, `${field}.mjs`)).rejects.toMatchObject({
+      await expect(ConfigLoader.load(directory.path, `${index}.mjs`)).rejects.toMatchObject({
         code: 'CONFIG_INVALID',
         message: expect.stringContaining(field),
       })

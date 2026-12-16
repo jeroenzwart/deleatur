@@ -95,8 +95,13 @@ class ConfigLoader {
     }
 
     const candidate: Candidate = config as Candidate
-    if (this.isFilledString(candidate.locales) === false) {
-      throw this.invalid('"locales" must be the path of the directory with the locale files.')
+    if (
+      this.isFilledString(candidate.locales) === false &&
+      (this.isFilledStringArray(candidate.locales) === false || candidate.locales.length === 0)
+    ) {
+      throw this.invalid(
+        '"locales" must be the path of the directory with the locale files, or a list of such paths.',
+      )
     }
     if (this.isFilledString(candidate.source) === false) {
       throw this.invalid('"source" must be the file name of the source locale.')

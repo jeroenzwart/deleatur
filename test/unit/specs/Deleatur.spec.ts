@@ -436,6 +436,47 @@ describe('@/Deleatur', (): void => {
     })
   })
 
+  describe('with several locale directories', (): void => {
+    const config: DeleaturTypes.Config = {
+      locales: ['cart/i18n', 'shop/i18n'],
+      source: 'en.json',
+      include: ['cart', 'shop'],
+    }
+
+    beforeEach((): void => {
+      directory.write('cart/i18n/en.json', '{\n  "CART.TOTAL": "Total",\n  "CART.OLD": "Old"\n}\n')
+      directory.write('cart/i18n/nl.json', '{\n  "CART.TOTAL": "Totaal",\n  "CART.OLD": "Oud"\n}\n')
+      directory.write('shop/i18n/en.json', '{\n  "SHOP.TITLE": "Shop",\n  "SHOP.OLD": "Old"\n}\n')
+      directory.write(
+        'shop/i18n/nl.json',
+        '{\n  "SHOP.TITLE": "Winkel",\n  "SHOP.NEW": "Nieuw"\n}\n',
+      )
+      directory.write('cart/Cart.ts', "t('CART.TOTAL')")
+      directory.write('shop/Shop.ts', "t('SHOP.TITLE')")
+    })
+
+    it('should judge the keys of every locale directory, and name a file from the project root', (): void => {
+      const report: DeleaturTypes.Report = Deleatur.create(config, directory.path).analyse()
+
+      expect(report.keys).toBe(4)
+      expect(report.unused).toEqual(['CART.OLD', 'SHOP.OLD'])
+      expect(report.orphans).toEqual([{ file: 'shop/i18n/nl.json', keys: ['SHOP.NEW'] }])
+    })
+
+    it('should clean the locale files of every locale directory', (): void => {
+      const deleatur: Deleatur = Deleatur.create(config, directory.path)
+      const report: DeleaturTypes.Report = deleatur.analyse()
+
+      expect(deleatur.prune(report.unused, false, report.orphans)).toEqual([
+        { file: 'cart/i18n/en.json', removed: 1 },
+        { file: 'cart/i18n/nl.json', removed: 1 },
+        { file: 'shop/i18n/en.json', removed: 1 },
+        { file: 'shop/i18n/nl.json', removed: 1 },
+      ])
+      expect(read('shop/i18n/nl.json')).toBe('{\n  "SHOP.TITLE": "Winkel"\n}\n')
+    })
+  })
+
   describe('with YAML locale files', (): void => {
     const config: DeleaturTypes.Config = {
       locales: 'locales',

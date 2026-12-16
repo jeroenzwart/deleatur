@@ -2,9 +2,10 @@ export namespace Deleatur {
   export type Config = {
     /**
      * Directory with the locale files. Holds one file per language (`en.json`), or one directory
-     * per language (`en/common.json`).
+     * per language (`en/common.json`). A list of directories when the project has several, each
+     * with the same layout: the report then names a locale file from the project root.
      */
-    locales: string
+    locales: string | string[]
     /**
      * The locale file, inside `locales`, that defines which keys exist. `en.json`: every file of
      * that format in `locales` is cleaned. `en/common.json`: `common.json` in every language

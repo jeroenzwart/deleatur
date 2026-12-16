@@ -105,7 +105,7 @@ export default class Deleatur {
     )
 
     const comparer: LocaleComparer = LocaleComparer.create(
-      this.localesPath(),
+      this.namingDirectory(),
       (tree: Locale.Tree): KeyCatalogue => this.catalogue(tree),
     )
 
@@ -127,7 +127,7 @@ export default class Deleatur {
    * @public
    */
   public places(report: DeleaturTypes.Report): DeleaturTypes.Place[] {
-    return KeyLocator.locate(this.groups(), report, this.root, this.localesPath())
+    return KeyLocator.locate(this.groups(), report, this.root, this.namingDirectory())
   }
 
   /**
@@ -164,7 +164,7 @@ export default class Deleatur {
     )
     const results: DeleaturTypes.PruneResult[] = files.map(
       (file: LocaleFile): DeleaturTypes.PruneResult => {
-        const name: string = file.nameIn(this.localesPath())
+        const name: string = file.nameIn(this.namingDirectory())
 
         return {
           file: name,
@@ -193,12 +193,26 @@ export default class Deleatur {
   }
 
   /**
-   * The absolute path of the locale directory.
+   * The absolute paths of the locale directories.
    *
    * @private
    */
-  private localesPath(): string {
-    return resolve(this.root, this.config.locales)
+  private localesPaths(): string[] {
+    return [this.config.locales]
+      .flat()
+      .map((directory: string): string => resolve(this.root, directory))
+  }
+
+  /**
+   * The directory that reports name a locale file from: the locale directory, or the project
+   * root when there are several.
+   *
+   * @private
+   */
+  private namingDirectory(): string {
+    const paths: string[] = this.localesPaths()
+
+    return paths.length === 1 ? (paths[0] as string) : this.root
   }
 
   /**
@@ -225,13 +239,21 @@ export default class Deleatur {
    * @private
    */
   private keysByNamespace(groups: Locale.Group[]): KeysByNamespace {
-    return new Map(
-      groups.flatMap((group: Locale.Group): [string, ReadonlySet<string>][] =>
-        group.namespace === undefined
-          ? []
-          : [[group.namespace, this.catalogue(group.source.tree).keys]],
-      ),
-    )
+    const keys: Map<string, ReadonlySet<string>> = new Map()
+    for (const group of groups) {
+      if (group.namespace !== undefined) {
+        // Two locale directories can hold a namespace of the same name: its keys are those of both.
+        keys.set(
+          group.namespace,
+          new Set([
+            ...(keys.get(group.namespace) ?? []),
+            ...this.catalogue(group.source.tree).keys,
+          ]),
+        )
+      }
+    }
+
+    return keys
   }
 
   /**
@@ -264,7 +286,9 @@ export default class Deleatur {
    * @private
    */
   private groups(): Locale.Group[] {
-    return LocaleFinder.find(this.localesPath(), this.config.source)
+    return this.localesPaths().flatMap((directory: string): Locale.Group[] =>
+      LocaleFinder.find(directory, this.config.source),
+    )
   }
 
   /**

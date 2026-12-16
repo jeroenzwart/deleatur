@@ -70,7 +70,7 @@ export default {
 
 | Field        | Required | Meaning                                                                                                                            |
 | ------------ | -------- | ---------------------------------------------------------------------------------------------------------------------------------- |
-| `locales`    | yes      | Directory with the locale files: one file per language, or one directory per language.                                             |
+| `locales`    | yes      | Directory with the locale files: one file per language, or one directory per language. A list when there are several.              |
 | `source`     | yes      | What defines which keys exist, inside `locales`: a file (`en.json`, `en/common.json`) or a language directory (`en`).              |
 | `include`    | yes      | Directories with source code. The locale directory and `node_modules` are always skipped.                                          |
 | `exclude`    | no       | Skip files whose project-relative path contains an entry; `*` matches any run of characters. Example: `['.spec.', 'legacy/*.js']`. |
@@ -93,6 +93,19 @@ Which files `--write` cleans follows from `source`:
 
 With a directory per language, every directory in `locales` counts as a language, so keep only
 language directories there.
+
+A project that keeps its translations per module names every locale directory:
+
+```js
+export default {
+  locales: ['src/cart/i18n', 'src/shop/i18n'],
+  source: 'en.json',
+  include: ['src'],
+}
+```
+
+`source` is looked up in each of them. The keys of all directories are judged together, and the
+report names a locale file from the project root: `src/cart/i18n/nl.json`.
 
 Files with these extensions are scanned: `ts`, `tsx`, `mts`, `cts`, `js`, `jsx`, `mjs`, `cjs`,
 `vue`, `json`, `html`, and those in `extensions`. Use `exclude` to leave out tests: a key that
