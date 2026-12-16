@@ -36,5 +36,8 @@ msgstr "Archive"
 msgid "Mark all as read"
 msgstr "Mark all as read"
 
+msgid "Delete forever"
+msgstr "Delete forever"
+
 #~ msgid "inbox.spam"
 #~ msgstr "Spam"

@@ -7,6 +7,7 @@ import type LocaleFile from '@/Locale/LocaleFile'
 import LocaleFinder from '@/Locale/LocaleFinder'
 import DirectiveParser from '@/Parser/DirectiveParser'
 import LiteralParser from '@/Parser/LiteralParser'
+import SentenceParser from '@/Parser/SentenceParser'
 import SourceFileFinder from '@/Source/SourceFileFinder'
 import UsageResolver from '@/Usage/UsageResolver'
 import { resolve } from 'node:path'
@@ -66,11 +67,12 @@ export default class Deleatur {
    */
   public analyse(): DeleaturTypes.Report {
     const groups: Locale.Group[] = this.groups()
-    const catalogue: KeyCatalogue = KeyCatalogue.create(
+    const catalogue: KeyCatalogue = this.catalogue(
       ...groups.map((group: Locale.Group): Locale.Tree => group.source.tree),
     )
     const parsers: DeleaturTypes.Parser[] = [
       ...(this.config.parsers ?? [LiteralParser.create()]),
+      ...(this.config.sentences === true ? [SentenceParser.create()] : []),
       DirectiveParser.create(),
     ]
     const files: DeleaturTypes.SourceFile[] = SourceFileFinder.find(this.root, this.config)
@@ -94,7 +96,10 @@ export default class Deleatur {
       catalogue,
     )
 
-    const comparer: LocaleComparer = LocaleComparer.create(this.localesPath())
+    const comparer: LocaleComparer = LocaleComparer.create(
+      this.localesPath(),
+      (tree: Locale.Tree): KeyCatalogue => this.catalogue(tree),
+    )
 
     return {
       ...usage,
@@ -158,6 +163,22 @@ export default class Deleatur {
    */
   private localesPath(): string {
     return resolve(this.root, this.config.locales)
+  }
+
+  /**
+   * The keys of locale files, with the sentences among them when the configuration asks to
+   * judge those.
+   *
+   * @param {Locale.Tree[]} trees The content of every locale file.
+   *
+   * @throws {DeleaturError} LOCALE_INVALID when the content of a file is not an object.
+   *
+   * @private
+   */
+  private catalogue(...trees: Locale.Tree[]): KeyCatalogue {
+    const catalogue: KeyCatalogue = KeyCatalogue.create(...trees)
+
+    return this.config.sentences === true ? catalogue.withSentences() : catalogue
   }
 
   /**

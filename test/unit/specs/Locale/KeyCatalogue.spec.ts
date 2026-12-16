@@ -83,4 +83,25 @@ describe('@/Locale/KeyCatalogue', (): void => {
       expect.objectContaining({ code: 'LOCALE_INVALID' }),
     )
   })
+
+  it('should keep keys that are sentences apart, and count them as keys once asked', (): void => {
+    const catalogue: KeyCatalogue = KeyCatalogue.create({
+      'MENU.HOME': '1',
+      'Mark all as read': '2',
+      "Don't ask again": '3',
+      'Hello {name}': '4',
+      'Line\nbreak': '5',
+      '{count, plural, one {# item} other {# items}}': '6',
+    })
+
+    expect([...catalogue.keys]).toEqual(['MENU.HOME'])
+    expect([...catalogue.withSentences().keys]).toEqual([
+      'MENU.HOME',
+      'Mark all as read',
+      "Don't ask again",
+      'Hello {name}',
+    ])
+    expect(catalogue.has('Mark all as read')).toBe(true)
+    expect([...catalogue.separators]).toEqual(['.'])
+  })
 })

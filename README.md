@@ -76,6 +76,7 @@ export default {
 | `exclude`    | no       | Skip files whose project-relative path contains an entry; `*` matches any run of characters. Example: `['.spec.', 'legacy/*.js']`. |
 | `extensions` | no       | File extensions to scan besides the built-in ones. Example: `['svelte', 'astro']`.                                                 |
 | `ignore`     | no       | Keys that are never reported or removed: exact keys, or patterns with `*`. Example: `['LEGAL.*', 'APP.NAME']`.                     |
+| `sentences`  | no       | `true` to also judge keys that are sentences; see [Sentences as keys](#sentences-as-keys).                                         |
 | `parsers`    | no       | The parsers to run. Default: the literal parser. The `i18n-keep` directive is always read.                                         |
 
 Paths are relative to the configuration file.
@@ -180,6 +181,35 @@ export default {
 An `ignore` entry works like an `i18n-keep` entry: the keys it names count as used, the report
 lists a pattern with `configuration` as its origin, and an entry that no longer matches any key is
 reported as stale.
+
+## Sentences as keys
+
+Some projects use the text itself as the key: `__('Mark all as read')`, or a Lingui message
+without an id. A key with whitespace or a quote does not look like the other keys, so deleatur
+leaves it alone: it is never reported and never removed. Set `sentences: true` to judge those
+keys as well:
+
+```js
+export default {
+  locales: 'src/locales',
+  source: 'en/messages.po',
+  include: ['src'],
+  sentences: true,
+}
+```
+
+A sentence is used when the code writes its text out. Three differences do not matter:
+
+- Whitespace: a sentence that is wrapped over lines in a template is the same sentence.
+- An escaped quote: `'Don\'t ask again'` is `Don't ask again`.
+- Placeholders and tags: `{name}` in the key stands for any placeholder in the code and `<0>`
+  for any tag, because a library such as Lingui stores `` `Hello ${user.name}` `` as
+  `Hello {0}`.
+
+A sentence that the code builds from pieces is not found and is reported as unused; declare it
+with `i18n-keep` or in `ignore`. Read the list of unused keys before the first `--write`. A
+sentence that code cannot write out as it is stays untouched: one with a line break, a tab, a
+backslash or a backtick, and an ICU message that is used as key.
 
 ## The property parser
 
@@ -377,8 +407,8 @@ next-intl, Paraglide, intl-t, typesafe-i18n, i18n-js (YAML) and Lingui (PO).
 - Read XLIFF, `<i18n>` blocks in Vue components, or YAML and modules outside the subset
   described under [Locale files](#locale-files).
 - Know which namespace a key is read from.
-- Judge keys that contain whitespace or quotes, such as whole sentences used as keys (the usual
-  `msgid` in a PO file). They are never reported and never removed.
+- Judge keys that are whole sentences, unless you set `sentences`; see
+  [Sentences as keys](#sentences-as-keys).
 - Add missing keys, edit source code, or talk to a translation platform.
 
 ## Programmatic use

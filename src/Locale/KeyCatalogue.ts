@@ -5,10 +5,14 @@ type Tree = Record<string, unknown>
 
 const ORDINARY_CHARACTER: RegExp = /[A-Za-z0-9\s'"`]/
 const UNRECOGNISABLE_CHARACTER: RegExp = /[\s'"`]/
+// A sentence that code cannot write out as it is: a line break or a tab, a backslash, a
+// backtick, or a placeholder inside a placeholder, as in an ICU plural.
+const UNWRITABLE: RegExp = /[\n\r\t\\`]|\{[^{}]*\{/
 const CLASS_SPECIAL_CHARACTER: RegExp = /[\\\]^-]/g
 
 export default class KeyCatalogue implements Deleatur.Catalogue {
-  public readonly keys: ReadonlySet<string>
+  public keys: ReadonlySet<string>
+  public readonly sentences: ReadonlySet<string>
   public readonly separators: ReadonlySet<string>
   public readonly keyCharacterClass: string
 
@@ -57,17 +61,35 @@ export default class KeyCatalogue implements Deleatur.Catalogue {
    * @public
    */
   public constructor(...trees: unknown[]) {
-    // A key with whitespace or a quote can never be recognised in code: leave it alone.
-    const keys: string[] = trees
-      .flatMap((tree: unknown): string[] => this.keysOf(tree))
-      .filter((key: string): boolean => UNRECOGNISABLE_CHARACTER.test(key) === false)
+    // A key with whitespace or a quote is not recognised in code as the others are: it is a
+    // sentence, and it is left alone unless the sentences are asked for.
+    const all: string[] = trees.flatMap((tree: unknown): string[] => this.keysOf(tree))
+    const keys: string[] = all.filter(
+      (key: string): boolean => UNRECOGNISABLE_CHARACTER.test(key) === false,
+    )
+    const sentences: string[] = all.filter(
+      (key: string): boolean =>
+        UNRECOGNISABLE_CHARACTER.test(key) === true && UNWRITABLE.test(key) === false,
+    )
     const separators: string[] = [...new Set(keys.join(''))].filter(
       (character: string): boolean => ORDINARY_CHARACTER.test(character) === false,
     )
 
     this.keys = new Set(keys)
+    this.sentences = new Set(sentences)
     this.separators = new Set(separators)
     this.keyCharacterClass = `A-Za-z0-9${separators.join('').replace(CLASS_SPECIAL_CHARACTER, '\\$&')}`
+  }
+
+  /**
+   * Count the sentences as keys from now on. The key characters stay those of the other keys.
+   *
+   * @public
+   */
+  public withSentences(): this {
+    this.keys = new Set([...this.keys, ...this.sentences])
+
+    return this
   }
 
   /**

@@ -28,7 +28,7 @@ of them and compares the output with the expected reports.
 | `intl-t`             | intl-t                               | nested JSON with a list value and a `values` node | `t.homepage.title`, `t('tasks.count')`             | Two parsers in one project: property chains and paths. The `values` node holds defaults, not messages, and needs `i18n-keep`. |
 | `typesafe-i18n`      | typesafe-i18n                        | TypeScript modules, `src/i18n/en/index.ts`        | `LL.nav.home()`                                    | A locale file that is a module: the keys are cut out of the source text, a comment behind a key goes with it.                 |
 | `i18n-js`            | i18n-js (Rails locale files)         | YAML, `config/locales/en.yml`                     | `i18n.t('nav.home')`                               | The language as top-level key (`en:`) is not part of the keys. A text block and a list are one value. A key that `nl.yml` lacks. |
-| `lingui`             | Lingui, with explicit ids            | PO, `src/locales/en/messages.po`                  | `i18n._('nav.home')`, `<Trans id="…">`             | The `msgid` is the key. The header, an obsolete entry and a sentence as `msgid` are left alone.                               |
+| `lingui`             | Lingui                               | PO, `src/locales/en/messages.po`                  | `i18n._('nav.home')`, `<Trans>…</Trans>`           | The `msgid` is the key, also when it is a sentence (`sentences: true`). The header and an obsolete entry are left alone.      |
 
 ## What the examples do not cover
 
@@ -43,5 +43,6 @@ These layouts and formats are common, and deleatur does not handle them:
   `defaultMessage`.
 - **Paths that intl-t accepts in pieces**, such as `t('tasks', 'empty')` or `t('tasks').empty`.
   Neither parser can join the pieces; write the path out or declare the key.
-- **Whole sentences as keys** (i18n-node, gettext style). Keys with whitespace or quotes are never
-  reported and never removed; see the `Mark all as read` entry in `lingui`.
+- **Sentences that the code builds from pieces.** With `sentences: true` a sentence is used when
+  the code writes it out, as `Mark all as read` in `lingui`; a sentence that is glued together
+  at run time is reported as unused.

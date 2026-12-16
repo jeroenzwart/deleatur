@@ -81,6 +81,7 @@ describe('@/Config/ConfigLoader', (): void => {
       ['include', "{ locales: 'i18n', source: 'en.json', include: [] }"],
       ['exclude', "{ locales: 'i18n', source: 'en.json', include: ['src'], exclude: 'x' }"],
       ['ignore', "{ locales: 'i18n', source: 'en.json', include: ['src'], ignore: [''] }"],
+      ['sentences', "{ locales: 'i18n', source: 'en.json', include: ['src'], sentences: 'yes' }"],
       ['extensions', "{ locales: 'i18n', source: 'en.json', include: ['src'], extensions: [''] }"],
       [
         'parsers',

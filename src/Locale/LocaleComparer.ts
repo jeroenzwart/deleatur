@@ -1,10 +1,10 @@
 import type { Deleatur } from '@@types/Deleatur'
 import type { Locale } from '@@types/Locale'
-import KeyCatalogue from '@/Locale/KeyCatalogue'
 import type LocaleFile from '@/Locale/LocaleFile'
 import PluralParser from '@/Parser/PluralParser'
 
 type Row = { file: string; keys: string[] }
+type CatalogueOf = (tree: Locale.Tree) => Deleatur.Catalogue
 
 /**
  * Compares every translation with its source locale file: which keys it lacks, and which keys
@@ -12,27 +12,31 @@ type Row = { file: string; keys: string[] }
  */
 export default class LocaleComparer {
   private readonly directory: string
+  private readonly catalogueOf: CatalogueOf
 
   /**
    * Create a comparer for the locale files of one project.
    *
    * @param {string} directory Absolute path of the locale directory.
+   * @param {CatalogueOf} catalogueOf Reads the keys of a locale file from its content.
    *
    * @public
    */
-  public static create(directory: string): LocaleComparer {
-    return new LocaleComparer(directory)
+  public static create(directory: string, catalogueOf: CatalogueOf): LocaleComparer {
+    return new LocaleComparer(directory, catalogueOf)
   }
 
   /**
-   * Store the locale directory.
+   * Store the locale directory and how to read keys.
    *
    * @param {string} directory Absolute path of the locale directory.
+   * @param {CatalogueOf} catalogueOf Reads the keys of a locale file from its content.
    *
    * @public
    */
-  public constructor(directory: string) {
+  public constructor(directory: string, catalogueOf: CatalogueOf) {
     this.directory = directory
+    this.catalogueOf = catalogueOf
   }
 
   /**
@@ -80,11 +84,11 @@ export default class LocaleComparer {
   ): Row[] {
     return groups
       .flatMap((group: Locale.Group): Row[] => {
-        const source: Deleatur.Catalogue = KeyCatalogue.create(group.source.tree)
+        const source: Deleatur.Catalogue = this.catalogueOf(group.source.tree)
 
         return group.others.map((other: LocaleFile): Row => ({
           file: other.nameIn(this.directory),
-          keys: keys(source, KeyCatalogue.create(other.tree)),
+          keys: keys(source, this.catalogueOf(other.tree)),
         }))
       })
       .filter((row: Row): boolean => row.keys.length > 0)

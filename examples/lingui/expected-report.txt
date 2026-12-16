@@ -1,8 +1,9 @@
-6 keys, 4 used, 2 unused
+8 keys, 5 used, 3 unused
 
 Unused keys
   nav.legacy
   inbox.archive
+  Delete forever
 
-Would remove 2 keys from en/messages.po
-Would remove 2 keys from nl/messages.po
+Would remove 3 keys from en/messages.po
+Would remove 3 keys from nl/messages.po

@@ -444,6 +444,45 @@ describe('@/Deleatur', (): void => {
     })
   })
 
+  describe('with sentences as keys', (): void => {
+    const config: DeleaturTypes.Config = { locales: 'locales', source: 'en.json', include: ['src'] }
+
+    beforeEach((): void => {
+      directory.write(
+        'locales/en.json',
+        '{\n  "menu.home": "Home",\n  "Mark all as read": "Mark all as read",\n  "Delete forever": "Delete forever"\n}\n',
+      )
+      directory.write(
+        'locales/nl.json',
+        '{\n  "menu.home": "Start",\n  "Delete forever": "Voorgoed verwijderen",\n  "No longer here": "Weg"\n}\n',
+      )
+      directory.write('src/a.tsx', "t('menu.home')\n<Trans>Mark all as read</Trans>")
+    })
+
+    it('should leave sentences alone unless the configuration asks to judge them', (): void => {
+      const report: DeleaturTypes.Report = Deleatur.create(config, directory.path).analyse()
+
+      expect(report.keys).toBe(1)
+      expect(report.unused).toEqual([])
+      expect(report.orphans).toEqual([])
+    })
+
+    it('should judge sentences by whether the code writes them out', (): void => {
+      const deleatur: Deleatur = Deleatur.create({ ...config, sentences: true }, directory.path)
+      const report: DeleaturTypes.Report = deleatur.analyse()
+
+      expect(report.keys).toBe(3)
+      expect(report.unused).toEqual(['Delete forever'])
+      expect(report.untranslated).toEqual([{ file: 'nl.json', keys: ['Mark all as read'] }])
+      expect(report.orphans).toEqual([{ file: 'nl.json', keys: ['No longer here'] }])
+      expect(deleatur.prune(report.unused, false, report.orphans)).toEqual([
+        { file: 'en.json', removed: 1 },
+        { file: 'nl.json', removed: 2 },
+      ])
+      expect(read('locales/nl.json')).toBe('{\n  "menu.home": "Start"\n}\n')
+    })
+  })
+
   describe('with modules as locale files', (): void => {
     const config: DeleaturTypes.Config = { locales: 'src/i18n', source: 'en.ts', include: ['src'] }
     const loader: string =

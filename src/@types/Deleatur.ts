@@ -22,6 +22,11 @@ export namespace Deleatur {
      * in which `*` stands for one or more characters.
      */
     ignore?: string[]
+    /**
+     * Also judge the keys that are sentences, with whitespace or quotes: such a key is used when
+     * the code writes its text out. Left out, those keys are never reported or removed.
+     */
+    sentences?: boolean
     /** Parsers to run; defaults to the literal parser. The directive parser always runs. */
     parsers?: Parser[]
   }
