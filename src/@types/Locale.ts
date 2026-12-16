@@ -1,0 +1,31 @@
+import type LocaleFile from '@/Locale/LocaleFile'
+
+export namespace Locale {
+  export type Tree = Record<string, unknown>
+
+  /** A source locale file with the files that translate it. */
+  export type Group = { source: LocaleFile; others: LocaleFile[] }
+
+  /** The parsed content of a locale file, in one format. */
+  export type Document = {
+    readonly tree: Tree
+    /** Remove the keys the document has; returns how many it had. */
+    remove(keys: Iterable<string>): number
+    /** The content as text, without the removed keys. */
+    serialise(): string
+    /** How to make the file writable when it cannot be written back as it is; otherwise undefined. */
+    obstacle(): string | undefined
+  }
+
+  /**
+   * One property of a locale file: the text to cut when it goes, and what lies beneath it. A node
+   * without children is a key. An open node holds more than its children and is never cut.
+   */
+  export type Node = { key: string; start: number; end: number; children?: Node[]; open?: boolean }
+
+  /** Finds the properties of a locale file in one format. */
+  export type Scanner = {
+    readonly hint: string
+    scan(text: string, path: string): Node[]
+  }
+}

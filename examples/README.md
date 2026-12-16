@@ -26,6 +26,7 @@ of them and compares the output with the expected reports.
 | `next-intl`          | next-intl                            | nested JSON, one top-level object per namespace   | `useTranslations('HomePage')`, then `t('title')`   | A key split over two places needs a custom parser; the configuration holds one.                                               |
 | `paraglide`          | Paraglide JS (inlang message format) | flat JSON, snake case, with a `$schema` entry     | `m.hello_world()`                                  | The property parser on a flat file. The `$schema` entry is not a message and needs `i18n-keep`.                               |
 | `intl-t`             | intl-t                               | nested JSON with a list value and a `values` node | `t.homepage.title`, `t('tasks.count')`             | Two parsers in one project: property chains and paths. The `values` node holds defaults, not messages, and needs `i18n-keep`. |
+| `typesafe-i18n`      | typesafe-i18n                        | TypeScript modules, `src/i18n/en/index.ts`        | `LL.nav.home()`                                    | A locale file that is a module: the keys are cut out of the source text, a comment behind a key goes with it.                 |
 
 ## What the examples do not cover
 
@@ -37,9 +38,9 @@ These layouts and formats are common, and deleatur does not handle them:
   as any file names a key with that path, in whatever namespace.
 - **Source files with another extension**, such as `.svelte` and `.astro`. They are not scanned,
   so a key that is only used there is reported as unused.
-- **Locale files that are not plain JSON messages**: PO files (Lingui, gettext), XLIFF (Angular's
-  built-in i18n), YAML, TypeScript modules (typesafe-i18n), `<i18n>` blocks inside Vue components,
-  and the FormatJS extraction format, in which every message is an object with a
+- **YAML and PO locale files.** Deleatur reads them, and no example shows it; the unit tests do.
+- **Locale files in another format**: XLIFF (Angular's built-in i18n), `<i18n>` blocks inside Vue
+  components, and the FormatJS extraction format, in which every message is an object with a
   `defaultMessage`.
 - **Paths that intl-t accepts in pieces**, such as `t('tasks', 'empty')` or `t('tasks').empty`.
   Neither parser can join the pieces; write the path out or declare the key.

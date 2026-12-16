@@ -12,9 +12,10 @@ describe('@/Locale/LocaleFile', (): void => {
    *
    * @param {string} text Content of the locale file.
    * @param {string[]} keys Keys to remove.
+   * @param {string} name File name of the locale file.
    */
-  function rewrite(text: string, keys: string[]): string {
-    const path: string = directory.write('en.json', text)
+  function rewrite(text: string, keys: string[], name: string = 'en.json'): string {
+    const path: string = directory.write(name, text)
     const file: LocaleFile = LocaleFile.read(path)
     file.remove(keys)
     file.write()
@@ -155,5 +156,140 @@ describe('@/Locale/LocaleFile', (): void => {
     expect((): LocaleFile => LocaleFile.read(directory.write('list.json', '["a"]'))).toThrow(
       expect.objectContaining({ code: 'LOCALE_INVALID' }),
     )
+  })
+
+  it('should remove keys from a YAML file and leave the rest as it was written', (): void => {
+    const text: string = [
+      'en:',
+      '  nav:',
+      '    home: Home',
+      '    old: Old # gone',
+      '  legacy:',
+      '    only: "Only"',
+      '  # a comment that stays',
+      '  greeting: >',
+      '    Hello',
+      '    world',
+      '  days:',
+      '    - Monday',
+      '    - Tuesday',
+      "  'title': Title",
+      '',
+    ].join('\n')
+    const file: LocaleFile = LocaleFile.read(directory.write('en.yml', text))
+
+    expect(Object.keys(file.tree)).toEqual([
+      'nav.home',
+      'nav.old',
+      'legacy.only',
+      'greeting',
+      'days',
+      'title',
+    ])
+    expect(rewrite(text, ['nav.old', 'legacy.only', 'greeting', 'days'], 'en.yml')).toBe(
+      "en:\n  nav:\n    home: Home\n  # a comment that stays\n  'title': Title\n",
+    )
+  })
+
+  it('should refuse YAML it cannot follow, and name the line', (): void => {
+    for (const text of ['a: &shared x\n', 'nav: { home: Home }\n', 'a:\n\tb: x\n', '- item\n']) {
+      expect((): LocaleFile => LocaleFile.read(directory.write('en.yml', text))).toThrow(
+        expect.objectContaining({
+          code: 'LOCALE_INVALID',
+          message: expect.stringMatching(/en\.yml has YAML on line \d/),
+          hint: expect.stringContaining('block style'),
+        }),
+      )
+    }
+  })
+
+  it('should remove entries from a PO file and keep the header and the other entries', (): void => {
+    const header: string = 'msgid ""\nmsgstr ""\n"Language: nl\\n"\n\n'
+    const home: string = '#: src/a.ts:1\nmsgid "nav.home"\nmsgstr "Start"\n\n'
+    const old: string = 'msgid ""\n"nav."\n"old"\nmsgstr "Oud"\n\n'
+    const title: string = '#~ msgid "gone"\n#~ msgstr "Weg"\n\nmsgid "title"\nmsgstr "Titel"\n'
+    const file: LocaleFile = LocaleFile.read(directory.write('nl.po', header + home + old + title))
+
+    expect(Object.keys(file.tree)).toEqual(['nav.home', 'nav.old', 'title'])
+    expect(rewrite(header + home + old + title, ['nav.old'], 'nl.po')).toBe(header + home + title)
+  })
+
+  it('should refuse a PO file whose entries are not separated by an empty line', (): void => {
+    const path: string = directory.write('nl.po', 'msgid "a"\nmsgstr "A"\nmsgid "b"\nmsgstr "B"\n')
+
+    expect((): LocaleFile => LocaleFile.read(path)).toThrow(
+      expect.objectContaining({
+        code: 'LOCALE_INVALID',
+        hint: expect.stringContaining('empty line'),
+      }),
+    )
+  })
+
+  it('should remove keys from a module and leave the rest as it was written', (): void => {
+    const text: string = [
+      'const en = {',
+      "  title: 'Title', // with a comma, in a comment",
+      '  nav: {',
+      "    home: 'Home',",
+      "    old: 'Old', // gone",
+      '  },',
+      '  legacy: { only: `Only ${1 + 1}` },',
+      "  'items.count': (count: number): string => `${count} items`,",
+      "  inline: { keep: 'Keep', drop: 'Drop' },",
+      "  last: ['a', 'b']",
+      '} as const',
+      '',
+      'export default en',
+      '',
+    ].join('\n')
+    const file: LocaleFile = LocaleFile.read(directory.write('en.ts', text))
+
+    expect(Object.keys(file.tree)).toEqual([
+      'title',
+      'nav.home',
+      'nav.old',
+      'legacy.only',
+      'items.count',
+      'inline.keep',
+      'inline.drop',
+      'last',
+    ])
+    expect(rewrite(text, ['nav.old', 'legacy.only', 'inline.drop', 'last'], 'en.ts')).toBe(
+      [
+        'const en = {',
+        "  title: 'Title', // with a comma, in a comment",
+        '  nav: {',
+        "    home: 'Home',",
+        '  },',
+        "  'items.count': (count: number): string => `${count} items`,",
+        "  inline: { keep: 'Keep', },",
+        '} as const',
+        '',
+        'export default en',
+        '',
+      ].join('\n'),
+    )
+  })
+
+  it('should leave alone what it cannot tell apart in a module, and the object that holds it', (): void => {
+    const text: string =
+      "export default {\n  ...base,\n  nav: {\n    ...base.nav,\n    old: 'Old',\n  },\n  shared,\n  label: label('x'),\n  title: 'Title',\n}\n"
+    const file: LocaleFile = LocaleFile.read(directory.write('en.mjs', text))
+
+    expect(Object.keys(file.tree)).toEqual(['nav.old', 'title'])
+    expect(rewrite(text, ['nav.old', 'title'], 'en.mjs')).toBe(
+      "export default {\n  ...base,\n  nav: {\n    ...base.nav,\n  },\n  shared,\n  label: label('x'),\n}\n",
+    )
+  })
+
+  it('should read module.exports, and refuse a module without an object as its default', (): void => {
+    const common: LocaleFile = LocaleFile.read(
+      directory.write('en.cjs', "module.exports = { title: 'Title' }\n"),
+    )
+
+    expect(Object.keys(common.tree)).toEqual(['title'])
+    expect((): LocaleFile =>
+      LocaleFile.read(directory.write('en.ts', "export const en = { title: 'Title' }\n")),
+    ).toThrow(expect.objectContaining({ code: 'LOCALE_INVALID' }))
   })
 })

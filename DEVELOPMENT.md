@@ -65,7 +65,8 @@ src/
   Cli/                   Argument parsing, the report text and the deleatur command
   Config/                Finds, imports and validates the configuration file
   Errors/                DeleaturError
-  Locale/                The key catalogue, and reading and rewriting locale files
+  Locale/                The key catalogue, finding the locale files, and reading and rewriting
+                         them: JSON as a whole, YAML, PO and modules through a scanner per format
   Parser/                The built-in parsers: literal, property and directive
   Source/                Finds the source files to scan
   Usage/                 Patterns, and resolving usages into a report

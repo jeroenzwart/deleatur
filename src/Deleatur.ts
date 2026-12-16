@@ -1,15 +1,15 @@
 import type { Deleatur as DeleaturTypes } from '@@types/Deleatur'
+import type { Locale } from '@@types/Locale'
 import DeleaturError from '@/Errors/DeleaturError'
 import KeyCatalogue from '@/Locale/KeyCatalogue'
-import LocaleFile from '@/Locale/LocaleFile'
+import type LocaleFile from '@/Locale/LocaleFile'
+import LocaleFinder from '@/Locale/LocaleFinder'
 import DirectiveParser from '@/Parser/DirectiveParser'
 import LiteralParser from '@/Parser/LiteralParser'
 import SourceFileFinder from '@/Source/SourceFileFinder'
 import UsageResolver from '@/Usage/UsageResolver'
-import { readdirSync, statSync } from 'node:fs'
-import { join, relative, resolve, sep } from 'node:path'
+import { relative, resolve, sep } from 'node:path'
 
-const LOCALE_EXTENSION: string = '.json'
 const DIRECTIVE_PARSER: string = DirectiveParser.create().name
 const IGNORE_ORIGIN: string = 'configuration'
 
@@ -62,8 +62,10 @@ export default class Deleatur {
    * @public
    */
   public analyse(): DeleaturTypes.Report {
-    const source: LocaleFile = LocaleFile.read(join(this.localesPath(), this.config.source))
-    const catalogue: KeyCatalogue = KeyCatalogue.create(source.tree)
+    const groups: Locale.Group[] = this.groups()
+    const catalogue: KeyCatalogue = KeyCatalogue.create(
+      ...groups.map((group: Locale.Group): Locale.Tree => group.source.tree),
+    )
     const parsers: DeleaturTypes.Parser[] = [
       ...(this.config.parsers ?? [LiteralParser.create()]),
       DirectiveParser.create(),
@@ -99,10 +101,12 @@ export default class Deleatur {
    * @public
    */
   public prune(unused: string[], dryRun: boolean = false): DeleaturTypes.PruneResult[] {
-    const files: LocaleFile[] = this.localeFiles()
+    const files: LocaleFile[] = this.groups()
+      .flatMap((group: Locale.Group): LocaleFile[] => [group.source, ...group.others])
+      .sort((left: LocaleFile, right: LocaleFile): number => (left.path < right.path ? -1 : 1))
     const results: DeleaturTypes.PruneResult[] = files.map(
       (file: LocaleFile): DeleaturTypes.PruneResult => ({
-        file: relative(this.localesPath(), file.path).split(sep).join('/'),
+        file: this.name(file),
         removed: file.remove(unused),
       }),
     )
@@ -133,45 +137,25 @@ export default class Deleatur {
   }
 
   /**
-   * The locale files to clean, sorted by path. With a source such as `en.json`: every `.json`
-   * file in the locale directory. With a source in a language directory, such as
-   * `en/common.json`: the file with that name in every language directory, and no other file.
+   * The source locale files with their translations.
    *
-   * @throws {DeleaturError} LOCALE_UNREADABLE when the directory or a file cannot be read.
+   * @throws {DeleaturError} LOCALE_UNREADABLE, LOCALE_INVALID
    *
    * @private
    */
-  private localeFiles(): LocaleFile[] {
-    const directory: string = this.localesPath()
-    const namespace: string[] = this.config.source.split(/[\\/]/).slice(1)
-    let names: string[]
-    try {
-      names = readdirSync(directory)
-    } catch {
-      throw new DeleaturError('LOCALE_UNREADABLE', `Cannot read the locale directory ${directory}.`)
-    }
-
-    return names
-      .filter((name: string): boolean => namespace.length > 0 || name.endsWith(LOCALE_EXTENSION))
-      .map((name: string): string => join(directory, name, ...namespace))
-      .filter((path: string): boolean => this.isFile(path))
-      .sort((left: string, right: string): number => (left < right ? -1 : 1))
-      .map((path: string): LocaleFile => LocaleFile.read(path))
+  private groups(): Locale.Group[] {
+    return LocaleFinder.find(this.localesPath(), this.config.source)
   }
 
   /**
-   * Whether a path is an existing file.
+   * The name of a locale file in reports: its path inside the locale directory.
    *
-   * @param {string} path Absolute path.
+   * @param {LocaleFile} file The locale file.
    *
    * @private
    */
-  private isFile(path: string): boolean {
-    try {
-      return statSync(path).isFile()
-    } catch {
-      return false
-    }
+  private name(file: LocaleFile): string {
+    return relative(this.localesPath(), file.path).split(sep).join('/')
   }
 
   /**

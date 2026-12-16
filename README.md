@@ -77,14 +77,12 @@ export default {
 | `ignore`  | no       | Keys that are never reported or removed: exact keys, or patterns with `*`. Example: `['LEGAL.*', 'APP.NAME']`.                     |
 | `parsers` | no       | The parsers to run. Default: the literal parser. The `i18n-keep` directive is always read.                                         |
 
-Paths are relative to the configuration file. Locale files are JSON, either flat
-(`{ "MENU.HOME": "Home" }`) or nested (`{ "menu": { "home": "Home" } }`); a nested key is its
-path joined with dots (`menu.home`).
+Paths are relative to the configuration file.
 
 Which files `--write` cleans follows from `source`:
 
-- `source: 'en.json'`: every `.json` file in `locales`. Keep only locale files in that directory;
-  any other `.json` file there loses the keys it shares with the unused ones.
+- `source: 'en.json'`: every file in `locales` with the same extension. Keep only locale files
+  in that directory; any other `.json` file there loses the keys it shares with the unused ones.
 - `source: 'en/common.json'`: the file `common.json` in every language directory, and no other
   file. Other namespaces (`en/home.json`) are left alone; run deleatur with a second configuration
   file (`--config`) to clean those. Every directory in `locales` counts as a language, so keep
@@ -92,6 +90,35 @@ Which files `--write` cleans follows from `source`:
 
 Files with these extensions are scanned: `ts`, `tsx`, `mts`, `cts`, `js`, `jsx`, `mjs`, `cjs`,
 `vue`, `json`, `html`. Use `exclude` to leave out tests: a key that only a test uses is unused.
+
+## Locale files
+
+The extension of a locale file says how it is read:
+
+| Format | Extensions                             | What counts as a key                                                           |
+| ------ | -------------------------------------- | ------------------------------------------------------------------------------ |
+| JSON   | `json`                                 | Flat (`{ "MENU.HOME": "Home" }`) or nested (`{ "menu": { "home": "Home" } }`). |
+| YAML   | `yml`, `yaml`                          | Block style, nested by indentation. A value may be a text block or a list.     |
+| PO     | `po`                                   | The `msgid` of every entry.                                                    |
+| Module | `ts`, `mts`, `cts`, `js`, `mjs`, `cjs` | The properties of the object literal that is the default export.               |
+
+A nested key is its path joined with dots (`menu.home`).
+
+- **YAML.** One top-level key that names the language of the file (`en:` in `en.yml`) is not
+  part of the keys. Anchors, aliases, tags and objects between braces are refused.
+- **PO.** Entries are separated by an empty line. The header and obsolete entries (`#~`) are
+  left alone.
+- **Module.** The object is the one behind `export default` or `module.exports =`, or the
+  constant that is exported as default (`const en = { … }` with `export default en`). A property
+  is a key when its value is a string, a number, a list or a function, and a parent when its
+  value is an object literal. Anything else (a spread, a variable, a call) is left alone, and so
+  is the object that holds it. The module is read as text and never run. A module next to the
+  source module that holds no translations, such as the `index.ts` that loads them, is skipped.
+
+JSON is written back as a whole, so its layout must be the one `JSON.stringify` gives. In the
+other formats deleatur cuts the text of each removed key out and leaves everything else,
+comments included, as it was written. Before it writes, it reads the result again: when that
+does not hold exactly the keys that should be left, it stops before it changes any file.
 
 ## When a key counts as used
 
@@ -254,11 +281,11 @@ anywhere, and where the pattern comes from. A pattern that keeps many keys is wh
 can hide; the cure is to write those keys out in the code.
 
 `--write` removes each unused key from every locale file that has it and, in nested files,
-removes parent objects that end up empty. It asks for no confirmation: review the change in
+removes parents that end up empty. It asks for no confirmation: review the change in
 your own diff. A locale file from which nothing is removed is not written. A file that is
 written keeps its indentation, key order and final newline. When a locale file that would lose a
-key cannot be written back exactly (minified, CRLF line endings, unusual spacing), deleatur stops
-before it changes any file.
+key cannot be written back exactly (minified JSON, CRLF line endings, unusual spacing), deleatur
+stops before it changes any file.
 
 `--dry-run` does everything `--write` does except the writing. It ends the report with one line
 per locale file, such as `Would remove 2 keys from en.json`, and fails where `--write` would
@@ -271,17 +298,18 @@ The exit code is 0 on success and 1 on an error, such as a missing configuration
 [`examples/`](examples/) holds one small project per popular i18n library, each with its
 configuration, its locale files in that library's format, and the report deleatur gives for it:
 i18next (one file per language, and one file per namespace), vue-i18n, ngx-translate, react-intl,
-next-intl, Paraglide and intl-t.
+next-intl, Paraglide, intl-t and typesafe-i18n.
 
 ## What it does not do
 
-- Read locale files that are not JSON (`.ts` modules, YAML, PO).
+- Read XLIFF, `<i18n>` blocks in Vue components, or YAML and modules outside the subset
+  described under [Locale files](#locale-files).
 - Find keys that the code uses but the locale files lack.
 - Understand plural conventions such as `item_one` / `item_other`; declare those keys or write
   a parser.
 - Remove keys that exist only in a locale file other than the source.
-- Judge keys that contain whitespace or quotes, such as whole sentences used as keys. They are
-  never reported and never removed.
+- Judge keys that contain whitespace or quotes, such as whole sentences used as keys (the usual
+  `msgid` in a PO file). They are never reported and never removed.
 - Fail a CI run when unused keys exist, or print machine-readable output.
 - Edit source code, or talk to a translation platform.
 

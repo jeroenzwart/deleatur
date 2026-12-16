@@ -325,6 +325,70 @@ describe('@/Deleatur', (): void => {
     })
   })
 
+  describe('with YAML locale files', (): void => {
+    const config: DeleaturTypes.Config = {
+      locales: 'locales',
+      source: 'en.yml',
+      include: ['src'],
+    }
+    const notes: string = '{\n  "old": "Another format, so not a translation of en.yml"\n}\n'
+
+    beforeEach((): void => {
+      directory.write(
+        'locales/en.yml',
+        'en:\n  title: Title\n  old: Old\n  item_one: One item\n  item_other: Items\n',
+      )
+      directory.write('locales/ja.yml', 'ja:\n  title: T\n  old: O\n  item_other: I\n')
+      directory.write('locales/nl.yml', 'nl:\n  old: Oud\n')
+      directory.write('locales/notes.json', notes)
+      directory.write('src/a.ts', "t('title')\nt('item', { count })\nt('fresh')")
+    })
+
+    it('should clean the files of the format of the source, and no other', (): void => {
+      const results: DeleaturTypes.PruneResult[] = Deleatur.create(config, directory.path).prune([
+        'old',
+      ])
+
+      expect(results).toEqual([
+        { file: 'en.yml', removed: 1 },
+        { file: 'ja.yml', removed: 1 },
+        { file: 'nl.yml', removed: 1 },
+      ])
+      expect(read('locales/ja.yml')).toBe('ja:\n  title: T\n  item_other: I\n')
+      expect(read('locales/nl.yml')).toBe('nl:\n')
+      expect(read('locales/notes.json')).toBe(notes)
+    })
+  })
+
+  describe('with modules as locale files', (): void => {
+    const config: DeleaturTypes.Config = { locales: 'src/i18n', source: 'en.ts', include: ['src'] }
+    const loader: string =
+      "import en from './en'\nimport nl from './nl'\n\nexport default { en, nl }\n"
+    const helper: string = "export const fallback = 'en'\n"
+
+    beforeEach((): void => {
+      directory.write('src/i18n/en.ts', "export default {\n  title: 'Title',\n  old: 'Old',\n}\n")
+      directory.write('src/i18n/nl.ts', "export default {\n  title: 'Titel',\n  old: 'Oud',\n}\n")
+      directory.write('src/i18n/index.ts', loader)
+      directory.write('src/i18n/settings.ts', helper)
+      directory.write('src/a.ts', "t('title')")
+    })
+
+    it('should leave the modules next to the locale files alone that hold no translations', (): void => {
+      const deleatur: Deleatur = Deleatur.create(config, directory.path)
+      const report: DeleaturTypes.Report = deleatur.analyse()
+
+      expect(report.unused).toEqual(['old'])
+      expect(deleatur.prune(report.unused)).toEqual([
+        { file: 'en.ts', removed: 1 },
+        { file: 'nl.ts', removed: 1 },
+      ])
+      expect(read('src/i18n/nl.ts')).toBe("export default {\n  title: 'Titel',\n}\n")
+      expect(read('src/i18n/index.ts')).toBe(loader)
+      expect(read('src/i18n/settings.ts')).toBe(helper)
+    })
+  })
+
   describe('with property chains', (): void => {
     beforeEach((): void => {
       directory.copyFrom(fixturePath('nested-project'))

@@ -1,0 +1,8 @@
+7 keys, 5 used, 2 unused
+
+Unused keys
+  nav.legacy
+  footer.imprint
+
+Would remove 2 keys from en/index.ts
+Would remove 2 keys from nl/index.ts

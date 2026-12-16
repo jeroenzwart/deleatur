@@ -13,16 +13,16 @@ export default class KeyCatalogue implements Deleatur.Catalogue {
   public readonly keyCharacterClass: string
 
   /**
-   * Read the catalogue from the parsed content of a locale file.
+   * Read the catalogue from the parsed content of one or more locale files.
    *
-   * @param {unknown} tree Parsed JSON of the source locale file.
+   * @param {unknown[]} trees Parsed content of every source locale file.
    *
-   * @throws {DeleaturError} LOCALE_INVALID when the content is not an object.
+   * @throws {DeleaturError} LOCALE_INVALID when the content of a file is not an object.
    *
    * @public
    */
-  public static create(tree: unknown): KeyCatalogue {
-    return new KeyCatalogue(tree)
+  public static create(...trees: unknown[]): KeyCatalogue {
+    return new KeyCatalogue(...trees)
   }
 
   /**
@@ -50,24 +50,17 @@ export default class KeyCatalogue implements Deleatur.Catalogue {
   /**
    * Collect the keys and derive the key characters from them.
    *
-   * @param {unknown} tree Parsed JSON of the source locale file.
+   * @param {unknown[]} trees Parsed content of every source locale file.
    *
-   * @throws {DeleaturError} LOCALE_INVALID when the content is not an object.
+   * @throws {DeleaturError} LOCALE_INVALID when the content of a file is not an object.
    *
    * @public
    */
-  public constructor(tree: unknown) {
-    if (KeyCatalogue.isPlainObject(tree) === false) {
-      throw new DeleaturError(
-        'LOCALE_INVALID',
-        'The source locale file must contain a JSON object.',
-      )
-    }
-
+  public constructor(...trees: unknown[]) {
     // A key with whitespace or a quote can never be recognised in code: leave it alone.
-    const keys: string[] = (
-      KeyCatalogue.isNested(tree) ? this.flatten(tree, '') : Object.keys(tree)
-    ).filter((key: string): boolean => UNRECOGNISABLE_CHARACTER.test(key) === false)
+    const keys: string[] = trees
+      .flatMap((tree: unknown): string[] => this.keysOf(tree))
+      .filter((key: string): boolean => UNRECOGNISABLE_CHARACTER.test(key) === false)
     const separators: string[] = [...new Set(keys.join(''))].filter(
       (character: string): boolean => ORDINARY_CHARACTER.test(character) === false,
     )
@@ -104,6 +97,26 @@ export default class KeyCatalogue implements Deleatur.Catalogue {
     }
 
     return false
+  }
+
+  /**
+   * The keys of one locale file: its properties, or the paths to its values when it is nested.
+   *
+   * @param {unknown} tree Parsed content of a locale file.
+   *
+   * @throws {DeleaturError} LOCALE_INVALID when the content is not an object.
+   *
+   * @private
+   */
+  private keysOf(tree: unknown): string[] {
+    if (KeyCatalogue.isPlainObject(tree) === false) {
+      throw new DeleaturError(
+        'LOCALE_INVALID',
+        'The source locale file must contain a JSON object.',
+      )
+    }
+
+    return KeyCatalogue.isNested(tree) ? this.flatten(tree, '') : Object.keys(tree)
   }
 
   /**
