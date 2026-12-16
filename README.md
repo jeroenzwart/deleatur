@@ -86,8 +86,8 @@ Which files `--write` cleans follows from `source`:
   in that directory; any other `.json` file there loses the keys it shares with the unused ones.
 - `source: 'en/common.json'`: the file `common.json` in every language directory, and no other
   file. Other namespaces (`en/home.json`) are left alone.
-- `source: 'en'`, a language directory: every locale file in it, and the file of the same name
-  in every other language directory. The keys of all namespaces count as one set: the parsers do
+- `source: 'en'`, a language directory: every locale file in it and in the directories beneath
+  it (`en/pages/cart.json`), and the file of the same name in every other language directory. The keys of all namespaces count as one set: the parsers do
   not know which namespace a `t('title')` reads from, so a key stays for as long as any code
   names a key with that path.
 

@@ -350,6 +350,26 @@ describe('@/Deleatur', (): void => {
       expect(read('locales/languages.json')).toBe(other)
     })
 
+    it('should also read the locale files in directories beneath the language directory', (): void => {
+      directory.write('locales/en/pages/cart.json', '{\n  "old": "Old",\n  "total": "Total"\n}\n')
+      directory.write('locales/nl/pages/cart.json', '{\n  "old": "Oud",\n  "total": "Totaal"\n}\n')
+      const results: DeleaturTypes.PruneResult[] = Deleatur.create(
+        { ...config, source: 'en' },
+        directory.path,
+      ).prune(['old'])
+
+      expect(results.map((result: DeleaturTypes.PruneResult): string => result.file)).toEqual([
+        'de/home.json',
+        'en/common.json',
+        'en/home.json',
+        'en/pages/cart.json',
+        'nl/common.json',
+        'nl/home.json',
+        'nl/pages/cart.json',
+      ])
+      expect(read('locales/nl/pages/cart.json')).toBe('{\n  "total": "Totaal"\n}\n')
+    })
+
     it('should refuse a language directory without locale files as the source', (): void => {
       directory.write('locales/empty/notes.txt', 'not a locale file')
       const deleatur: Deleatur = Deleatur.create({ ...config, source: 'empty' }, directory.path)

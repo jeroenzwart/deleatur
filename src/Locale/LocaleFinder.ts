@@ -13,7 +13,7 @@ class LocaleFinder {
    * source such as `en.json`: that file, with every file of the same format next to it. With a
    * source in a language directory, such as `en/common.json`: that file, with the file of that
    * name in every other language directory. With a language directory as source, such as `en`:
-   * the same, for every locale file in that directory.
+   * the same, for every locale file in that directory and in the directories beneath it.
    *
    * @param {string} directory Absolute path of the locale directory.
    * @param {string} source The source of the configuration, relative to the directory.
@@ -34,8 +34,9 @@ class LocaleFinder {
     }
 
     const namespaces: string[] = isDirectory
-      ? this.names(join(directory, source)).filter((name: string): boolean =>
-          LocaleFile.supports(name),
+      ? this.names(join(directory, source), true).filter(
+          (name: string): boolean =>
+            LocaleFile.supports(name) && this.isDirectory(join(directory, source, name)) === false,
         )
       : [join(...segments.slice(1))]
     if (namespaces.length === 0) {
@@ -121,17 +122,18 @@ class LocaleFinder {
   }
 
   /**
-   * The names in a directory, sorted.
+   * The names in a directory, sorted; with the paths beneath it when asked.
    *
    * @param {string} directory Absolute path of the directory.
+   * @param {boolean} recursive Whether to descend into the directories in it.
    *
    * @throws {DeleaturError} LOCALE_UNREADABLE when the directory cannot be read.
    *
    * @private
    */
-  private names(directory: string): string[] {
+  private names(directory: string, recursive: boolean = false): string[] {
     try {
-      return readdirSync(directory).sort()
+      return readdirSync(directory, { recursive, encoding: 'utf-8' }).sort()
     } catch {
       throw new DeleaturError('LOCALE_UNREADABLE', `Cannot read the locale directory ${directory}.`)
     }
