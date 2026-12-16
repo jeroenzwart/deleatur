@@ -209,6 +209,19 @@ describe('@/Cli/DeleaturCommand', (): void => {
     )
   })
 
+  it('should write a configuration for init, and refuse to replace one', async (): Promise<void> => {
+    const fresh: TemporaryDirectory = TemporaryDirectory.create()
+    const exitCodes: number[] = [
+      await DeleaturCommand.create(['init'], fresh.path).run(),
+      await DeleaturCommand.create(['init'], fresh.path).run(),
+    ]
+    fresh.remove()
+
+    expect(exitCodes).toEqual([0, 1])
+    expect(written(stdout)).toStartWith('Wrote deleatur.config.mjs.')
+    expect(written(stderr)).toStartWith('deleatur: CONFIG_EXISTS: ')
+  })
+
   it('should fail --since in a project that git knows nothing of', async (): Promise<void> => {
     expect(await run(['--since'])).toBe(1)
     expect(written(stderr)).toStartWith('deleatur: GIT_FAILED: ')

@@ -17,6 +17,7 @@ describe('@/Cli/ArgumentParser', (): void => {
       writeBaseline: undefined,
       duplicates: false,
       since: false,
+      init: false,
       config: undefined,
       help: false,
     })
@@ -36,6 +37,7 @@ describe('@/Cli/ArgumentParser', (): void => {
       writeBaseline: undefined,
       duplicates: false,
       since: false,
+      init: false,
       config: 'x.mjs',
       help: false,
     })
@@ -92,6 +94,11 @@ describe('@/Cli/ArgumentParser', (): void => {
     expect((): Cli.Arguments => ArgumentParser.parse(['--github', '--json'])).toThrow(
       expect.objectContaining({ code: 'ARGUMENT_INVALID' }),
     )
+  })
+
+  it('should read the init command', (): void => {
+    expect(ArgumentParser.parse(['init']).init).toBe(true)
+    expect((): Cli.Arguments => ArgumentParser.parse(['init', 'again'])).toThrow()
   })
 
   it('should refuse an unknown option and a stray argument', (): void => {

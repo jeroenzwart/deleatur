@@ -44,7 +44,12 @@ and installs a `deleatur` command.
 
 ## Configuration
 
-Create `deleatur.config.mjs` (or `.js`, `.cjs`) in the project root. For a project that names
+`npx deleatur init` writes a first `deleatur.config.mjs`. It looks in `package.json` for
+next-intl, i18next, vue-i18n or Lingui and picks the parsers for it, and it looks for the locale
+files in the usual places, such as `src/locales` and `public/locales`. Check the result: it is a
+start, not a promise that it fits. It never replaces a configuration file that is there.
+
+Or create `deleatur.config.mjs` (or `.js`, `.cjs`) in the project root yourself. For a project that names
 its keys as strings, such as `translate('HOURS.TITLE')`:
 
 ```js
@@ -475,6 +480,7 @@ and the source locale lacks is reported as missing, so return only what the code
 ## Command line
 
 ```bash
+npx deleatur init               # write a first configuration file
 npx deleatur                    # report, change nothing
 npx deleatur --write            # remove the unused keys, and the keys only one locale file has
 npx deleatur --dry-run          # show what --write would remove from each file, change nothing

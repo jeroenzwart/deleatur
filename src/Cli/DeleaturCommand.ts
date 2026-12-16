@@ -7,14 +7,17 @@ import CodeQualityWriter from '@/Cli/CodeQualityWriter'
 import IssueCollector from '@/Cli/IssueCollector'
 import ReportWriter from '@/Cli/ReportWriter'
 import ConfigLoader from '@/Config/ConfigLoader'
+import ConfigWriter from '@/Config/ConfigWriter'
 import Deleatur from '@/Deleatur'
 import DeleaturError from '@/Errors/DeleaturError'
 import { mkdirSync, writeFileSync } from 'node:fs'
 import { dirname, resolve } from 'node:path'
 
 const USAGE: string = `Usage: deleatur [options]
+       deleatur init
 
 Reports the translation keys that no code uses. Changes nothing unless --write is given.
+"deleatur init" writes a first deleatur.config.mjs for the project in the current directory.
 
 Options:
   --write                   remove the unused keys from every locale file, and the keys only one has
@@ -86,6 +89,11 @@ export default class DeleaturCommand {
     const parsed: Cli.Arguments = ArgumentParser.parse(this.argv)
     if (parsed.help === true) {
       process.stdout.write(USAGE)
+
+      return 0
+    }
+    if (parsed.init === true) {
+      process.stdout.write(`${ConfigWriter.create(this.workingDirectory).write().join('\n')}\n`)
 
       return 0
     }

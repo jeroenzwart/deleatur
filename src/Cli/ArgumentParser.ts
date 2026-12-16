@@ -3,6 +3,7 @@ import DeleaturError from '@/Errors/DeleaturError'
 import { parseArgs } from 'node:util'
 
 const WHOLE_NUMBER: RegExp = /^\d+$/
+const INIT: string = 'init'
 
 class ArgumentParser {
   /**
@@ -11,13 +12,14 @@ class ArgumentParser {
    * @param {string[]} argv Command-line arguments (without the executable and script).
    *
    * @throws {TypeError} Will throw an ERR_PARSE_ARGS error for an unknown option or argument.
-   * @throws {DeleaturError} ARGUMENT_INVALID when `--max-unused` is not a whole number, or
+   * @throws {DeleaturError} ARGUMENT_INVALID for an unknown command, when `--max-unused` is not a whole number, or
    * `--github` is given together with `--json`.
    *
    * @public
    */
   public parse(argv: string[]): Cli.Arguments {
     const parsed: {
+      positionals: string[]
       values: {
         'write'?: boolean
         'dry-run'?: boolean
@@ -53,7 +55,15 @@ class ArgumentParser {
         'help': { type: 'boolean' },
       },
       strict: true,
+      allowPositionals: true,
     })
+    const command: string | undefined = parsed.positionals[0]
+    if (parsed.positionals.length > 1 || (command !== undefined && command !== INIT)) {
+      throw new DeleaturError(
+        'ARGUMENT_INVALID',
+        `Unknown command "${parsed.positionals.join(' ')}": the only command is "${INIT}".`,
+      )
+    }
 
     if (parsed.values.json === true && parsed.values.github === true) {
       throw new DeleaturError(
@@ -79,6 +89,7 @@ class ArgumentParser {
       json: parsed.values.json === true,
       github: parsed.values.github === true,
       gitlab: parsed.values.gitlab,
+      init: command === INIT,
       config: parsed.values.config,
       help: parsed.values.help === true,
     }

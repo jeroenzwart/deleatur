@@ -40,6 +40,8 @@ export namespace Cli {
     github: boolean
     /** Path of the GitLab Code Quality report to write, if one is asked for. */
     gitlab: string | undefined
+    /** True for the `init` command, which writes a configuration file. */
+    init: boolean
     config: string | undefined
     help: boolean
   }

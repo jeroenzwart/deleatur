@@ -9,6 +9,9 @@ type Candidate = Record<string, unknown>
 const FILE_NAMES: string[] = ['deleatur.config.mjs', 'deleatur.config.js', 'deleatur.config.cjs']
 
 class ConfigLoader {
+  /** The names a configuration file can have, in the order they are looked for. */
+  public readonly fileNames: readonly string[] = FILE_NAMES
+
   /**
    * Find, import and validate the configuration file. The directory of the file is the root
    * that the paths in the configuration are relative to.
