@@ -13,6 +13,8 @@ describe('@/Cli/ArgumentParser', (): void => {
       json: false,
       github: false,
       gitlab: undefined,
+      baseline: undefined,
+      writeBaseline: undefined,
       config: undefined,
       help: false,
     })
@@ -28,6 +30,8 @@ describe('@/Cli/ArgumentParser', (): void => {
       json: false,
       github: false,
       gitlab: undefined,
+      baseline: undefined,
+      writeBaseline: undefined,
       config: 'x.mjs',
       help: false,
     })
@@ -57,6 +61,17 @@ describe('@/Cli/ArgumentParser', (): void => {
         expect.objectContaining({ code: 'ARGUMENT_INVALID' }),
       )
     }
+  })
+
+  it('should read --baseline as a check, and --write-baseline', (): void => {
+    expect(ArgumentParser.parse(['--baseline', 'base.json'])).toMatchObject({
+      check: true,
+      baseline: 'base.json',
+    })
+    expect(ArgumentParser.parse(['--write-baseline', 'base.json'])).toMatchObject({
+      check: false,
+      writeBaseline: 'base.json',
+    })
   })
 
   it('should read the path of --gitlab', (): void => {

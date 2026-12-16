@@ -20,6 +20,10 @@ export namespace Cli {
     checkTranslations: boolean
     /** How many keys may remain to remove before a check fails. */
     maxUnused: number
+    /** Path of the baseline that a check compares with, if one is given. */
+    baseline: string | undefined
+    /** Path to write a baseline to, if that is asked for. */
+    writeBaseline: string | undefined
     json: boolean
     github: boolean
     /** Path of the GitLab Code Quality report to write, if one is asked for. */

@@ -105,6 +105,7 @@ export namespace Deleatur {
 
   export type ErrorCode =
     | 'ARGUMENT_INVALID'
+    | 'BASELINE_INVALID'
     | 'CONFIG_NOT_FOUND'
     | 'CONFIG_INVALID'
     | 'LOCALE_UNREADABLE'

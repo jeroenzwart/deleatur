@@ -24,6 +24,8 @@ class ArgumentParser {
         'check'?: boolean
         'check-translations'?: boolean
         'max-unused'?: string
+        'baseline'?: string
+        'write-baseline'?: string
         'json'?: boolean
         'github'?: boolean
         'gitlab'?: string
@@ -38,6 +40,8 @@ class ArgumentParser {
         'check': { type: 'boolean' },
         'check-translations': { type: 'boolean' },
         'max-unused': { type: 'string' },
+        'baseline': { type: 'string' },
+        'write-baseline': { type: 'string' },
         'json': { type: 'boolean' },
         'github': { type: 'boolean' },
         'gitlab': { type: 'string' },
@@ -60,7 +64,10 @@ class ArgumentParser {
       check:
         parsed.values.check === true ||
         parsed.values['check-translations'] === true ||
-        parsed.values['max-unused'] !== undefined,
+        parsed.values['max-unused'] !== undefined ||
+        parsed.values.baseline !== undefined,
+      baseline: parsed.values.baseline,
+      writeBaseline: parsed.values['write-baseline'],
       checkTranslations: parsed.values['check-translations'] === true,
       maxUnused: this.wholeNumber(parsed.values['max-unused'] ?? '0'),
       json: parsed.values.json === true,

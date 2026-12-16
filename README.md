@@ -414,6 +414,8 @@ npx deleatur --dry-run          # show what --write would remove from each file,
 npx deleatur --check            # exit with 1 when unused keys remain or a used key is missing
 npx deleatur --check-translations   # --check, and fail when a translation lacks a used key
 npx deleatur --max-unused 25    # --check, but allow 25 keys to remain
+npx deleatur --write-baseline deleatur-baseline.json   # note the keys that remain now
+npx deleatur --baseline deleatur-baseline.json         # --check, but only on keys that came later
 npx deleatur --json             # print the report as JSON
 npx deleatur --github           # also print the findings as GitHub Actions annotations
 npx deleatur --gitlab <path>    # also write the findings as a GitLab Code Quality report
@@ -482,6 +484,11 @@ them implies `--check`:
   text cannot ship in one language only.
 - `--max-unused <n>` allows `n` keys to remain. Use it to turn the check on in a project that
   still has unused keys, and lower the number as you clean up. A missing key always fails.
+- `--baseline <path>` only counts the keys that are not in the baseline file. Write that file
+  once with `--write-baseline <path>` and commit it: from then on a key that becomes unused
+  fails the check, while the ones that were there do not. The text report ends with the keys
+  that are not in the baseline. Unlike `--max-unused`, a new unused key cannot hide behind one
+  that was cleaned up.
 
 `--json` prints the report as one JSON object instead of text: `keys`, `used`, `unused`,
 `patterns`, `stale`, `missing`, `untranslated` and `orphans`, and with `--write` or `--dry-run`

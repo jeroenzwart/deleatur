@@ -176,6 +176,25 @@ describe('@/Cli/DeleaturCommand', (): void => {
     )
   })
 
+  it('should fail a check on the keys that are not in the baseline only', async (): Promise<void> => {
+    expect(await run(['--write-baseline', 'base.json'])).toBe(0)
+    expect(readFileSync(join(directory.path, 'base.json'), 'utf-8')).toBe(
+      '[\n  "DEAD.KEY",\n  "HOURS.OLD"\n]\n',
+    )
+    expect(await run(['--baseline', 'base.json'])).toBe(0)
+
+    directory.write('base.json', '["HOURS.OLD"]')
+
+    expect(await run(['--baseline', 'base.json'])).toBe(1)
+    expect(written(stdout)).toEndWith('\nKeys that are not in the baseline\n  DEAD.KEY\n')
+    expect(await run(['--baseline', 'base.json', '--max-unused', '1'])).toBe(0)
+  })
+
+  it('should fail on a baseline that cannot be read', async (): Promise<void> => {
+    expect(await run(['--baseline', 'gone.json'])).toBe(1)
+    expect(written(stderr)).toStartWith('deleatur: BASELINE_INVALID: ')
+  })
+
   it('should write a GitLab Code Quality report with --gitlab', async (): Promise<void> => {
     expect(await run(['--gitlab', 'out/quality.json', '--json'])).toBe(0)
 

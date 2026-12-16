@@ -2,6 +2,7 @@ import type { Cli } from '@@types/Cli'
 import type { Deleatur as DeleaturTypes } from '@@types/Deleatur'
 import AnnotationWriter from '@/Cli/AnnotationWriter'
 import ArgumentParser from '@/Cli/ArgumentParser'
+import Baseline from '@/Cli/Baseline'
 import CodeQualityWriter from '@/Cli/CodeQualityWriter'
 import IssueCollector from '@/Cli/IssueCollector'
 import ReportWriter from '@/Cli/ReportWriter'
@@ -21,6 +22,8 @@ Options:
   --check                exit with 1 when keys remain to remove or the code uses a missing key
   --check-translations   --check, and exit with 1 when a translation lacks a key the code uses
   --max-unused <n>       --check, but allow n keys to remain
+  --baseline <path>      --check, but only on the keys that are not in the baseline file
+  --write-baseline <path>   write the keys that remain to a baseline file
   --json                 print the report as JSON
   --github               also print the findings as GitHub Actions annotations
   --gitlab <path>        also write the findings as a GitLab Code Quality report
@@ -103,7 +106,40 @@ export default class DeleaturCommand {
     )
     this.publish(this.issues(deleatur, report, parsed), loaded.root, parsed)
 
-    return parsed.check === true && this.fails(report, parsed) ? 1 : 0
+    const added: string[] | undefined = this.compare(report, parsed)
+
+    return parsed.check === true && this.fails(report, parsed, added) ? 1 : 0
+  }
+
+  /**
+   * Write the baseline when asked. With a baseline to compare with: the keys that can be
+   * removed and are not in it, which a text report then ends with.
+   *
+   * @param {DeleaturTypes.Report} report The report of the analysis.
+   * @param {Cli.Arguments} parsed The parsed arguments.
+   *
+   * @throws {DeleaturError} BASELINE_INVALID when the baseline cannot be read.
+   *
+   * @private
+   */
+  private compare(report: DeleaturTypes.Report, parsed: Cli.Arguments): string[] | undefined {
+    if (parsed.writeBaseline !== undefined) {
+      writeFileSync(resolve(this.workingDirectory, parsed.writeBaseline), Baseline.of(report))
+    }
+    if (parsed.baseline === undefined) {
+      return undefined
+    }
+
+    const added: string[] = Baseline.read(resolve(this.workingDirectory, parsed.baseline)).newIn(
+      report,
+    )
+    if (added.length > 0 && parsed.json === false) {
+      process.stdout.write(
+        `\nKeys that are not in the baseline\n${added.map((key: string): string => `  ${key}\n`).join('')}`,
+      )
+    }
+
+    return added
   }
 
   /**
@@ -161,15 +197,21 @@ export default class DeleaturCommand {
    *
    * @param {DeleaturTypes.Report} report The report of the analysis.
    * @param {Cli.Arguments} parsed The parsed arguments.
+   * @param {string[] | undefined} added The keys that are not in the baseline, if there is one.
    *
    * @private
    */
-  private fails(report: DeleaturTypes.Report, parsed: Cli.Arguments): boolean {
+  private fails(
+    report: DeleaturTypes.Report,
+    parsed: Cli.Arguments,
+    added: string[] | undefined,
+  ): boolean {
     const removes: boolean = parsed.write === true && parsed.dryRun === false
+    const remaining: number = added?.length ?? this.removable(report)
 
     return (
       report.missing.length > 0 ||
-      (removes === false && this.removable(report) > parsed.maxUnused) ||
+      (removes === false && remaining > parsed.maxUnused) ||
       (parsed.checkTranslations === true && report.untranslated.length > 0)
     )
   }
