@@ -1,10 +1,11 @@
-9 keys, 7 used, 2 unused
+10 keys, 7 used, 3 unused
 
 Unused keys
-  nav.legacy
-  banner
+  common:nav.legacy
+  home:title
+  home:banner
 
 Would remove 1 key from en/common.json
-Would remove 1 key from en/home.json
+Would remove 2 keys from en/home.json
 Would remove 1 key from nl/common.json
-Would remove 1 key from nl/home.json
+Would remove 2 keys from nl/home.json

@@ -4,7 +4,12 @@ export namespace Locale {
   export type Tree = Record<string, unknown>
 
   /** A source locale file with the files that translate it. */
-  export type Group = { source: LocaleFile; others: LocaleFile[] }
+  export type Group = {
+    source: LocaleFile
+    others: LocaleFile[]
+    /** The name of the namespace, when the source of the project is a language directory. */
+    namespace?: string
+  }
 
   /** The parsed content of a locale file, in one format. */
   export type Document = {

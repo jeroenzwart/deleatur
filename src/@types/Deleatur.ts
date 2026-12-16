@@ -39,9 +39,13 @@ export namespace Deleatur {
   /** `path` is relative to the project root, with `/` separators. */
   export type SourceFile = { path: string; content: string }
 
-  /** `line` is 1-based. */
-  export type KeyUsage = { key: string; line?: number }
-  export type PatternUsage = { pattern: string; line?: number }
+  /**
+   * `line` is 1-based. `namespace` says which namespace the key is read from, in a project with
+   * one locale file per namespace. A parser names it only when every use of that key in the file
+   * reads from that namespace; without it, the usage counts for every namespace.
+   */
+  export type KeyUsage = { key: string; line?: number; namespace?: string }
+  export type PatternUsage = { pattern: string; line?: number; namespace?: string }
   export type Usage = KeyUsage | PatternUsage
 
   export type Catalogue = {
@@ -51,10 +55,19 @@ export namespace Deleatur {
     readonly keyCharacterClass: string
     has(key: string): boolean
     isParent(path: string): boolean
+    /** The keys of every namespace, in a project with one locale file per namespace. */
+    readonly namespaces?: ReadonlyMap<string, ReadonlySet<string>>
   }
 
   export type PropertyOptions = { accessors: string[] }
-  export type CallOptions = { functions: string[] }
+  export type CallOptions = {
+    /** The translate functions, such as `t` and `$t`. */
+    functions: string[]
+    /** The functions that are called with a namespace, such as `useTranslation`. */
+    hooks?: string[]
+    /** The namespace of a hook that names none. */
+    defaultNamespace?: string
+  }
 
   /** A usage with the parser that found it and `path:line` (or `path`) as origin. */
   export type Finding = Usage & { parser: string; origin: string }

@@ -7,13 +7,17 @@ import type LocaleFile from '@/Locale/LocaleFile'
 import LocaleFinder from '@/Locale/LocaleFinder'
 import DirectiveParser from '@/Parser/DirectiveParser'
 import LiteralParser from '@/Parser/LiteralParser'
+import ParserRunner from '@/Parser/ParserRunner'
 import SentenceParser from '@/Parser/SentenceParser'
 import SourceFileFinder from '@/Source/SourceFileFinder'
+import Namespaces from '@/Usage/Namespaces'
 import UsageResolver from '@/Usage/UsageResolver'
 import { resolve } from 'node:path'
 
 const DIRECTIVE_PARSER: string = DirectiveParser.create().name
 const IGNORE_ORIGIN: string = 'configuration'
+
+type KeysByNamespace = ReadonlyMap<string, ReadonlySet<string>>
 
 export default class Deleatur {
   private readonly config: DeleaturTypes.Config
@@ -84,15 +88,16 @@ export default class Deleatur {
       )
     }
 
-    const findings: DeleaturTypes.Finding[] = files.flatMap(
-      (file: DeleaturTypes.SourceFile): DeleaturTypes.Finding[] =>
-        parsers.flatMap((parser: DeleaturTypes.Parser): DeleaturTypes.Finding[] =>
-          this.findings(parser, file, catalogue),
+    const keysByNamespace: KeysByNamespace = this.keysByNamespace(groups)
+    const usage: DeleaturTypes.UsageReport = this.usage(
+      [
+        ...ParserRunner.run(
+          parsers,
+          files,
+          keysByNamespace.size === 0 ? catalogue : catalogue.withNamespaces(keysByNamespace),
         ),
-    )
-
-    const usage: DeleaturTypes.UsageReport = UsageResolver.resolve(
-      [...findings, ...this.ignored()],
+        ...this.ignored(),
+      ],
       catalogue,
     )
 
@@ -112,7 +117,8 @@ export default class Deleatur {
    * Remove keys from every locale file: all files are written, or none. A dry run does everything
    * but the writing, so it fails where a real run would fail.
    *
-   * @param {string[]} unused The keys to remove, as reported by `analyse()`.
+   * @param {string[]} unused The keys to remove, as reported by `analyse()`: written as
+   * `namespace:key` when the source is a language directory.
    * @param {boolean} dryRun Only count what would be removed.
    * @param {DeleaturTypes.Orphaned[]} orphans The keys to remove from one locale file only, as
    * reported by `analyse()`.
@@ -129,14 +135,27 @@ export default class Deleatur {
     const own: Map<string, string[]> = new Map(
       orphans.map((row: DeleaturTypes.Orphaned): [string, string[]] => [row.file, row.keys]),
     )
-    const files: LocaleFile[] = this.groups()
-      .flatMap((group: Locale.Group): LocaleFile[] => [group.source, ...group.others])
-      .sort((left: LocaleFile, right: LocaleFile): number => (left.path < right.path ? -1 : 1))
+    const namespaceOf: Map<LocaleFile, string | undefined> = new Map(
+      this.groups().flatMap((group: Locale.Group): [LocaleFile, string | undefined][] =>
+        [group.source, ...group.others].map(
+          (file: LocaleFile): [LocaleFile, string | undefined] => [file, group.namespace],
+        ),
+      ),
+    )
+    const files: LocaleFile[] = [...namespaceOf.keys()].sort(
+      (left: LocaleFile, right: LocaleFile): number => (left.path < right.path ? -1 : 1),
+    )
     const results: DeleaturTypes.PruneResult[] = files.map(
       (file: LocaleFile): DeleaturTypes.PruneResult => {
         const name: string = file.nameIn(this.localesPath())
 
-        return { file: name, removed: file.remove([...unused, ...(own.get(name) ?? [])]) }
+        return {
+          file: name,
+          removed: file.remove([
+            ...Namespaces.own(namespaceOf.get(file), unused),
+            ...(own.get(name) ?? []),
+          ]),
+        }
       },
     )
 
@@ -182,6 +201,45 @@ export default class Deleatur {
   }
 
   /**
+   * The keys of every namespace, by its name: empty unless the source is a language directory.
+   *
+   * @param {Locale.Group[]} groups The source locale files with their translations.
+   *
+   * @private
+   */
+  private keysByNamespace(groups: Locale.Group[]): KeysByNamespace {
+    return new Map(
+      groups.flatMap((group: Locale.Group): [string, ReadonlySet<string>][] =>
+        group.namespace === undefined
+          ? []
+          : [[group.namespace, this.catalogue(group.source.tree).keys]],
+      ),
+    )
+  }
+
+  /**
+   * Which keys the findings leave unused. In a project with namespaces every key is judged in
+   * its own namespace, and named as `namespace:key`.
+   *
+   * @param {DeleaturTypes.Finding[]} findings Every usage found.
+   * @param {KeyCatalogue} catalogue The keys that exist.
+   *
+   * @private
+   */
+  private usage(
+    findings: DeleaturTypes.Finding[],
+    catalogue: KeyCatalogue,
+  ): DeleaturTypes.UsageReport {
+    if (catalogue.namespaces === undefined) {
+      return UsageResolver.resolve(findings, catalogue)
+    }
+
+    const namespaces: Namespaces = Namespaces.create(catalogue.namespaces)
+
+    return UsageResolver.resolve(namespaces.qualify(findings), namespaces.catalogue())
+  }
+
+  /**
    * The source locale files with their translations.
    *
    * @throws {DeleaturError} LOCALE_UNREADABLE, LOCALE_INVALID
@@ -205,89 +263,5 @@ export default class Deleatur {
       parser: DIRECTIVE_PARSER,
       origin: IGNORE_ORIGIN,
     }))
-  }
-
-  /**
-   * Run one parser on one file and label what it finds with the parser and the origin.
-   *
-   * @param {DeleaturTypes.Parser} parser The parser to run.
-   * @param {DeleaturTypes.SourceFile} file The source file.
-   * @param {DeleaturTypes.Catalogue} catalogue The keys that exist.
-   *
-   * @throws {DeleaturError} PARSER_FAILED when the parser throws or returns something else than usages.
-   *
-   * @private
-   */
-  private findings(
-    parser: DeleaturTypes.Parser,
-    file: DeleaturTypes.SourceFile,
-    catalogue: DeleaturTypes.Catalogue,
-  ): DeleaturTypes.Finding[] {
-    let usages: unknown
-    try {
-      usages = parser.parse(file, catalogue)
-    } catch (error) {
-      const reason: string = error instanceof Error ? error.message : String(error)
-
-      throw this.parserFailed(parser, file, reason)
-    }
-    if (this.areUsages(usages) === false) {
-      throw this.parserFailed(
-        parser,
-        file,
-        'it must return an array of { key } or { pattern }, with a line number or none',
-      )
-    }
-
-    return usages.map((usage: DeleaturTypes.Usage): DeleaturTypes.Finding => ({
-      ...usage,
-      parser: parser.name,
-      origin: usage.line === undefined ? file.path : `${file.path}:${usage.line}`,
-    }))
-  }
-
-  /**
-   * Whether a parser's return value is an array of usages.
-   *
-   * @param {unknown} value What the parser returned.
-   *
-   * @private
-   */
-  private areUsages(value: unknown): value is DeleaturTypes.Usage[] {
-    return (
-      Array.isArray(value) &&
-      value.every((usage: unknown): boolean => {
-        const candidate: Record<string, unknown> | null =
-          typeof usage === 'object' ? (usage as Record<string, unknown> | null) : null
-
-        const line: unknown = candidate?.line
-        const hasLine: boolean =
-          line === undefined || (Number.isInteger(line) && (line as number) > 0)
-
-        return (
-          hasLine && (typeof candidate?.key === 'string' || typeof candidate?.pattern === 'string')
-        )
-      })
-    )
-  }
-
-  /**
-   * A PARSER_FAILED error that names the parser and the file.
-   *
-   * @param {DeleaturTypes.Parser} parser The parser that failed.
-   * @param {DeleaturTypes.SourceFile} file The file it failed on.
-   * @param {string} reason What went wrong.
-   *
-   * @private
-   */
-  private parserFailed(
-    parser: DeleaturTypes.Parser,
-    file: DeleaturTypes.SourceFile,
-    reason: string,
-  ): DeleaturError {
-    return new DeleaturError(
-      'PARSER_FAILED',
-      `The parser "${parser.name}" failed on ${file.path}: ${reason}`,
-    )
   }
 }

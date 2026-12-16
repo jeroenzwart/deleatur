@@ -13,6 +13,7 @@ const CLASS_SPECIAL_CHARACTER: RegExp = /[\\\]^-]/g
 export default class KeyCatalogue implements Deleatur.Catalogue {
   public keys: ReadonlySet<string>
   public readonly sentences: ReadonlySet<string>
+  public namespaces?: ReadonlyMap<string, ReadonlySet<string>>
   public readonly separators: ReadonlySet<string>
   public readonly keyCharacterClass: string
 
@@ -88,6 +89,19 @@ export default class KeyCatalogue implements Deleatur.Catalogue {
    */
   public withSentences(): this {
     this.keys = new Set([...this.keys, ...this.sentences])
+
+    return this
+  }
+
+  /**
+   * Tell the parsers which keys every namespace has.
+   *
+   * @param {ReadonlyMap<string, ReadonlySet<string>>} namespaces The keys of every namespace.
+   *
+   * @public
+   */
+  public withNamespaces(namespaces: ReadonlyMap<string, ReadonlySet<string>>): this {
+    this.namespaces = namespaces
 
     return this
   }

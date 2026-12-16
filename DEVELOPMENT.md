@@ -67,9 +67,10 @@ src/
   Errors/                DeleaturError
   Locale/                The key catalogue, finding the locale files, and reading and rewriting
                          them: JSON as a whole, YAML, PO and modules through a scanner per format
-  Parser/                The built-in parsers: literal, property, plural, call and directive
+  Parser/                The built-in parsers (literal, property, plural, call, sentence and
+                         directive) and the runner that labels what they find
   Source/                Finds the source files to scan
-  Usage/                 Patterns, and resolving usages into a report
+  Usage/                 Patterns, namespaces, and resolving usages into a report
 eslint/rules/            Project-specific ESLint rules
 test/
   unit/specs/            Unit tests, mirroring src/

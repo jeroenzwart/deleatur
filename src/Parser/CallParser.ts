@@ -1,5 +1,6 @@
 import type { Deleatur } from '@@types/Deleatur'
 import DeleaturError from '@/Errors/DeleaturError'
+import NamespaceReader from '@/Parser/NamespaceReader'
 import PluralParser from '@/Parser/PluralParser'
 import LineLocator from '@/Source/LineLocator'
 import Pattern from '@/Usage/Pattern'
@@ -10,21 +11,27 @@ const UNRECOGNISABLE_CHARACTER: RegExp = /[\s'"`]/
 const INTERPOLATION_START: string = '${'
 const NAMESPACE_SEPARATOR: string = ':'
 
+type Call = { key: string; line: number; namespaces: string[] | undefined }
+type KeysByNamespace = ReadonlyMap<string, ReadonlySet<string>>
+
 /**
  * Reads the keys that the code passes to a translate function, such as `t('menu.home')`. Unlike
  * the literal parser it knows that a string is meant as a key, so it also returns keys that do
- * not exist: those are reported as missing.
+ * not exist: those are reported as missing. In a project with one locale file per namespace it
+ * also tells which namespace a key is read from, when the code shows that.
  */
 export default class CallParser implements Deleatur.Parser {
   public readonly name: string = 'call'
   private readonly call: RegExp
+  private readonly reader: NamespaceReader
 
   /**
    * Create a call parser for the given translate functions.
    *
-   * @param {Deleatur.CallOptions} options The names of the translate functions, such as `t` and `$t`.
+   * @param {Deleatur.CallOptions} options The names of the translate functions, such as `t` and
+   * `$t`, and of the hooks that name a namespace, such as `useTranslation`.
    *
-   * @throws {DeleaturError} CONFIG_INVALID when no function name is given.
+   * @throws {DeleaturError} CONFIG_INVALID when no function name is given, or an option is invalid.
    *
    * @public
    */
@@ -35,29 +42,36 @@ export default class CallParser implements Deleatur.Parser {
   /**
    * Compile the function names into one expression.
    *
-   * @param {Deleatur.CallOptions} options The names of the translate functions.
+   * @param {Deleatur.CallOptions} options The names of the translate functions and the hooks.
    *
-   * @throws {DeleaturError} CONFIG_INVALID when no function name is given.
+   * @throws {DeleaturError} CONFIG_INVALID when no function name is given, or an option is invalid.
    *
    * @public
    */
   public constructor(options: Deleatur.CallOptions) {
     const names: unknown = options?.functions
-    if (
-      Array.isArray(names) === false ||
-      names.length === 0 ||
-      names.some((name: unknown): boolean => typeof name !== 'string' || name.length === 0)
-    ) {
+    if (this.areNames(names) === false || names.length === 0) {
       throw new DeleaturError(
         'CONFIG_INVALID',
         'CallParser needs "functions": a non-empty array of function names.',
       )
     }
 
-    const alternatives: string = (names as string[])
-      .map((name: string): string => Pattern.escape(name))
-      .join('|')
+    const hooks: unknown = options.hooks ?? []
+    const defaultNamespace: unknown = options.defaultNamespace
+    if (
+      this.areNames(hooks) === false ||
+      (defaultNamespace !== undefined && this.areNames([defaultNamespace]) === false)
+    ) {
+      throw new DeleaturError(
+        'CONFIG_INVALID',
+        'CallParser needs "hooks" to be an array of function names and "defaultNamespace" to be a name.',
+      )
+    }
+
+    const alternatives: string = names.map((name: string): string => Pattern.escape(name)).join('|')
     this.call = new RegExp(String.raw`(?<![\w$])(?:${alternatives})${FIRST_ARGUMENT}`, 'g')
+    this.reader = NamespaceReader.create(hooks, options.defaultNamespace)
   }
 
   /**
@@ -69,15 +83,145 @@ export default class CallParser implements Deleatur.Parser {
    * @public
    */
   public parse(file: Deleatur.SourceFile, catalogue: Deleatur.Catalogue): Deleatur.Usage[] {
-    const usages: Deleatur.Usage[] = []
-    for (const match of file.content.matchAll(this.call)) {
-      const key: string | undefined = this.key(match[2] as string, catalogue)
-      if (key !== undefined) {
-        usages.push({ key, line: LineLocator.lineAt(file.content, match.index) })
+    const calls: Call[] = this.calls(file.content, catalogue)
+    const unsure: Set<string> = this.keysOfUnknownNamespace(calls, file.content)
+
+    return calls.flatMap((call: Call): Deleatur.Usage[] =>
+      call.namespaces === undefined || unsure.has(call.key) === true
+        ? [{ key: call.key, line: call.line }]
+        : call.namespaces.map((namespace: string): Deleatur.Usage => ({
+            key: call.key,
+            namespace,
+            line: call.line,
+          })),
+    )
+  }
+
+  /**
+   * Every call that names a key, with the namespaces it can read that key from.
+   *
+   * @param {string} content The file content.
+   * @param {Deleatur.Catalogue} catalogue The keys that exist.
+   *
+   * @private
+   */
+  private calls(content: string, catalogue: Deleatur.Catalogue): Call[] {
+    const keysByNamespace: KeysByNamespace | undefined = catalogue.namespaces
+    const ofFile: string[] | undefined =
+      keysByNamespace === undefined ? undefined : this.reader.ofFile(content)
+    const calls: Call[] = []
+
+    for (const match of content.matchAll(this.call)) {
+      const text: string = match[2] as string
+      const key: string | undefined = this.key(text, catalogue)
+      if (key === undefined) {
+        continue
+      }
+
+      const end: number = match.index + match[0].length
+      calls.push({
+        key,
+        line: LineLocator.lineAt(content, match.index),
+        namespaces:
+          keysByNamespace === undefined
+            ? undefined
+            : this.namespaces(
+                text,
+                key,
+                keysByNamespace,
+                // Behind a closing parenthesis there are no more arguments to read.
+                this.reader.ofCall(match[0].endsWith(')') ? '' : content.slice(end), ofFile),
+              ),
+      })
+    }
+
+    return calls
+  }
+
+  /**
+   * The namespaces a call reads a key from: the one the string names, as in `common:save`, or
+   * else those of the call or the file, as far as they have the key. Undefined when the code
+   * does not show it.
+   *
+   * @param {string} text The string as written.
+   * @param {string} key The key the string names.
+   * @param {KeysByNamespace} keysByNamespace The keys of every namespace.
+   * @param {string[] | undefined} ofCall The namespaces of the call or the file.
+   *
+   * @private
+   */
+  private namespaces(
+    text: string,
+    key: string,
+    keysByNamespace: KeysByNamespace,
+    ofCall: string[] | undefined,
+  ): string[] | undefined {
+    const candidates: string[] =
+      text === key ? (ofCall ?? []) : [text.slice(0, text.length - key.length - 1)]
+    const having: string[] = candidates.filter(
+      (namespace: string): boolean => keysByNamespace.get(namespace)?.has(key) === true,
+    )
+
+    return having.length === 0 ? undefined : having
+  }
+
+  /**
+   * The keys whose namespace is not certain: a call does not show it, or the file names the
+   * key somewhere else than in these calls, where it may be read from another namespace.
+   *
+   * @param {Call[]} calls The calls of the file.
+   * @param {string} content The file content.
+   *
+   * @private
+   */
+  private keysOfUnknownNamespace(calls: Call[], content: string): Set<string> {
+    const counts: Map<string, number> = new Map()
+    const unsure: Set<string> = new Set()
+    for (const call of calls) {
+      counts.set(call.key, (counts.get(call.key) ?? 0) + 1)
+      if (call.namespaces === undefined) {
+        unsure.add(call.key)
       }
     }
 
-    return usages
+    for (const [key, count] of counts) {
+      if (unsure.has(key) === false && this.occurrences(key, content) !== count) {
+        unsure.add(key)
+      }
+    }
+
+    return unsure
+  }
+
+  /**
+   * How often a file names a key, as a whole word.
+   *
+   * @param {string} key A key.
+   * @param {string} content The file content.
+   *
+   * @private
+   */
+  private occurrences(key: string, content: string): number {
+    const word: RegExp = new RegExp(
+      String.raw`(?<![A-Za-z0-9])${Pattern.escape(key)}(?![A-Za-z0-9])`,
+      'g',
+    )
+
+    return [...content.matchAll(word)].length
+  }
+
+  /**
+   * Whether a value is an array of names.
+   *
+   * @param {unknown} value An option of the parser.
+   *
+   * @private
+   */
+  private areNames(value: unknown): value is string[] {
+    return (
+      Array.isArray(value) &&
+      value.every((name: unknown): boolean => typeof name === 'string' && name.length > 0)
+    )
   }
 
   /**

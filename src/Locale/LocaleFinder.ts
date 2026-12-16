@@ -54,7 +54,22 @@ class LocaleFinder {
     return namespaces.map((namespace: string): Locale.Group => ({
       source: LocaleFile.read(join(directory, sourceDirectory, namespace)),
       others: this.read(others.map((name: string): string => join(directory, name, namespace))),
+      ...(isDirectory ? { namespace: this.namespace(namespace) } : {}),
     }))
+  }
+
+  /**
+   * The name of a namespace: the path of its file in the language directory, without extension.
+   *
+   * @param {string} path Path of the file inside the language directory.
+   *
+   * @private
+   */
+  private namespace(path: string): string {
+    return path
+      .slice(0, path.length - extname(path).length)
+      .split(PATH_SEPARATOR)
+      .join('/')
   }
 
   /**

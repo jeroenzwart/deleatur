@@ -60,4 +60,92 @@ describe('@/Parser/CallParser', (): void => {
       expect.objectContaining({ code: 'CONFIG_INVALID' }),
     )
   })
+
+  it('should refuse hooks or a default namespace that are no names', (): void => {
+    expect((): CallParser => CallParser.create({ functions: ['t'], hooks: [''] })).toThrow(
+      expect.objectContaining({ code: 'CONFIG_INVALID' }),
+    )
+    expect((): CallParser => CallParser.create({ functions: ['t'], defaultNamespace: '' })).toThrow(
+      expect.objectContaining({ code: 'CONFIG_INVALID' }),
+    )
+  })
+
+  describe('with namespaces', (): void => {
+    const namespaced: KeyCatalogue = KeyCatalogue.create({
+      title: '1',
+      heading: '2',
+      save: '3',
+    }).withNamespaces(
+      new Map([
+        ['common', new Set(['title', 'save'])],
+        ['home', new Set(['title', 'heading'])],
+      ]),
+    )
+
+    /**
+     * Parse a piece of source code against the keys of two namespaces.
+     *
+     * @param {string} content The source code.
+     * @param {string} defaultNamespace The namespace of a hook that names none.
+     */
+    function parseNamespaced(content: string, defaultNamespace?: string): Deleatur.Usage[] {
+      return CallParser.create({
+        functions: ['t'],
+        hooks: ['useTranslation'],
+        defaultNamespace,
+      }).parse({ path: 'a.tsx', content }, namespaced)
+    }
+
+    it('should give a key the namespace of the hook in its file', (): void => {
+      expect(parseNamespaced("const { t } = useTranslation('home')\nt('title')")).toEqual([
+        { key: 'title', namespace: 'home', line: 2 },
+      ])
+    })
+
+    it('should give a key the namespace that the key or the call names', (): void => {
+      const content: string = [
+        "const { t } = useTranslation('home')",
+        "t('common:save')",
+        "t('title', { ns: 'common' })",
+      ].join('\n')
+
+      expect(parseNamespaced(content)).toEqual([
+        { key: 'save', namespace: 'common', line: 2 },
+        { key: 'title', namespace: 'common', line: 3 },
+      ])
+    })
+
+    it('should give a key every namespace of its file that has it', (): void => {
+      expect(parseNamespaced("useTranslation(['home', 'common'])\nt('title')\nt('save')")).toEqual([
+        { key: 'title', namespace: 'home', line: 2 },
+        { key: 'title', namespace: 'common', line: 2 },
+        { key: 'save', namespace: 'common', line: 3 },
+      ])
+    })
+
+    it('should take the default namespace for a hook that names none', (): void => {
+      expect(parseNamespaced("useTranslation()\nt('title')", 'common')).toEqual([
+        { key: 'title', namespace: 'common', line: 2 },
+      ])
+      expect(parseNamespaced("useTranslation()\nt('title')")).toEqual([{ key: 'title', line: 2 }])
+    })
+
+    it('should name no namespace when it cannot tell which one a key is read from', (): void => {
+      const cases: string[] = [
+        "t('title')",
+        "useTranslation(namespace)\nt('title')",
+        "useTranslation('home')\nt('title', { ns: namespace })",
+        "useTranslation('home')\nt('save')",
+        "useTranslation('home')\nt('title')\nconst keys = ['title']",
+      ]
+
+      for (const content of cases) {
+        expect(
+          parseNamespaced(content).every(
+            (usage: Deleatur.Usage): boolean => usage.namespace === undefined,
+          ),
+        ).toBe(true)
+      }
+    })
+  })
 })

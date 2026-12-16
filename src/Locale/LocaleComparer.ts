@@ -2,9 +2,15 @@ import type { Deleatur } from '@@types/Deleatur'
 import type { Locale } from '@@types/Locale'
 import type LocaleFile from '@/Locale/LocaleFile'
 import PluralParser from '@/Parser/PluralParser'
+import Namespaces from '@/Usage/Namespaces'
 
 type Row = { file: string; keys: string[] }
 type CatalogueOf = (tree: Locale.Tree) => Deleatur.Catalogue
+type KeysOf = (
+  source: Deleatur.Catalogue,
+  other: Deleatur.Catalogue,
+  namespace?: string,
+) => string[]
 
 /**
  * Compares every translation with its source locale file: which keys it lacks, and which keys
@@ -44,15 +50,20 @@ export default class LocaleComparer {
    * count.
    *
    * @param {Locale.Group[]} groups The source locale files with their translations.
-   * @param {string[]} unused The keys no code uses.
+   * @param {string[]} unused The keys no code uses, with their namespace if the project has those.
    *
    * @public
    */
   public untranslated(groups: Locale.Group[], unused: string[]): Deleatur.Untranslated[] {
-    const skipped: Set<string> = new Set(unused)
+    return this.rows(
+      groups,
+      (source: Deleatur.Catalogue, other: Deleatur.Catalogue, namespace?: string): string[] => {
+        const skipped: Set<string> = new Set(Namespaces.own(namespace, unused))
 
-    return this.rows(groups, (source: Deleatur.Catalogue, other: Deleatur.Catalogue): string[] =>
-      this.lacking(source, other).filter((key: string): boolean => skipped.has(key) === false),
+        return this.lacking(source, other).filter(
+          (key: string): boolean => skipped.has(key) === false,
+        )
+      },
     )
   }
 
@@ -73,22 +84,18 @@ export default class LocaleComparer {
    * One row per translation that has keys to report, sorted by file.
    *
    * @param {Locale.Group[]} groups The source locale files with their translations.
-   * @param {(source: Deleatur.Catalogue, other: Deleatur.Catalogue) => string[]} keys The keys
-   * to report for a translation.
+   * @param {KeysOf} keys The keys to report for a translation.
    *
    * @private
    */
-  private rows(
-    groups: Locale.Group[],
-    keys: (source: Deleatur.Catalogue, other: Deleatur.Catalogue) => string[],
-  ): Row[] {
+  private rows(groups: Locale.Group[], keys: KeysOf): Row[] {
     return groups
       .flatMap((group: Locale.Group): Row[] => {
         const source: Deleatur.Catalogue = this.catalogueOf(group.source.tree)
 
         return group.others.map((other: LocaleFile): Row => ({
           file: other.nameIn(this.directory),
-          keys: keys(source, this.catalogueOf(other.tree)),
+          keys: keys(source, this.catalogueOf(other.tree), group.namespace),
         }))
       })
       .filter((row: Row): boolean => row.keys.length > 0)

@@ -88,9 +88,8 @@ Which files `--write` cleans follows from `source`:
 - `source: 'en/common.json'`: the file `common.json` in every language directory, and no other
   file. Other namespaces (`en/home.json`) are left alone.
 - `source: 'en'`, a language directory: every locale file in it and in the directories beneath
-  it (`en/pages/cart.json`), and the file of the same name in every other language directory. The keys of all namespaces count as one set: the parsers do
-  not know which namespace a `t('title')` reads from, so a key stays for as long as any code
-  names a key with that path.
+  it (`en/pages/cart.json`), and the file of the same name in every other language directory.
+  Every file is a namespace with its own keys; see [Namespaces](#namespaces).
 
 With a directory per language, every directory in `locales` counts as a language, so keep only
 language directories there.
@@ -275,6 +274,57 @@ A key that such a call names and the source locale lacks is reported under
 that key exists. A parent (`t('menu')`), a key that has only plural forms, a composed key and a
 string with whitespace are not reported. A method call counts too: `i18n.t('menu.home')`.
 
+## Namespaces
+
+With a language directory as `source`, every locale file in it is a namespace, named after its
+path without the extension: `en/common.json` is `common` and `en/pages/cart.json` is
+`pages/cart`. A key belongs to its namespace. The report writes it as `namespace:key`:
+
+```
+10 keys, 7 used, 3 unused
+
+Unused keys
+  common:nav.legacy
+  home:title
+  home:banner
+```
+
+The code does not always show which namespace it reads a key from, so these rules apply:
+
+- A key that the code names without a namespace counts as used in **every** namespace that has
+  it. That is all the literal parser can find, so with the default parsers the `title` of `home`
+  stays for as long as any code names a `title`.
+- `CallParser` narrows that down. It reads the namespace from the key (`t('common:save')`), from
+  the call (`t('save', { ns: 'common' })`) and, when you name the hooks, from the hook in the
+  same file: after `useTranslation('home')`, a `t('title')` is the `title` of `home`. With a list
+  (`useTranslation(['home', 'common'])`) the key counts for each of those namespaces that has it.
+
+  ```js
+  import { CallParser, LiteralParser } from '@jeroenzwart/deleatur'
+
+  export default {
+    locales: 'public/locales',
+    source: 'en',
+    include: ['src'],
+    parsers: [
+      LiteralParser.create(),
+      CallParser.create({ functions: ['t'], hooks: ['useTranslation'] }),
+    ],
+  }
+  ```
+
+  Add `defaultNamespace: 'translation'` to give a hook without an argument, `useTranslation()`,
+  a namespace.
+
+- When in doubt, a key counts for every namespace again. That is the case when the hook takes
+  its namespace from a variable, when the namespaces of the file do not have the key, and when
+  the file names the key somewhere else than in those calls, as in `const keys = ['title']`.
+  Code that receives `t` from another file has no hook, so its keys count for every namespace.
+
+In an `i18n-keep` comment and in `ignore` you write a key or a pattern with or without its
+namespace: `common:nav.*` keeps those keys of `common`, `nav.*` those of every namespace. The
+report shows the latter as `*:nav.*`.
+
 ## Writing your own parser
 
 A parser is any object with a `name` and a `parse` function. It receives one source file and
@@ -287,8 +337,15 @@ type Parser = {
 }
 
 type SourceFile = { path: string; content: string }
-type Usage = { key: string; line?: number } | { pattern: string; line?: number }
+type Usage =
+  | { key: string; line?: number; namespace?: string }
+  | { pattern: string; line?: number; namespace?: string }
 ```
+
+`namespace` only matters in a project with [namespaces](#namespaces). Without it a usage counts
+for every namespace. Name it only when every use of that key in the file reads from that
+namespace: such a usage replaces what the other parsers found for that key in the same file.
+`catalogue.namespaces` holds the keys of every namespace.
 
 A parser that detects `__('key')` calls:
 
@@ -406,7 +463,8 @@ next-intl, Paraglide, intl-t, typesafe-i18n, i18n-js (YAML) and Lingui (PO).
 
 - Read XLIFF, `<i18n>` blocks in Vue components, or YAML and modules outside the subset
   described under [Locale files](#locale-files).
-- Know which namespace a key is read from.
+- Follow a namespace through the code: a key counts for every namespace when the file that
+  names it does not show the namespace; see [Namespaces](#namespaces).
 - Judge keys that are whole sentences, unless you set `sentences`; see
   [Sentences as keys](#sentences-as-keys).
 - Add missing keys, edit source code, or talk to a translation platform.
@@ -424,7 +482,8 @@ const report = deleatur.analyse()
 deleatur.prune(report.unused, false, report.orphans)
 ```
 
-`analyse()` changes nothing. `prune(keys, true)` is the dry run: it returns what would be removed
+`analyse()` changes nothing. In a project with [namespaces](#namespaces) the keys it reports are
+written as `namespace:key`, and `prune()` expects them that way. `prune(keys, true)` is the dry run: it returns what would be removed
 from each file and writes nothing. Both throw a `DeleaturError`, which has a `code` such as
 `LOCALE_INVALID` and sometimes a `hint`.
 

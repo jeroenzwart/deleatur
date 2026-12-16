@@ -346,8 +346,8 @@ describe('@/Deleatur', (): void => {
       const deleatur: Deleatur = Deleatur.create({ ...config, source: 'en' }, directory.path)
       const report: DeleaturTypes.Report = deleatur.analyse()
 
-      expect(report.keys).toBe(3)
-      expect(report.unused).toEqual(['old'])
+      expect(report.keys).toBe(4)
+      expect(report.unused).toEqual(['common:old', 'home:old'])
       expect(report.untranslated).toEqual([
         { file: 'de/home.json', keys: ['heading'] },
         { file: 'nl/home.json', keys: ['heading'] },
@@ -363,13 +363,39 @@ describe('@/Deleatur', (): void => {
       expect(read('locales/languages.json')).toBe(other)
     })
 
+    it('should judge a key per namespace when a parser tells which namespace the code reads', (): void => {
+      directory.write('src/c.tsx', "const { t } = useTranslation('home')\nt('old')\nt('title')")
+      const deleatur: Deleatur = Deleatur.create(
+        {
+          ...config,
+          source: 'en',
+          parsers: [
+            LiteralParser.create(),
+            CallParser.create({ functions: ['t'], hooks: ['useTranslation'] }),
+          ],
+        },
+        directory.path,
+      )
+      const report: DeleaturTypes.Report = deleatur.analyse()
+
+      expect(report.unused).toEqual(['common:old'])
+      expect(deleatur.prune(report.unused)).toEqual([
+        { file: 'de/home.json', removed: 0 },
+        { file: 'en/common.json', removed: 1 },
+        { file: 'en/home.json', removed: 0 },
+        { file: 'nl/common.json', removed: 1 },
+        { file: 'nl/home.json', removed: 0 },
+      ])
+      expect(read('locales/nl/home.json')).toBe(home)
+    })
+
     it('should also read the locale files in directories beneath the language directory', (): void => {
       directory.write('locales/en/pages/cart.json', '{\n  "old": "Old",\n  "total": "Total"\n}\n')
       directory.write('locales/nl/pages/cart.json', '{\n  "old": "Oud",\n  "total": "Totaal"\n}\n')
       const results: DeleaturTypes.PruneResult[] = Deleatur.create(
         { ...config, source: 'en' },
         directory.path,
-      ).prune(['old'])
+      ).prune(['common:old', 'home:old', 'pages/cart:old'])
 
       expect(results.map((result: DeleaturTypes.PruneResult): string => result.file)).toEqual([
         'de/home.json',
