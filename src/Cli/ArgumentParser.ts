@@ -11,7 +11,8 @@ class ArgumentParser {
    * @param {string[]} argv Command-line arguments (without the executable and script).
    *
    * @throws {TypeError} Will throw an ERR_PARSE_ARGS error for an unknown option or argument.
-   * @throws {DeleaturError} ARGUMENT_INVALID when `--max-unused` is not a whole number.
+   * @throws {DeleaturError} ARGUMENT_INVALID when `--max-unused` is not a whole number, or
+   * `--github` is given together with `--json`.
    *
    * @public
    */
@@ -24,6 +25,7 @@ class ArgumentParser {
         'check-translations'?: boolean
         'max-unused'?: string
         'json'?: boolean
+        'github'?: boolean
         'config'?: string
         'help'?: boolean
       }
@@ -36,11 +38,19 @@ class ArgumentParser {
         'check-translations': { type: 'boolean' },
         'max-unused': { type: 'string' },
         'json': { type: 'boolean' },
+        'github': { type: 'boolean' },
         'config': { type: 'string' },
         'help': { type: 'boolean' },
       },
       strict: true,
     })
+
+    if (parsed.values.json === true && parsed.values.github === true) {
+      throw new DeleaturError(
+        'ARGUMENT_INVALID',
+        '--github cannot be combined with --json: the annotations would break the JSON.',
+      )
+    }
 
     return {
       write: parsed.values.write === true,
@@ -52,6 +62,7 @@ class ArgumentParser {
       checkTranslations: parsed.values['check-translations'] === true,
       maxUnused: this.wholeNumber(parsed.values['max-unused'] ?? '0'),
       json: parsed.values.json === true,
+      github: parsed.values.github === true,
       config: parsed.values.config,
       help: parsed.values.help === true,
     }

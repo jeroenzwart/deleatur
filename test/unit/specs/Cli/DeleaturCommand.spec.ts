@@ -158,6 +158,20 @@ describe('@/Cli/DeleaturCommand', (): void => {
     expect(await run(['--check-translations'])).toBe(1)
   })
 
+  it('should print the findings as GitHub Actions annotations with --github', async (): Promise<void> => {
+    directory.write(
+      'missing.mjs',
+      "export default { locales: 'app/i18n', source: 'en.json', include: ['app'], parsers: [{ name: 'own', parse: () => [{ key: 'MENU.NEW', line: 2 }] }] }",
+    )
+
+    expect(await run(['--github', '--config', 'missing.mjs'])).toBe(0)
+    expect(written(stdout)).toContain('Keys the code uses that the source locale lacks')
+    // The path starts at GITHUB_WORKSPACE when the tests themselves run in GitHub Actions.
+    expect(written(stdout)).toMatch(
+      /\n::error file=[^,]*app\/src\/[^,]+,line=2,title=Missing translation key::/,
+    )
+  })
+
   it('should print the report as JSON with --json', async (): Promise<void> => {
     expect(await run(['--json', '--dry-run'])).toBe(0)
     expect(JSON.parse(written(stdout))).toMatchObject({

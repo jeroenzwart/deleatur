@@ -388,6 +388,7 @@ npx deleatur --check            # exit with 1 when unused keys remain or a used 
 npx deleatur --check-translations   # --check, and fail when a translation lacks a used key
 npx deleatur --max-unused 25    # --check, but allow 25 keys to remain
 npx deleatur --json             # print the report as JSON
+npx deleatur --github           # also print the findings as GitHub Actions annotations
 npx deleatur --config <path>    # use another configuration file
 npx deleatur --help             # show the options
 ```
@@ -457,6 +458,17 @@ them implies `--check`:
 `--json` prints the report as one JSON object instead of text: `keys`, `used`, `unused`,
 `patterns`, `stale`, `missing`, `untranslated` and `orphans`, and with `--write` or `--dry-run`
 also `removed` and `dryRun`. Errors still go to stderr as text.
+
+`--github` prints, below the report, one GitHub Actions annotation per finding that has a place
+in the code: an error for a key the source locale lacks and a warning for a stale `i18n-keep`
+or `ignore` entry. GitHub shows them at their line in the pull request:
+
+```yaml
+- run: npx deleatur --check --github
+```
+
+Unused keys get no annotation: no line of code names them. `--github` cannot be combined with
+`--json`.
 
 The exit code is 0 on success and 1 on an error, such as a missing configuration file.
 

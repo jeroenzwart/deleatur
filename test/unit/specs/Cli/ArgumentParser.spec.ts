@@ -11,6 +11,7 @@ describe('@/Cli/ArgumentParser', (): void => {
       checkTranslations: false,
       maxUnused: 0,
       json: false,
+      github: false,
       config: undefined,
       help: false,
     })
@@ -24,6 +25,7 @@ describe('@/Cli/ArgumentParser', (): void => {
       checkTranslations: false,
       maxUnused: 0,
       json: false,
+      github: false,
       config: 'x.mjs',
       help: false,
     })
@@ -53,6 +55,13 @@ describe('@/Cli/ArgumentParser', (): void => {
         expect.objectContaining({ code: 'ARGUMENT_INVALID' }),
       )
     }
+  })
+
+  it('should read --github, and refuse it together with --json', (): void => {
+    expect(ArgumentParser.parse(['--github']).github).toBe(true)
+    expect((): Cli.Arguments => ArgumentParser.parse(['--github', '--json'])).toThrow(
+      expect.objectContaining({ code: 'ARGUMENT_INVALID' }),
+    )
   })
 
   it('should refuse an unknown option and a stray argument', (): void => {

@@ -8,6 +8,7 @@ export namespace Cli {
     /** How many keys may remain to remove before a check fails. */
     maxUnused: number
     json: boolean
+    github: boolean
     config: string | undefined
     help: boolean
   }

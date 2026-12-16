@@ -1,5 +1,6 @@
 import type { Cli } from '@@types/Cli'
 import type { Deleatur as DeleaturTypes } from '@@types/Deleatur'
+import AnnotationWriter from '@/Cli/AnnotationWriter'
 import ArgumentParser from '@/Cli/ArgumentParser'
 import ReportWriter from '@/Cli/ReportWriter'
 import ConfigLoader from '@/Config/ConfigLoader'
@@ -17,6 +18,7 @@ Options:
   --check-translations   --check, and exit with 1 when a translation lacks a key the code uses
   --max-unused <n>       --check, but allow n keys to remain
   --json                 print the report as JSON
+  --github               also print the findings as GitHub Actions annotations
   --config <path>        configuration file (default: deleatur.config.mjs, .js or .cjs)
   --help                 show this help
 `
@@ -94,6 +96,15 @@ export default class DeleaturCommand {
         ? ReportWriter.json(report, results, parsed.dryRun)
         : ReportWriter.write(report, results, parsed.dryRun),
     )
+    if (parsed.github === true) {
+      process.stdout.write(
+        AnnotationWriter.write(
+          report,
+          loaded.root,
+          process.env.GITHUB_WORKSPACE ?? this.workingDirectory,
+        ),
+      )
+    }
 
     return parsed.check === true && this.fails(report, parsed) ? 1 : 0
   }
