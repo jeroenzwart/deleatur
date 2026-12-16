@@ -131,6 +131,22 @@ describe('@/Cli/DeleaturCommand', (): void => {
     expect(written(stdout)).toContain('MENU.NEW  app/src/')
   })
 
+  it('should print the report as JSON with --json', async (): Promise<void> => {
+    expect(await run(['--json', '--dry-run'])).toBe(0)
+    expect(JSON.parse(written(stdout))).toMatchObject({
+      keys: 7,
+      used: 5,
+      unused: ['HOURS.OLD', 'DEAD.KEY'],
+      missing: [],
+      untranslated: [],
+      removed: [
+        { file: 'en.json', removed: 2 },
+        { file: 'nl.json', removed: 1 },
+      ],
+      dryRun: true,
+    })
+  })
+
   it('should fail without a config file', async (): Promise<void> => {
     const empty: TemporaryDirectory = TemporaryDirectory.create()
     const exitCode: number = await DeleaturCommand.create([], empty.path).run()

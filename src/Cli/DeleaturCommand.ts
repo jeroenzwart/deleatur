@@ -14,6 +14,7 @@ Options:
   --write           remove the unused keys from every locale file
   --dry-run         show what --write would remove from each locale file, change nothing
   --check           exit with 1 when unused keys remain or the code uses a key that is missing
+  --json            print the report as JSON
   --config <path>   configuration file (default: deleatur.config.mjs, .js or .cjs)
   --help            show this help
 `
@@ -86,7 +87,11 @@ export default class DeleaturCommand {
     const results: DeleaturTypes.PruneResult[] | undefined = prunes
       ? deleatur.prune(report.unused, parsed.dryRun)
       : undefined
-    process.stdout.write(ReportWriter.write(report, results, parsed.dryRun))
+    process.stdout.write(
+      parsed.json === true
+        ? ReportWriter.json(report, results, parsed.dryRun)
+        : ReportWriter.write(report, results, parsed.dryRun),
+    )
 
     return parsed.check === true && this.fails(report, parsed) ? 1 : 0
   }

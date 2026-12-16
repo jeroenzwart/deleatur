@@ -58,6 +58,34 @@ class ReportWriter {
   }
 
   /**
+   * Render a report as JSON, for other tools. With prune results it also says what was removed.
+   *
+   * @param {Deleatur.Report} report The report of an analysis.
+   * @param {Deleatur.PruneResult[]} results What was removed, when `--write` or `--dry-run` ran.
+   * @param {boolean} dryRun Whether the results are of a dry run.
+   *
+   * @public
+   */
+  public json(
+    report: Deleatur.Report,
+    results?: Deleatur.PruneResult[],
+    dryRun: boolean = false,
+  ): string {
+    const output: Record<string, unknown> = {
+      keys: report.keys,
+      used: report.keys - report.unused.length,
+      unused: report.unused,
+      patterns: report.patterns,
+      stale: report.stale,
+      missing: report.missing,
+      untranslated: report.untranslated,
+      ...(results === undefined ? {} : { removed: results, dryRun }),
+    }
+
+    return `${JSON.stringify(output, null, 2)}\n`
+  }
+
+  /**
    * The line with the totals.
    *
    * @param {Deleatur.Report} report The report of an analysis.

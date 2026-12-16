@@ -17,6 +17,7 @@ class ArgumentParser {
         'write'?: boolean
         'dry-run'?: boolean
         'check'?: boolean
+        'json'?: boolean
         'config'?: string
         'help'?: boolean
       }
@@ -26,6 +27,7 @@ class ArgumentParser {
         'write': { type: 'boolean' },
         'dry-run': { type: 'boolean' },
         'check': { type: 'boolean' },
+        'json': { type: 'boolean' },
         'config': { type: 'string' },
         'help': { type: 'boolean' },
       },
@@ -36,6 +38,7 @@ class ArgumentParser {
       write: parsed.values.write === true,
       dryRun: parsed.values['dry-run'] === true,
       check: parsed.values.check === true,
+      json: parsed.values.json === true,
       config: parsed.values.config,
       help: parsed.values.help === true,
     }

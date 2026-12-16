@@ -298,6 +298,7 @@ npx deleatur                    # report, change nothing
 npx deleatur --write            # remove the unused keys from every locale file
 npx deleatur --dry-run          # show what --write would remove from each file, change nothing
 npx deleatur --check            # exit with 1 when unused keys remain or a used key is missing
+npx deleatur --json             # print the report as JSON
 npx deleatur --config <path>    # use another configuration file
 npx deleatur --help             # show the options
 ```
@@ -335,7 +336,7 @@ anywhere, and where the pattern comes from. A pattern that keeps many keys is wh
 can hide; the cure is to write those keys out in the code.
 
 The last section counts, per locale file, the keys of its source file that are in use and that
-it lacks. A plural form does not count when the file has another form of
+it lacks; `--json` names them. A plural form does not count when the file has another form of
 that key, because not every language has the same forms.
 
 `--write` removes each unused key from every locale file that has it and, in nested files,
@@ -352,6 +353,10 @@ fail. Given together with `--write`, it wins: nothing is written.
 `--check` is for CI. It makes the exit code 1 when the code uses a key that the source locale
 lacks, or when unused keys remain: after a real `--write` they do not. Keys missing from other
 locale files do not fail the check.
+
+`--json` prints the report as one JSON object instead of text: `keys`, `used`, `unused`,
+`patterns`, `stale`, `missing` and `untranslated`, and with `--write` or `--dry-run` also
+`removed` and `dryRun`. Errors still go to stderr as text.
 
 The exit code is 0 on success and 1 on an error, such as a missing configuration file.
 
@@ -370,7 +375,6 @@ next-intl, Paraglide, intl-t and typesafe-i18n.
 - Remove keys that exist only in a locale file other than the source.
 - Judge keys that contain whitespace or quotes, such as whole sentences used as keys (the usual
   `msgid` in a PO file). They are never reported and never removed.
-- Print machine-readable output.
 - Add missing keys, edit source code, or talk to a translation platform.
 
 ## Programmatic use

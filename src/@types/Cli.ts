@@ -3,6 +3,7 @@ export namespace Cli {
     write: boolean
     dryRun: boolean
     check: boolean
+    json: boolean
     config: string | undefined
     help: boolean
   }

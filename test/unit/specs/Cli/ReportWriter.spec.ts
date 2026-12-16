@@ -82,4 +82,19 @@ describe('@/Cli/ReportWriter', (): void => {
     )
     expect(text).toContain('Keys missing from other locale files\n  2  nl.json\n')
   })
+
+  it('should write the report as JSON, with what was removed once keys are removed', (): void => {
+    const analysed: Record<string, unknown> = JSON.parse(ReportWriter.json(report))
+    const pruned: Record<string, unknown> = JSON.parse(
+      ReportWriter.json(report, [{ file: 'en.json', removed: 2 }], true),
+    )
+
+    expect(analysed).toEqual({ ...report, used: 5 })
+    expect(pruned).toEqual({
+      ...report,
+      used: 5,
+      removed: [{ file: 'en.json', removed: 2 }],
+      dryRun: true,
+    })
+  })
 })

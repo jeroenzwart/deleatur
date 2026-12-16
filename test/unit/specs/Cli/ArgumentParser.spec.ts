@@ -8,6 +8,7 @@ describe('@/Cli/ArgumentParser', (): void => {
       write: false,
       dryRun: false,
       check: false,
+      json: false,
       config: undefined,
       help: false,
     })
@@ -18,6 +19,7 @@ describe('@/Cli/ArgumentParser', (): void => {
       write: true,
       dryRun: false,
       check: false,
+      json: false,
       config: 'x.mjs',
       help: false,
     })
@@ -25,8 +27,9 @@ describe('@/Cli/ArgumentParser', (): void => {
     expect(ArgumentParser.parse(['--dry-run']).dryRun).toBe(true)
   })
 
-  it('should read --check', (): void => {
+  it('should read --check and --json', (): void => {
     expect(ArgumentParser.parse(['--check']).check).toBe(true)
+    expect(ArgumentParser.parse(['--json']).json).toBe(true)
   })
 
   it('should refuse an unknown option and a stray argument', (): void => {
