@@ -87,6 +87,24 @@ describe('@/Source/SourceFileFinder', (): void => {
     expect(paths()).toEqual(['app/a.ts', 'app/c.ts', 'app/linked/b.ts'])
   })
 
+  it('should also return files with an extension the configuration adds', (): void => {
+    directory.write('app/a.ts', '')
+    directory.write('app/page.svelte', '')
+    directory.write('app/layout.astro', '')
+    directory.write('app/notes.txt', '')
+    const files: Deleatur.SourceFile[] = SourceFileFinder.find(directory.path, {
+      include: ['app'],
+      locales: 'app/i18n',
+      extensions: ['svelte', '.astro'],
+    })
+
+    expect(files.map((file: Deleatur.SourceFile): string => file.path)).toEqual([
+      'app/a.ts',
+      'app/layout.astro',
+      'app/page.svelte',
+    ])
+  })
+
   it('should skip the locale directory when it is named by another path', (): void => {
     directory.write('app/a.ts', '')
     directory.write('app/i18n/en.json', '{}')

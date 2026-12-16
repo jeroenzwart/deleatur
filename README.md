@@ -68,14 +68,15 @@ export default {
 }
 ```
 
-| Field     | Required | Meaning                                                                                                                            |
-| --------- | -------- | ---------------------------------------------------------------------------------------------------------------------------------- |
-| `locales` | yes      | Directory with the locale files: one file per language, or one directory per language.                                             |
-| `source`  | yes      | What defines which keys exist, inside `locales`: a file (`en.json`, `en/common.json`) or a language directory (`en`).              |
-| `include` | yes      | Directories with source code. The locale directory and `node_modules` are always skipped.                                          |
-| `exclude` | no       | Skip files whose project-relative path contains an entry; `*` matches any run of characters. Example: `['.spec.', 'legacy/*.js']`. |
-| `ignore`  | no       | Keys that are never reported or removed: exact keys, or patterns with `*`. Example: `['LEGAL.*', 'APP.NAME']`.                     |
-| `parsers` | no       | The parsers to run. Default: the literal parser. The `i18n-keep` directive is always read.                                         |
+| Field        | Required | Meaning                                                                                                                            |
+| ------------ | -------- | ---------------------------------------------------------------------------------------------------------------------------------- |
+| `locales`    | yes      | Directory with the locale files: one file per language, or one directory per language.                                             |
+| `source`     | yes      | What defines which keys exist, inside `locales`: a file (`en.json`, `en/common.json`) or a language directory (`en`).              |
+| `include`    | yes      | Directories with source code. The locale directory and `node_modules` are always skipped.                                          |
+| `exclude`    | no       | Skip files whose project-relative path contains an entry; `*` matches any run of characters. Example: `['.spec.', 'legacy/*.js']`. |
+| `extensions` | no       | File extensions to scan besides the built-in ones. Example: `['svelte', 'astro']`.                                                 |
+| `ignore`     | no       | Keys that are never reported or removed: exact keys, or patterns with `*`. Example: `['LEGAL.*', 'APP.NAME']`.                     |
+| `parsers`    | no       | The parsers to run. Default: the literal parser. The `i18n-keep` directive is always read.                                         |
 
 Paths are relative to the configuration file.
 
@@ -94,7 +95,8 @@ With a directory per language, every directory in `locales` counts as a language
 language directories there.
 
 Files with these extensions are scanned: `ts`, `tsx`, `mts`, `cts`, `js`, `jsx`, `mjs`, `cjs`,
-`vue`, `json`, `html`. Use `exclude` to leave out tests: a key that only a test uses is unused.
+`vue`, `json`, `html`, and those in `extensions`. Use `exclude` to leave out tests: a key that
+only a test uses is unused.
 
 ## Locale files
 

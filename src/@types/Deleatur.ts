@@ -15,6 +15,8 @@ export namespace Deleatur {
     include: string[]
     /** Skip files whose project-relative path contains an entry; `*` matches any run of characters. */
     exclude?: string[]
+    /** File extensions to scan besides the built-in ones, without the dot: `['svelte', 'astro']`. */
+    extensions?: string[]
     /**
      * Keys that are never reported or removed, whatever the code does: an exact key, or a pattern
      * in which `*` stands for one or more characters.

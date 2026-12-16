@@ -4,9 +4,9 @@ import Pattern from '@/Usage/Pattern'
 import { readdirSync, readFileSync, realpathSync, statSync, type Stats } from 'node:fs'
 import { join, relative, resolve, sep } from 'node:path'
 
-type Scope = Pick<Deleatur.Config, 'include' | 'locales' | 'exclude'>
+type Scope = Pick<Deleatur.Config, 'include' | 'locales' | 'exclude' | 'extensions'>
 
-const SOURCE_EXTENSION: RegExp = /\.(ts|tsx|mts|cts|js|jsx|mjs|cjs|vue|json|html)$/
+const SOURCE_EXTENSIONS: string[] = 'ts tsx mts cts js jsx mjs cjs vue json html'.split(' ')
 const SKIPPED_DIRECTORY: string = 'node_modules'
 
 class SourceFileFinder {
@@ -14,7 +14,8 @@ class SourceFileFinder {
    * Read every source file under the include directories, sorted by path.
    *
    * @param {string} root Absolute path of the project root.
-   * @param {Scope} scope The include directories, the locale directory and the exclude entries.
+   * @param {Scope} scope The include directories, the locale directory, the exclude entries and
+   *   the extra file extensions.
    *
    * @throws {DeleaturError} SOURCE_UNREADABLE when a directory or file cannot be read.
    *
@@ -27,11 +28,16 @@ class SourceFileFinder {
       (entry: string): RegExp => new RegExp(Pattern.escape(entry).replaceAll('\\*', '.*'), 's'),
     )
 
+    const extensions: string[] = [...SOURCE_EXTENSIONS, ...(scope.extensions ?? [])].map(
+      (extension: string): string => Pattern.escape(extension.replace(/^\./, '')),
+    )
+    const source: RegExp = new RegExp(`\\.(${extensions.join('|')})$`)
+
     return scope.include
       .flatMap((directory: string): string[] =>
         this.walk(resolve(root, directory), localesPath, visited),
       )
-      .filter((file: string): boolean => SOURCE_EXTENSION.test(file))
+      .filter((file: string): boolean => source.test(file))
       .map((file: string): string => relative(root, file).split(sep).join('/'))
       .filter((path: string): boolean =>
         excluded.every((entry: RegExp): boolean => entry.test(path) === false),

@@ -36,8 +36,6 @@ These layouts and formats are common, and deleatur does not handle them:
   as one set; see `i18next-namespaces`. The parsers do not know which namespace a `t('title')`
   reads from, so a key stays in use for as long as any file names a key with that path, in
   whatever namespace.
-- **Source files with another extension**, such as `.svelte` and `.astro`. They are not scanned,
-  so a key that is only used there is reported as unused.
 - **YAML and PO locale files.** Deleatur reads them, and no example shows it; the unit tests do.
 - **Locale files in another format**: XLIFF (Angular's built-in i18n), `<i18n>` blocks inside Vue
   components, and the FormatJS extraction format, in which every message is an object with a

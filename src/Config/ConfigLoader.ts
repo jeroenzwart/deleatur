@@ -107,6 +107,12 @@ class ConfigLoader {
     if (candidate.exclude !== undefined && this.isFilledStringArray(candidate.exclude) === false) {
       throw this.invalid('"exclude" must be an array of non-empty strings.')
     }
+    if (
+      candidate.extensions !== undefined &&
+      this.isFilledStringArray(candidate.extensions) === false
+    ) {
+      throw this.invalid('"extensions" must be an array of file extensions.')
+    }
     if (candidate.ignore !== undefined && this.isFilledStringArray(candidate.ignore) === false) {
       throw this.invalid('"ignore" must be an array of keys or patterns.')
     }
