@@ -2,11 +2,14 @@ import type { Cli } from '@@types/Cli'
 import type { Deleatur as DeleaturTypes } from '@@types/Deleatur'
 import AnnotationWriter from '@/Cli/AnnotationWriter'
 import ArgumentParser from '@/Cli/ArgumentParser'
+import CodeQualityWriter from '@/Cli/CodeQualityWriter'
 import IssueCollector from '@/Cli/IssueCollector'
 import ReportWriter from '@/Cli/ReportWriter'
 import ConfigLoader from '@/Config/ConfigLoader'
 import Deleatur from '@/Deleatur'
 import DeleaturError from '@/Errors/DeleaturError'
+import { mkdirSync, writeFileSync } from 'node:fs'
+import { dirname, resolve } from 'node:path'
 
 const USAGE: string = `Usage: deleatur [options]
 
@@ -20,6 +23,7 @@ Options:
   --max-unused <n>       --check, but allow n keys to remain
   --json                 print the report as JSON
   --github               also print the findings as GitHub Actions annotations
+  --gitlab <path>        also write the findings as a GitLab Code Quality report
   --config <path>        configuration file (default: deleatur.config.mjs, .js or .cjs)
   --help                 show this help
 `
@@ -97,22 +101,39 @@ export default class DeleaturCommand {
         ? ReportWriter.json(report, results, parsed.dryRun)
         : ReportWriter.write(report, results, parsed.dryRun),
     )
-    if (parsed.github === true) {
-      process.stdout.write(
-        AnnotationWriter.write(
-          this.issues(deleatur, report, parsed),
-          loaded.root,
-          process.env.GITHUB_WORKSPACE ?? this.workingDirectory,
-        ),
-      )
-    }
+    this.publish(this.issues(deleatur, report, parsed), loaded.root, parsed)
 
     return parsed.check === true && this.fails(report, parsed) ? 1 : 0
   }
 
   /**
-   * The findings that have a place in a file. After a real `--write` the keys that could be
-   * removed are gone, so only the other findings are left.
+   * Hand the issues to GitHub, as annotations on stdout, and to GitLab, as a report file.
+   *
+   * @param {Cli.Issue[]} issues The findings that have a place in a file.
+   * @param {string} root Directory that the files of the issues are relative to.
+   * @param {Cli.Arguments} parsed The parsed arguments.
+   *
+   * @private
+   */
+  private publish(issues: Cli.Issue[], root: string, parsed: Cli.Arguments): void {
+    if (parsed.github === true) {
+      process.stdout.write(
+        AnnotationWriter.write(issues, root, process.env.GITHUB_WORKSPACE ?? this.workingDirectory),
+      )
+    }
+    if (parsed.gitlab !== undefined) {
+      const path: string = resolve(this.workingDirectory, parsed.gitlab)
+      mkdirSync(dirname(path), { recursive: true })
+      writeFileSync(
+        path,
+        CodeQualityWriter.write(issues, root, process.env.CI_PROJECT_DIR ?? this.workingDirectory),
+      )
+    }
+  }
+
+  /**
+   * The findings that have a place in a file; none when no option asks for them. After a real
+   * `--write` the keys that could be removed are gone, so only the other findings are left.
    *
    * @param {Deleatur} deleatur The deleatur of the project.
    * @param {DeleaturTypes.Report} report The report of the analysis.
@@ -125,6 +146,10 @@ export default class DeleaturCommand {
     report: DeleaturTypes.Report,
     parsed: Cli.Arguments,
   ): Cli.Issue[] {
+    if (parsed.github === false && parsed.gitlab === undefined) {
+      return []
+    }
+
     const removed: boolean = parsed.write === true && parsed.dryRun === false
 
     return IssueCollector.collect(report, removed ? [] : deleatur.places(report))

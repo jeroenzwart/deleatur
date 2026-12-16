@@ -26,6 +26,7 @@ class ArgumentParser {
         'max-unused'?: string
         'json'?: boolean
         'github'?: boolean
+        'gitlab'?: string
         'config'?: string
         'help'?: boolean
       }
@@ -39,6 +40,7 @@ class ArgumentParser {
         'max-unused': { type: 'string' },
         'json': { type: 'boolean' },
         'github': { type: 'boolean' },
+        'gitlab': { type: 'string' },
         'config': { type: 'string' },
         'help': { type: 'boolean' },
       },
@@ -63,6 +65,7 @@ class ArgumentParser {
       maxUnused: this.wholeNumber(parsed.values['max-unused'] ?? '0'),
       json: parsed.values.json === true,
       github: parsed.values.github === true,
+      gitlab: parsed.values.gitlab,
       config: parsed.values.config,
       help: parsed.values.help === true,
     }

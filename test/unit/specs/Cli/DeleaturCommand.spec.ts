@@ -176,6 +176,20 @@ describe('@/Cli/DeleaturCommand', (): void => {
     )
   })
 
+  it('should write a GitLab Code Quality report with --gitlab', async (): Promise<void> => {
+    expect(await run(['--gitlab', 'out/quality.json', '--json'])).toBe(0)
+
+    const entries: Record<string, unknown>[] = JSON.parse(
+      readFileSync(join(directory.path, 'out/quality.json'), 'utf-8'),
+    )
+
+    expect(entries.map((entry: Record<string, unknown>): unknown => entry.description)).toEqual([
+      'No code uses the key "HOURS.OLD".',
+      'No code uses the key "DEAD.KEY".',
+    ])
+    expect(JSON.parse(written(stdout))).toMatchObject({ keys: 7 })
+  })
+
   it('should print the report as JSON with --json', async (): Promise<void> => {
     expect(await run(['--json', '--dry-run'])).toBe(0)
     expect(JSON.parse(written(stdout))).toMatchObject({

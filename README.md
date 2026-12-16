@@ -416,6 +416,7 @@ npx deleatur --check-translations   # --check, and fail when a translation lacks
 npx deleatur --max-unused 25    # --check, but allow 25 keys to remain
 npx deleatur --json             # print the report as JSON
 npx deleatur --github           # also print the findings as GitHub Actions annotations
+npx deleatur --gitlab <path>    # also write the findings as a GitLab Code Quality report
 npx deleatur --config <path>    # use another configuration file
 npx deleatur --help             # show the options
 ```
@@ -500,6 +501,20 @@ in a file. GitHub shows them at their line in the pull request:
 
 GitHub shows at most 10 errors and 10 warnings per step; the report above them is complete.
 `--github` cannot be combined with `--json`.
+
+`--gitlab <path>` writes the same findings as a
+[Code Quality report](https://docs.gitlab.com/ci/testing/code_quality/), which GitLab shows in
+the merge request: a missing key as `major`, the others as `minor`. A stale `ignore` entry has
+no line in a file and is left out. It can be combined with every other option:
+
+```yaml
+deleatur:
+  script: npx deleatur --check --gitlab gl-code-quality-report.json
+  artifacts:
+    when: always
+    reports:
+      codequality: gl-code-quality-report.json
+```
 
 The exit code is 0 on success and 1 on an error, such as a missing configuration file.
 

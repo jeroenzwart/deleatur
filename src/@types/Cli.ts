@@ -22,6 +22,8 @@ export namespace Cli {
     maxUnused: number
     json: boolean
     github: boolean
+    /** Path of the GitLab Code Quality report to write, if one is asked for. */
+    gitlab: string | undefined
     config: string | undefined
     help: boolean
   }

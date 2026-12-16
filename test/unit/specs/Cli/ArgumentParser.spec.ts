@@ -12,6 +12,7 @@ describe('@/Cli/ArgumentParser', (): void => {
       maxUnused: 0,
       json: false,
       github: false,
+      gitlab: undefined,
       config: undefined,
       help: false,
     })
@@ -26,6 +27,7 @@ describe('@/Cli/ArgumentParser', (): void => {
       maxUnused: 0,
       json: false,
       github: false,
+      gitlab: undefined,
       config: 'x.mjs',
       help: false,
     })
@@ -55,6 +57,10 @@ describe('@/Cli/ArgumentParser', (): void => {
         expect.objectContaining({ code: 'ARGUMENT_INVALID' }),
       )
     }
+  })
+
+  it('should read the path of --gitlab', (): void => {
+    expect(ArgumentParser.parse(['--gitlab', 'quality.json']).gitlab).toBe('quality.json')
   })
 
   it('should read --github, and refuse it together with --json', (): void => {
