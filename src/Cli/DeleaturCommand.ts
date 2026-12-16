@@ -11,9 +11,9 @@ const USAGE: string = `Usage: deleatur [options]
 Reports the translation keys that no code uses. Changes nothing unless --write is given.
 
 Options:
-  --write           remove the unused keys from every locale file
+  --write           remove the unused keys from every locale file, and the keys only one has
   --dry-run         show what --write would remove from each locale file, change nothing
-  --check           exit with 1 when unused keys remain or the code uses a key that is missing
+  --check           exit with 1 when keys remain to remove or the code uses a key that is missing
   --json            print the report as JSON
   --config <path>   configuration file (default: deleatur.config.mjs, .js or .cjs)
   --help            show this help
@@ -83,9 +83,9 @@ export default class DeleaturCommand {
     const deleatur: Deleatur = Deleatur.create(loaded.config, loaded.root)
     const report: DeleaturTypes.Report = deleatur.analyse()
     const prunes: boolean =
-      (parsed.write === true || parsed.dryRun === true) && report.unused.length > 0
+      (parsed.write === true || parsed.dryRun === true) && this.removable(report) > 0
     const results: DeleaturTypes.PruneResult[] | undefined = prunes
-      ? deleatur.prune(report.unused, parsed.dryRun)
+      ? deleatur.prune(report.unused, parsed.dryRun, report.orphans)
       : undefined
     process.stdout.write(
       parsed.json === true
@@ -97,7 +97,8 @@ export default class DeleaturCommand {
   }
 
   /**
-   * Whether a check fails: the code uses a key that is missing, or unused keys remain.
+   * Whether a check fails: the code uses a key that is missing, or keys remain that `--write`
+   * removes.
    *
    * @param {DeleaturTypes.Report} report The report of the analysis.
    * @param {Cli.Arguments} parsed The parsed arguments.
@@ -107,7 +108,21 @@ export default class DeleaturCommand {
   private fails(report: DeleaturTypes.Report, parsed: Cli.Arguments): boolean {
     const removes: boolean = parsed.write === true && parsed.dryRun === false
 
-    return report.missing.length > 0 || (report.unused.length > 0 && removes === false)
+    return report.missing.length > 0 || (this.removable(report) > 0 && removes === false)
+  }
+
+  /**
+   * How many keys `--write` removes: the unused keys, and those only another locale file has.
+   *
+   * @param {DeleaturTypes.Report} report The report of the analysis.
+   *
+   * @private
+   */
+  private removable(report: DeleaturTypes.Report): number {
+    return report.orphans.reduce(
+      (total: number, row: DeleaturTypes.Orphaned): number => total + row.keys.length,
+      report.unused.length,
+    )
   }
 
   /**

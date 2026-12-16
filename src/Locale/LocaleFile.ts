@@ -6,7 +6,7 @@ import PoScanner from '@/Locale/PoScanner'
 import SpanDocument from '@/Locale/SpanDocument'
 import YamlScanner from '@/Locale/YamlScanner'
 import { accessSync, constants, readFileSync, writeFileSync } from 'node:fs'
-import { extname } from 'node:path'
+import { extname, relative, sep } from 'node:path'
 
 const BYTE_ORDER_MARK: string = '﻿'
 const JSON_EXTENSION: string = '.json'
@@ -93,6 +93,17 @@ export default class LocaleFile {
     this.byteOrderMark = text.startsWith(BYTE_ORDER_MARK) ? BYTE_ORDER_MARK : ''
     this.document = this.parse(text.slice(this.byteOrderMark.length))
     this.tree = this.document.tree
+  }
+
+  /**
+   * The name of the file in reports: its path inside the locale directory, with `/` separators.
+   *
+   * @param {string} directory Absolute path of the locale directory.
+   *
+   * @public
+   */
+  public nameIn(directory: string): string {
+    return relative(directory, this.path).split(sep).join('/')
   }
 
   /**

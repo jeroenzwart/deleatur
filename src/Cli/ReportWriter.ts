@@ -48,6 +48,13 @@ class ReportWriter {
           row.file,
         ]),
       ),
+      this.section(
+        'Keys that only another locale file has',
+        report.orphans.map((row: Deleatur.Orphaned): string[] => [
+          String(row.keys.length),
+          row.file,
+        ]),
+      ),
       this.closing(report, results, dryRun),
     ]
 
@@ -79,6 +86,7 @@ class ReportWriter {
       stale: report.stale,
       missing: report.missing,
       untranslated: report.untranslated,
+      orphans: report.orphans,
       ...(results === undefined ? {} : { removed: results, dryRun }),
     }
 
@@ -162,7 +170,7 @@ class ReportWriter {
         })
     }
 
-    return report.unused.length === 0 ? [] : [ADVICE]
+    return report.unused.length === 0 && report.orphans.length === 0 ? [] : [ADVICE]
   }
 }
 

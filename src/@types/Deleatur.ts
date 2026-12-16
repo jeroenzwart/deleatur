@@ -67,7 +67,9 @@ export namespace Deleatur {
     stale: StaleEntry[]
     missing: MissingKey[]
   }
-  export type Report = UsageReport & { untranslated: Untranslated[] }
+  /** The keys that a locale file has and its source locale lacks. */
+  export type Orphaned = { file: string; keys: string[] }
+  export type Report = UsageReport & { untranslated: Untranslated[]; orphans: Orphaned[] }
 
   export type PruneResult = { file: string; removed: number }
   export type LoadedConfig = { root: string; config: Config }

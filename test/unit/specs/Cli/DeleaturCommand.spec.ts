@@ -114,6 +114,18 @@ describe('@/Cli/DeleaturCommand', (): void => {
     expect(written(stdout)).toContain('7 keys, 5 used, 2 unused')
   })
 
+  it('should remove the keys that only another locale file has with --write', async (): Promise<void> => {
+    directory.write('app/i18n/nl.json', '{\n  "HOURS.TITLE": "Uren",\n  "GONE.KEY": "Weg"\n}\n')
+
+    expect(await run(['--check'])).toBe(1)
+    expect(await run(['--write'])).toBe(0)
+    expect(written(stdout)).toContain('Keys that only another locale file has\n  1  nl.json')
+    expect(written(stdout)).toContain('Removed 1 key from nl.json')
+    expect(readFileSync(join(directory.path, 'app/i18n/nl.json'), 'utf-8')).toBe(
+      '{\n  "HOURS.TITLE": "Uren"\n}\n',
+    )
+  })
+
   it('should exit with 1 for --check while unused keys remain', async (): Promise<void> => {
     expect(await run(['--check'])).toBe(1)
     expect(await run(['--check', '--dry-run'])).toBe(1)

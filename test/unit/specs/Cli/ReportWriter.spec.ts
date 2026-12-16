@@ -14,6 +14,7 @@ describe('@/Cli/ReportWriter', (): void => {
     stale: [{ entry: 'GONE.*', origin: 'app/src/stale.ts:1' }],
     missing: [],
     untranslated: [],
+    orphans: [],
   }
 
   it('should write the summary, the unused keys, the patterns and the stale entries', (): void => {
@@ -65,6 +66,7 @@ describe('@/Cli/ReportWriter', (): void => {
       stale: [],
       missing: [],
       untranslated: [],
+      orphans: [],
     })
 
     expect(clean).toBe('3 keys, 3 used, 0 unused\n')
@@ -75,12 +77,26 @@ describe('@/Cli/ReportWriter', (): void => {
       ...report,
       missing: [{ key: 'MENU.NEW', origin: 'app/src/menu.ts:4' }],
       untranslated: [{ file: 'nl.json', keys: ['HOURS.TITLE', 'RULES.#MAX'] }],
+      orphans: [{ file: 'de.json', keys: ['GONE.KEY'] }],
     })
 
     expect(text).toContain(
       'Keys the code uses that the source locale lacks\n  MENU.NEW  app/src/menu.ts:4\n',
     )
     expect(text).toContain('Keys missing from other locale files\n  2  nl.json\n')
+    expect(text).toContain('Keys that only another locale file has\n  1  de.json\n')
+  })
+
+  it('should advise --write when only another locale file has keys to lose', (): void => {
+    const text: string = ReportWriter.write({
+      ...report,
+      unused: [],
+      orphans: [{ file: 'de.json', keys: ['GONE.KEY'] }],
+    })
+
+    expect(text).toEndWith(
+      'Run "deleatur --write" to remove the unused keys from every locale file.\n',
+    )
   })
 
   it('should write the report as JSON, with what was removed once keys are removed', (): void => {

@@ -295,7 +295,7 @@ and the source locale lacks is reported as missing, so return only what the code
 
 ```bash
 npx deleatur                    # report, change nothing
-npx deleatur --write            # remove the unused keys from every locale file
+npx deleatur --write            # remove the unused keys, and the keys only one locale file has
 npx deleatur --dry-run          # show what --write would remove from each file, change nothing
 npx deleatur --check            # exit with 1 when unused keys remain or a used key is missing
 npx deleatur --json             # print the report as JSON
@@ -328,6 +328,9 @@ Keys the code uses that the source locale lacks
 Keys missing from other locale files
   2  nl.json
 
+Keys that only another locale file has
+  1  de.json
+
 Run "deleatur --write" to remove the unused keys from every locale file.
 ```
 
@@ -335,12 +338,14 @@ The patterns section shows, per pattern, how many keys it keeps that are not wri
 anywhere, and where the pattern comes from. A pattern that keeps many keys is where dead keys
 can hide; the cure is to write those keys out in the code.
 
-The last section counts, per locale file, the keys of its source file that are in use and that
-it lacks; `--json` names them. A plural form does not count when the file has another form of
-that key, because not every language has the same forms.
+The last two sections compare every other locale file with its source file, and count the keys;
+`--json` names them. A key is missing when the source has it, the code uses it and the file
+lacks it. A key that only the other file has is a leftover: the source file says which keys
+exist, so `--write` removes it. A plural form counts in neither section when the other side has
+another form of that key, because not every language has the same forms.
 
-`--write` removes each unused key from every locale file that has it and, in nested files,
-removes parents that end up empty. It asks for no confirmation: review the change in
+`--write` removes each unused key from every locale file that has it, and from each other locale
+file the keys its source file lacks. In nested files it removes parents that end up empty. It asks for no confirmation: review the change in
 your own diff. A locale file from which nothing is removed is not written. A file that is
 written keeps its indentation, key order and final newline. When a locale file that would lose a
 key cannot be written back exactly (minified JSON, CRLF line endings, unusual spacing), deleatur
@@ -351,12 +356,12 @@ per locale file, such as `Would remove 2 keys from en.json`, and fails where `--
 fail. Given together with `--write`, it wins: nothing is written.
 
 `--check` is for CI. It makes the exit code 1 when the code uses a key that the source locale
-lacks, or when unused keys remain: after a real `--write` they do not. Keys missing from other
-locale files do not fail the check.
+lacks, or when keys remain that `--write` removes: after a real `--write` they do not. Keys
+missing from other locale files do not fail the check.
 
 `--json` prints the report as one JSON object instead of text: `keys`, `used`, `unused`,
-`patterns`, `stale`, `missing` and `untranslated`, and with `--write` or `--dry-run` also
-`removed` and `dryRun`. Errors still go to stderr as text.
+`patterns`, `stale`, `missing`, `untranslated` and `orphans`, and with `--write` or `--dry-run`
+also `removed` and `dryRun`. Errors still go to stderr as text.
 
 The exit code is 0 on success and 1 on an error, such as a missing configuration file.
 
@@ -372,7 +377,6 @@ next-intl, Paraglide, intl-t, typesafe-i18n, i18n-js (YAML) and Lingui (PO).
 - Read XLIFF, `<i18n>` blocks in Vue components, or YAML and modules outside the subset
   described under [Locale files](#locale-files).
 - Know which namespace a key is read from.
-- Remove keys that exist only in a locale file other than the source.
 - Judge keys that contain whitespace or quotes, such as whole sentences used as keys (the usual
   `msgid` in a PO file). They are never reported and never removed.
 - Add missing keys, edit source code, or talk to a translation platform.
@@ -387,7 +391,7 @@ const deleatur = Deleatur.create(
   process.cwd(),
 )
 const report = deleatur.analyse()
-deleatur.prune(report.unused)
+deleatur.prune(report.unused, false, report.orphans)
 ```
 
 `analyse()` changes nothing. `prune(keys, true)` is the dry run: it returns what would be removed
@@ -403,7 +407,7 @@ const config: DeleaturTypes.Config = { locales: 'i18n', source: 'en.json', inclu
 ```
 
 `DeleaturTypes.Parser`, `DeleaturTypes.Usage` and `DeleaturTypes.Report` are there as well. A
-report holds `keys`, `unused`, `patterns`, `stale`, `missing` and `untranslated`.
+report holds `keys`, `unused`, `patterns`, `stale`, `missing`, `untranslated` and `orphans`.
 
 ## Development
 

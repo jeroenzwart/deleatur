@@ -215,6 +215,19 @@ describe('@/Deleatur', (): void => {
       expect(read('app/i18n/nl.json')).toBe('{"DEAD.KEY":"x"}')
     })
 
+    it('should report and remove the keys that only another locale file has', (): void => {
+      directory.write('app/i18n/nl.json', '{\n  "HOURS.TITLE": "Uren",\n  "GONE.KEY": "Weg"\n}\n')
+      const deleatur: Deleatur = Deleatur.create(flat, directory.path)
+      const report: DeleaturTypes.Report = deleatur.analyse()
+
+      expect(report.orphans).toEqual([{ file: 'nl.json', keys: ['GONE.KEY'] }])
+      expect(deleatur.prune([], false, report.orphans)).toEqual([
+        { file: 'en.json', removed: 0 },
+        { file: 'nl.json', removed: 1 },
+      ])
+      expect(read('app/i18n/nl.json')).toBe('{\n  "HOURS.TITLE": "Uren"\n}\n')
+    })
+
     it('should refuse to analyse when no source file is found', (): void => {
       const deleatur: Deleatur = Deleatur.create({ ...flat, include: ['app/i18n'] }, directory.path)
 
@@ -398,7 +411,7 @@ describe('@/Deleatur', (): void => {
         'locales/en.yml',
         'en:\n  title: Title\n  old: Old\n  item_one: One item\n  item_other: Items\n',
       )
-      directory.write('locales/ja.yml', 'ja:\n  title: T\n  old: O\n  item_other: I\n')
+      directory.write('locales/ja.yml', 'ja:\n  title: T\n  old: O\n  item_many: I\n')
       directory.write('locales/nl.yml', 'nl:\n  old: Oud\n')
       directory.write('locales/notes.json', notes)
       directory.write('src/a.ts', "t('title')\nt('item', { count })\nt('fresh')")
@@ -412,6 +425,7 @@ describe('@/Deleatur', (): void => {
       expect(report.untranslated).toEqual([
         { file: 'nl.yml', keys: ['title', 'item_one', 'item_other'] },
       ])
+      expect(report.orphans).toEqual([])
     })
 
     it('should clean the files of the format of the source, and no other', (): void => {
@@ -424,7 +438,7 @@ describe('@/Deleatur', (): void => {
         { file: 'ja.yml', removed: 1 },
         { file: 'nl.yml', removed: 1 },
       ])
-      expect(read('locales/ja.yml')).toBe('ja:\n  title: T\n  item_other: I\n')
+      expect(read('locales/ja.yml')).toBe('ja:\n  title: T\n  item_many: I\n')
       expect(read('locales/nl.yml')).toBe('nl:\n')
       expect(read('locales/notes.json')).toBe(notes)
     })

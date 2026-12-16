@@ -2,14 +2,14 @@ import type { Deleatur as DeleaturTypes } from '@@types/Deleatur'
 import type { Locale } from '@@types/Locale'
 import DeleaturError from '@/Errors/DeleaturError'
 import KeyCatalogue from '@/Locale/KeyCatalogue'
+import LocaleComparer from '@/Locale/LocaleComparer'
 import type LocaleFile from '@/Locale/LocaleFile'
 import LocaleFinder from '@/Locale/LocaleFinder'
 import DirectiveParser from '@/Parser/DirectiveParser'
 import LiteralParser from '@/Parser/LiteralParser'
-import PluralParser from '@/Parser/PluralParser'
 import SourceFileFinder from '@/Source/SourceFileFinder'
 import UsageResolver from '@/Usage/UsageResolver'
-import { relative, resolve, sep } from 'node:path'
+import { resolve } from 'node:path'
 
 const DIRECTIVE_PARSER: string = DirectiveParser.create().name
 const IGNORE_ORIGIN: string = 'configuration'
@@ -57,7 +57,8 @@ export default class Deleatur {
 
   /**
    * Find out which keys of the source locale no code uses, which keys the code uses that the
-   * source locale lacks, and which keys the other locale files lack. Changes nothing.
+   * source locale lacks, and which keys the other locale files lack or have alone. Changes
+   * nothing.
    *
    * @throws {DeleaturError} LOCALE_UNREADABLE, LOCALE_INVALID, SOURCE_UNREADABLE, PARSER_FAILED
    *
@@ -93,7 +94,13 @@ export default class Deleatur {
       catalogue,
     )
 
-    return { ...usage, untranslated: this.untranslated(groups, usage.unused) }
+    const comparer: LocaleComparer = LocaleComparer.create(this.localesPath())
+
+    return {
+      ...usage,
+      untranslated: comparer.untranslated(groups, usage.unused),
+      orphans: comparer.orphans(groups),
+    }
   }
 
   /**
@@ -102,20 +109,30 @@ export default class Deleatur {
    *
    * @param {string[]} unused The keys to remove, as reported by `analyse()`.
    * @param {boolean} dryRun Only count what would be removed.
+   * @param {DeleaturTypes.Orphaned[]} orphans The keys to remove from one locale file only, as
+   * reported by `analyse()`.
    *
    * @throws {DeleaturError} LOCALE_UNREADABLE, LOCALE_INVALID, LOCALE_LAYOUT_UNSUPPORTED, LOCALE_UNWRITABLE
    *
    * @public
    */
-  public prune(unused: string[], dryRun: boolean = false): DeleaturTypes.PruneResult[] {
+  public prune(
+    unused: string[],
+    dryRun: boolean = false,
+    orphans: DeleaturTypes.Orphaned[] = [],
+  ): DeleaturTypes.PruneResult[] {
+    const own: Map<string, string[]> = new Map(
+      orphans.map((row: DeleaturTypes.Orphaned): [string, string[]] => [row.file, row.keys]),
+    )
     const files: LocaleFile[] = this.groups()
       .flatMap((group: Locale.Group): LocaleFile[] => [group.source, ...group.others])
       .sort((left: LocaleFile, right: LocaleFile): number => (left.path < right.path ? -1 : 1))
     const results: DeleaturTypes.PruneResult[] = files.map(
-      (file: LocaleFile): DeleaturTypes.PruneResult => ({
-        file: this.name(file),
-        removed: file.remove(unused),
-      }),
+      (file: LocaleFile): DeleaturTypes.PruneResult => {
+        const name: string = file.nameIn(this.localesPath())
+
+        return { file: name, removed: file.remove([...unused, ...(own.get(name) ?? [])]) }
+      },
     )
 
     files.forEach((file: LocaleFile, index: number): void => {
@@ -152,55 +169,6 @@ export default class Deleatur {
    */
   private groups(): Locale.Group[] {
     return LocaleFinder.find(this.localesPath(), this.config.source)
-  }
-
-  /**
-   * The name of a locale file in reports: its path inside the locale directory.
-   *
-   * @param {LocaleFile} file The locale file.
-   *
-   * @private
-   */
-  private name(file: LocaleFile): string {
-    return relative(this.localesPath(), file.path).split(sep).join('/')
-  }
-
-  /**
-   * Per translation, the keys of its source file that it lacks. A key that is unused does not
-   * count, and neither does a plural form of a key the translation has another form of: not
-   * every language has the same forms.
-   *
-   * @param {Locale.Group[]} groups The source locale files with their translations.
-   * @param {string[]} unused The keys no code uses.
-   *
-   * @private
-   */
-  private untranslated(groups: Locale.Group[], unused: string[]): DeleaturTypes.Untranslated[] {
-    const skipped: Set<string> = new Set(unused)
-
-    return groups
-      .flatMap((group: Locale.Group): DeleaturTypes.Untranslated[] => {
-        const keys: string[] = [...KeyCatalogue.create(group.source.tree).keys].filter(
-          (key: string): boolean => skipped.has(key) === false,
-        )
-
-        return group.others.map((other: LocaleFile): DeleaturTypes.Untranslated => {
-          const translated: KeyCatalogue = KeyCatalogue.create(other.tree)
-
-          return {
-            file: this.name(other),
-            keys: keys.filter(
-              (key: string): boolean =>
-                translated.has(key) === false &&
-                PluralParser.hasForms(PluralParser.base(key) ?? '', translated) === false,
-            ),
-          }
-        })
-      })
-      .filter((row: DeleaturTypes.Untranslated): boolean => row.keys.length > 0)
-      .sort((left: DeleaturTypes.Untranslated, right: DeleaturTypes.Untranslated): number =>
-        left.file < right.file ? -1 : 1,
-      )
   }
 
   /**
