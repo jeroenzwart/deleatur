@@ -13,7 +13,7 @@ describe('@/Usage/UsageResolver', (): void => {
   })
 
   it('should report the keys no finding covers, in catalogue order', (): void => {
-    const report: Deleatur.Report = UsageResolver.resolve(
+    const report: Deleatur.UsageReport = UsageResolver.resolve(
       [
         { parser: 'literal', origin: 'a.ts:1', key: 'HOURS.TITLE' },
         { parser: 'literal', origin: 'a.ts:2', pattern: 'MENU.ITEM.*' },
@@ -26,7 +26,7 @@ describe('@/Usage/UsageResolver', (): void => {
   })
 
   it('should count per pattern the keys that are not written out, with the first origin', (): void => {
-    const report: Deleatur.Report = UsageResolver.resolve(
+    const report: Deleatur.UsageReport = UsageResolver.resolve(
       [
         { parser: 'literal', origin: 'a.ts:1', key: 'MENU.ITEM.HOME' },
         { parser: 'literal', origin: 'a.ts:2', pattern: 'MENU.ITEM.*' },
@@ -44,7 +44,7 @@ describe('@/Usage/UsageResolver', (): void => {
   })
 
   it('should report directive entries that match no key as stale', (): void => {
-    const report: Deleatur.Report = UsageResolver.resolve(
+    const report: Deleatur.UsageReport = UsageResolver.resolve(
       [
         { parser: 'directive', origin: 'a.ts:1', pattern: 'RULES.#*' },
         { parser: 'directive', origin: 'a.ts:2', pattern: 'GONE.*' },
@@ -58,5 +58,19 @@ describe('@/Usage/UsageResolver', (): void => {
       { entry: 'GONE.*', origin: 'a.ts:2' },
       { entry: 'GONE.KEY', origin: 'a.ts:3' },
     ])
+  })
+
+  it('should report a key that a parser names and the catalogue lacks as missing, once', (): void => {
+    const report: Deleatur.UsageReport = UsageResolver.resolve(
+      [
+        { parser: 'call', origin: 'a.ts:1', key: 'MENU.NEW' },
+        { parser: 'call', origin: 'b.ts:2', key: 'MENU.NEW' },
+        { parser: 'call', origin: 'a.ts:3', key: 'HOURS.TITLE' },
+        { parser: 'directive', origin: 'a.ts:4', key: 'GONE.KEY' },
+      ],
+      catalogue,
+    )
+
+    expect(report.missing).toEqual([{ key: 'MENU.NEW', origin: 'a.ts:1' }])
   })
 })

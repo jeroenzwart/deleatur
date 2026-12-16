@@ -37,6 +37,17 @@ class ReportWriter {
         'Stale i18n-keep and ignore entries',
         report.stale.map((row: Deleatur.StaleEntry): string[] => [row.entry, row.origin]),
       ),
+      this.section(
+        'Keys the code uses that the source locale lacks',
+        report.missing.map((row: Deleatur.MissingKey): string[] => [row.key, row.origin]),
+      ),
+      this.section(
+        'Keys missing from other locale files',
+        report.untranslated.map((row: Deleatur.Untranslated): string[] => [
+          String(row.keys.length),
+          row.file,
+        ]),
+      ),
       this.closing(report, results, dryRun),
     ]
 

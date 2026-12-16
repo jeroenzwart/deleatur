@@ -12,6 +12,8 @@ describe('@/Cli/ReportWriter', (): void => {
       { pattern: 'RULES.#*', protects: 1, origin: 'app/src/errors.ts:1' },
     ],
     stale: [{ entry: 'GONE.*', origin: 'app/src/stale.ts:1' }],
+    missing: [],
+    untranslated: [],
   }
 
   it('should write the summary, the unused keys, the patterns and the stale entries', (): void => {
@@ -56,8 +58,28 @@ describe('@/Cli/ReportWriter', (): void => {
   })
 
   it('should write only the summary when there is nothing to report', (): void => {
-    const clean: string = ReportWriter.write({ keys: 3, unused: [], patterns: [], stale: [] })
+    const clean: string = ReportWriter.write({
+      keys: 3,
+      unused: [],
+      patterns: [],
+      stale: [],
+      missing: [],
+      untranslated: [],
+    })
 
     expect(clean).toBe('3 keys, 3 used, 0 unused\n')
+  })
+
+  it('should write the keys the source locale lacks and count those other files lack', (): void => {
+    const text: string = ReportWriter.write({
+      ...report,
+      missing: [{ key: 'MENU.NEW', origin: 'app/src/menu.ts:4' }],
+      untranslated: [{ file: 'nl.json', keys: ['HOURS.TITLE', 'RULES.#MAX'] }],
+    })
+
+    expect(text).toContain(
+      'Keys the code uses that the source locale lacks\n  MENU.NEW  app/src/menu.ts:4\n',
+    )
+    expect(text).toContain('Keys missing from other locale files\n  2  nl.json\n')
   })
 })

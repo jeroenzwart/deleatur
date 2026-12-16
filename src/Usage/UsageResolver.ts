@@ -15,7 +15,10 @@ class UsageResolver {
    *
    * @public
    */
-  public resolve(findings: Deleatur.Finding[], catalogue: Deleatur.Catalogue): Deleatur.Report {
+  public resolve(
+    findings: Deleatur.Finding[],
+    catalogue: Deleatur.Catalogue,
+  ): Deleatur.UsageReport {
     const writtenOut: Set<string> = this.writtenOutKeys(findings)
     const entries: PatternEntry[] = this.patternEntries(findings)
     const unused: string[] = []
@@ -34,7 +37,34 @@ class UsageResolver {
       unused,
       patterns: this.patternReports(entries),
       stale: this.staleEntries(findings, catalogue),
+      missing: this.missingKeys(findings, catalogue),
     }
+  }
+
+  /**
+   * The keys that a parser names and the catalogue lacks, each with its first origin. A declared
+   * key that does not exist is stale, not missing.
+   *
+   * @param {Deleatur.Finding[]} findings Every usage found.
+   * @param {Deleatur.Catalogue} catalogue The keys that exist.
+   *
+   * @private
+   */
+  private missingKeys(
+    findings: Deleatur.Finding[],
+    catalogue: Deleatur.Catalogue,
+  ): Deleatur.MissingKey[] {
+    const missing: Map<string, Deleatur.MissingKey> = new Map()
+    for (const finding of findings) {
+      if ('key' in finding === false || finding.parser === DIRECTIVE_PARSER) {
+        continue
+      }
+      if (catalogue.has(finding.key) === false && missing.has(finding.key) === false) {
+        missing.set(finding.key, { key: finding.key, origin: finding.origin })
+      }
+    }
+
+    return [...missing.values()]
   }
 
   /**

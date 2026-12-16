@@ -49,18 +49,25 @@ export namespace Deleatur {
   }
 
   export type PropertyOptions = { accessors: string[] }
+  export type CallOptions = { functions: string[] }
 
   /** A usage with the parser that found it and `path:line` (or `path`) as origin. */
   export type Finding = Usage & { parser: string; origin: string }
 
   export type PatternReport = { pattern: string; protects: number; origin: string }
   export type StaleEntry = { entry: string; origin: string }
-  export type Report = {
+  /** A key that the code names and the source locale lacks. */
+  export type MissingKey = { key: string; origin: string }
+  /** The keys of the source locale that another locale file lacks. */
+  export type Untranslated = { file: string; keys: string[] }
+  export type UsageReport = {
     keys: number
     unused: string[]
     patterns: PatternReport[]
     stale: StaleEntry[]
+    missing: MissingKey[]
   }
+  export type Report = UsageReport & { untranslated: Untranslated[] }
 
   export type PruneResult = { file: string; removed: number }
   export type LoadedConfig = { root: string; config: Config }

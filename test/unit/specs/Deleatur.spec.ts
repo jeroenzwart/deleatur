@@ -1,6 +1,8 @@
 import type { Deleatur as DeleaturTypes } from '@@types/Deleatur'
 import Deleatur from '@/Deleatur'
+import CallParser from '@/Parser/CallParser'
 import LiteralParser from '@/Parser/LiteralParser'
+import PluralParser from '@/Parser/PluralParser'
 import PropertyParser from '@/Parser/PropertyParser'
 import { fixturePath } from '#test/helpers/Fixtures'
 import TemporaryDirectory from '#test/helpers/TemporaryDirectory'
@@ -333,6 +335,10 @@ describe('@/Deleatur', (): void => {
 
       expect(report.keys).toBe(3)
       expect(report.unused).toEqual(['old'])
+      expect(report.untranslated).toEqual([
+        { file: 'de/home.json', keys: ['heading'] },
+        { file: 'nl/home.json', keys: ['heading'] },
+      ])
       expect(deleatur.prune(report.unused)).toEqual([
         { file: 'de/home.json', removed: 1 },
         { file: 'en/common.json', removed: 1 },
@@ -359,6 +365,11 @@ describe('@/Deleatur', (): void => {
       locales: 'locales',
       source: 'en.yml',
       include: ['src'],
+      parsers: [
+        LiteralParser.create(),
+        PluralParser.create(),
+        CallParser.create({ functions: ['t'] }),
+      ],
     }
     const notes: string = '{\n  "old": "Another format, so not a translation of en.yml"\n}\n'
 
@@ -371,6 +382,16 @@ describe('@/Deleatur', (): void => {
       directory.write('locales/nl.yml', 'nl:\n  old: Oud\n')
       directory.write('locales/notes.json', notes)
       directory.write('src/a.ts', "t('title')\nt('item', { count })\nt('fresh')")
+    })
+
+    it('should keep plural forms, and report missing keys and incomplete translations', (): void => {
+      const report: DeleaturTypes.Report = Deleatur.create(config, directory.path).analyse()
+
+      expect(report.unused).toEqual(['old'])
+      expect(report.missing).toEqual([{ key: 'fresh', origin: 'src/a.ts:3' }])
+      expect(report.untranslated).toEqual([
+        { file: 'nl.yml', keys: ['title', 'item_one', 'item_other'] },
+      ])
     })
 
     it('should clean the files of the format of the source, and no other', (): void => {
@@ -408,6 +429,7 @@ describe('@/Deleatur', (): void => {
       const report: DeleaturTypes.Report = deleatur.analyse()
 
       expect(report.unused).toEqual(['old'])
+      expect(report.untranslated).toEqual([])
       expect(deleatur.prune(report.unused)).toEqual([
         { file: 'en.ts', removed: 1 },
         { file: 'nl.ts', removed: 1 },

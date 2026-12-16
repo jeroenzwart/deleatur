@@ -224,6 +224,27 @@ export default {
 }
 ```
 
+## The call parser and missing keys
+
+The literal parser cannot tell whether a string that is not a key was meant as one. `CallParser`
+can: it reads the first argument of the translate functions you name.
+
+```js
+import { CallParser, LiteralParser } from '@jeroenzwart/deleatur'
+
+export default {
+  locales: 'src/locales',
+  source: 'en.json',
+  include: ['src'],
+  parsers: [LiteralParser.create(), CallParser.create({ functions: ['t', '$t'] })],
+}
+```
+
+A key that such a call names and the source locale lacks is reported under
+`Keys the code uses that the source locale lacks`. `t('common:save')` is read as `save` when
+that key exists. A parent (`t('menu')`), a key that has only plural forms, a composed key and a
+string with whitespace are not reported. A method call counts too: `i18n.t('menu.home')`.
+
 ## Writing your own parser
 
 A parser is any object with a `name` and a `parse` function. It receives one source file and
@@ -267,7 +288,8 @@ The catalogue offers `has(key)`, `isParent(path)`, `keys`, `separators` and
 `keyCharacterClass` (the body of a regular-expression character class that matches one key
 character). `parsers` replaces the default, so list `LiteralParser.create()` as well when you
 want both. A parser that throws, or returns something else, stops the run before anything is
-written. The name `directive` is taken by the `i18n-keep` parser.
+written. The name `directive` is taken by the `i18n-keep` parser. A key that a parser returns
+and the source locale lacks is reported as missing, so return only what the code means as a key.
 
 ## Command line
 
@@ -298,12 +320,22 @@ Patterns protecting keys that are not written out
 Stale i18n-keep and ignore entries
   GONE.*  app/src/stale.ts:1
 
+Keys the code uses that the source locale lacks
+  MENU.NEW  app/src/menu.ts:4
+
+Keys missing from other locale files
+  2  nl.json
+
 Run "deleatur --write" to remove the unused keys from every locale file.
 ```
 
 The patterns section shows, per pattern, how many keys it keeps that are not written out
 anywhere, and where the pattern comes from. A pattern that keeps many keys is where dead keys
 can hide; the cure is to write those keys out in the code.
+
+The last section counts, per locale file, the keys of its source file that are in use and that
+it lacks. A plural form does not count when the file has another form of
+that key, because not every language has the same forms.
 
 `--write` removes each unused key from every locale file that has it and, in nested files,
 removes parents that end up empty. It asks for no confirmation: review the change in
@@ -330,12 +362,11 @@ next-intl, Paraglide, intl-t and typesafe-i18n.
 - Read XLIFF, `<i18n>` blocks in Vue components, or YAML and modules outside the subset
   described under [Locale files](#locale-files).
 - Know which namespace a key is read from.
-- Find keys that the code uses but the locale files lack.
 - Remove keys that exist only in a locale file other than the source.
 - Judge keys that contain whitespace or quotes, such as whole sentences used as keys (the usual
   `msgid` in a PO file). They are never reported and never removed.
 - Fail a CI run when unused keys exist, or print machine-readable output.
-- Edit source code, or talk to a translation platform.
+- Add missing keys, edit source code, or talk to a translation platform.
 
 ## Programmatic use
 
@@ -362,7 +393,8 @@ import type { DeleaturTypes } from '@jeroenzwart/deleatur'
 const config: DeleaturTypes.Config = { locales: 'i18n', source: 'en.json', include: ['src'] }
 ```
 
-`DeleaturTypes.Parser`, `DeleaturTypes.Usage` and `DeleaturTypes.Report` are there as well.
+`DeleaturTypes.Parser`, `DeleaturTypes.Usage` and `DeleaturTypes.Report` are there as well. A
+report holds `keys`, `unused`, `patterns`, `stale`, `missing` and `untranslated`.
 
 ## Development
 

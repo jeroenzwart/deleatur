@@ -6,6 +6,7 @@ import type LocaleFile from '@/Locale/LocaleFile'
 import LocaleFinder from '@/Locale/LocaleFinder'
 import DirectiveParser from '@/Parser/DirectiveParser'
 import LiteralParser from '@/Parser/LiteralParser'
+import PluralParser from '@/Parser/PluralParser'
 import SourceFileFinder from '@/Source/SourceFileFinder'
 import UsageResolver from '@/Usage/UsageResolver'
 import { relative, resolve, sep } from 'node:path'
@@ -55,7 +56,8 @@ export default class Deleatur {
   }
 
   /**
-   * Find out which keys of the source locale no code uses. Changes nothing.
+   * Find out which keys of the source locale no code uses, which keys the code uses that the
+   * source locale lacks, and which keys the other locale files lack. Changes nothing.
    *
    * @throws {DeleaturError} LOCALE_UNREADABLE, LOCALE_INVALID, SOURCE_UNREADABLE, PARSER_FAILED
    *
@@ -86,7 +88,12 @@ export default class Deleatur {
         ),
     )
 
-    return UsageResolver.resolve([...findings, ...this.ignored()], catalogue)
+    const usage: DeleaturTypes.UsageReport = UsageResolver.resolve(
+      [...findings, ...this.ignored()],
+      catalogue,
+    )
+
+    return { ...usage, untranslated: this.untranslated(groups, usage.unused) }
   }
 
   /**
@@ -156,6 +163,44 @@ export default class Deleatur {
    */
   private name(file: LocaleFile): string {
     return relative(this.localesPath(), file.path).split(sep).join('/')
+  }
+
+  /**
+   * Per translation, the keys of its source file that it lacks. A key that is unused does not
+   * count, and neither does a plural form of a key the translation has another form of: not
+   * every language has the same forms.
+   *
+   * @param {Locale.Group[]} groups The source locale files with their translations.
+   * @param {string[]} unused The keys no code uses.
+   *
+   * @private
+   */
+  private untranslated(groups: Locale.Group[], unused: string[]): DeleaturTypes.Untranslated[] {
+    const skipped: Set<string> = new Set(unused)
+
+    return groups
+      .flatMap((group: Locale.Group): DeleaturTypes.Untranslated[] => {
+        const keys: string[] = [...KeyCatalogue.create(group.source.tree).keys].filter(
+          (key: string): boolean => skipped.has(key) === false,
+        )
+
+        return group.others.map((other: LocaleFile): DeleaturTypes.Untranslated => {
+          const translated: KeyCatalogue = KeyCatalogue.create(other.tree)
+
+          return {
+            file: this.name(other),
+            keys: keys.filter(
+              (key: string): boolean =>
+                translated.has(key) === false &&
+                PluralParser.hasForms(PluralParser.base(key) ?? '', translated) === false,
+            ),
+          }
+        })
+      })
+      .filter((row: DeleaturTypes.Untranslated): boolean => row.keys.length > 0)
+      .sort((left: DeleaturTypes.Untranslated, right: DeleaturTypes.Untranslated): number =>
+        left.file < right.file ? -1 : 1,
+      )
   }
 
   /**
