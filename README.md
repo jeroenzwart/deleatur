@@ -611,6 +611,21 @@ deleatur:
 
 The exit code is 0 on success and 1 on an error, such as a missing configuration file.
 
+## In VS Code
+
+[editor/vscode](editor/vscode) holds a small extension that marks the findings in the editor:
+an unused or orphan key in its locale file, a missing key where the code names it. It starts in
+a workspace with a `deleatur.config` file, runs the `deleatur` that the project has installed,
+and looks again each time a file is saved. When deleatur fails, the reason is in the "Deleatur"
+output channel.
+
+The extension is not in the marketplace. To try it, link the folder into the extensions of
+VS Code and restart it:
+
+```bash
+ln -s "$PWD/editor/vscode" ~/.vscode/extensions/deleatur-vscode
+```
+
 ## Examples
 
 [`examples/`](examples/) holds one small project per popular i18n library, each with its

@@ -1,0 +1,19 @@
+{
+  "name": "deleatur-vscode",
+  "displayName": "Deleatur",
+  "description": "Marks the translation keys that deleatur reports: unused, missing and orphan keys.",
+  "version": "0.0.0",
+  "publisher": "jeroenzwart",
+  "private": true,
+  "license": "MIT",
+  "engines": {
+    "vscode": "^1.90.0"
+  },
+  "categories": [
+    "Linters"
+  ],
+  "main": "./extension.js",
+  "activationEvents": [
+    "workspaceContains:deleatur.config.{mjs,js,cjs}"
+  ]
+}

@@ -13,6 +13,7 @@ export default tseslint.config(
       'coverage/**',
       'test/fixtures/**',
       'examples/**',
+      'editor/**',
       '.remember/**',
       '.superpowers/**',
     ],
