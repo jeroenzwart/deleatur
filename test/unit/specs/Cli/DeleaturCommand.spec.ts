@@ -195,6 +195,20 @@ describe('@/Cli/DeleaturCommand', (): void => {
     expect(written(stderr)).toStartWith('deleatur: BASELINE_INVALID: ')
   })
 
+  it('should report the keys with the same text with --duplicates', async (): Promise<void> => {
+    directory.write(
+      'app/i18n/en.json',
+      '{\n  "MENU.ITEM.HOME": "Home",\n  "HOURS.TITLE": "Home"\n}\n',
+    )
+
+    expect(await run([])).toBe(0)
+    expect(written(stdout)).not.toContain('Keys with the same text')
+    expect(await run(['--duplicates'])).toBe(0)
+    expect(written(stdout)).toContain(
+      'Keys with the same text\n  "Home"  MENU.ITEM.HOME, HOURS.TITLE\n',
+    )
+  })
+
   it('should write a GitLab Code Quality report with --gitlab', async (): Promise<void> => {
     expect(await run(['--gitlab', 'out/quality.json', '--json'])).toBe(0)
 

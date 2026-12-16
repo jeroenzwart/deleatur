@@ -87,6 +87,21 @@ describe('@/Cli/ReportWriter', (): void => {
     expect(text).toContain('Keys that only another locale file has\n  1  de.json\n')
   })
 
+  it('should write the keys with the same text when they are given', (): void => {
+    const duplicates: Deleatur.Duplicate[] = [
+      { text: 'Save', keys: ['form.save', 'menu.save'] },
+      { text: 'A\nB', keys: ['a', 'b'] },
+    ]
+
+    expect(ReportWriter.write(report, undefined, false, duplicates)).toContain(
+      '\n\nKeys with the same text\n  "Save"  form.save, menu.save\n  "A\\nB"  a, b\n\n',
+    )
+    expect(JSON.parse(ReportWriter.json(report, undefined, false, duplicates)).duplicates).toEqual(
+      duplicates,
+    )
+    expect(JSON.parse(ReportWriter.json(report))).not.toHaveProperty('duplicates')
+  })
+
   it('should advise --write when only another locale file has keys to lose', (): void => {
     const text: string = ReportWriter.write({
       ...report,

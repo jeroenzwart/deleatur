@@ -24,6 +24,7 @@ export namespace Cli {
     baseline: string | undefined
     /** Path to write a baseline to, if that is asked for. */
     writeBaseline: string | undefined
+    duplicates: boolean
     json: boolean
     github: boolean
     /** Path of the GitLab Code Quality report to write, if one is asked for. */

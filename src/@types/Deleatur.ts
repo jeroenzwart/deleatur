@@ -101,6 +101,9 @@ export namespace Deleatur {
    */
   export type Place = { kind: 'unused' | 'orphan'; key: string; file: string; line: number }
 
+  /** A text that more than one key of the source locale has. */
+  export type Duplicate = { text: string; keys: string[] }
+
   export type PruneResult = { file: string; removed: number }
   export type LoadedConfig = { root: string; config: Config }
 

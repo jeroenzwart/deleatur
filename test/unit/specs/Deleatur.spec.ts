@@ -436,6 +436,46 @@ describe('@/Deleatur', (): void => {
     })
   })
 
+  describe('with texts that occur more than once', (): void => {
+    it('should tell which used keys of the source locale have the same text', (): void => {
+      directory.write(
+        'i18n/en.json',
+        JSON.stringify({
+          form: { save: 'Save', cancel: 'Cancel', title: '' },
+          menu: { save: 'Save', close: 'Cancel', old: 'Save', empty: '' },
+          page: { save: 'Save', only: 'Once', list: ['Save'] },
+        }),
+      )
+      directory.write(
+        'src/a.ts',
+        'form.save form.cancel form.title menu.save menu.close menu.empty page.save page.only page.list',
+      )
+      const deleatur: Deleatur = Deleatur.create(
+        { locales: 'i18n', source: 'en.json', include: ['src'] },
+        directory.path,
+      )
+
+      expect(deleatur.duplicates(deleatur.analyse())).toEqual([
+        { text: 'Save', keys: ['form.save', 'menu.save', 'page.save'] },
+        { text: 'Cancel', keys: ['form.cancel', 'menu.close'] },
+      ])
+    })
+
+    it('should name a key with its namespace', (): void => {
+      directory.write('locales/en/common.json', '{\n  "save": "Save"\n}\n')
+      directory.write('locales/en/home.json', '{\n  "store": "Save"\n}\n')
+      directory.write('src/a.ts', 'save store')
+      const deleatur: Deleatur = Deleatur.create(
+        { locales: 'locales', source: 'en', include: ['src'] },
+        directory.path,
+      )
+
+      expect(deleatur.duplicates(deleatur.analyse())).toEqual([
+        { text: 'Save', keys: ['common:save', 'home:store'] },
+      ])
+    })
+  })
+
   describe('with several locale directories', (): void => {
     const config: DeleaturTypes.Config = {
       locales: ['cart/i18n', 'shop/i18n'],

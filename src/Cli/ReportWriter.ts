@@ -11,6 +11,7 @@ class ReportWriter {
    * @param {Deleatur.Report} report The report of an analysis.
    * @param {Deleatur.PruneResult[]} results What was removed, when `--write` or `--dry-run` ran.
    * @param {boolean} dryRun Whether the results are of a dry run.
+   * @param {Deleatur.Duplicate[]} duplicates The keys with the same text, when asked for.
    *
    * @public
    */
@@ -18,6 +19,7 @@ class ReportWriter {
     report: Deleatur.Report,
     results?: Deleatur.PruneResult[],
     dryRun: boolean = false,
+    duplicates: Deleatur.Duplicate[] = [],
   ): string {
     const sections: string[][] = [
       [this.summary(report)],
@@ -55,6 +57,13 @@ class ReportWriter {
           row.file,
         ]),
       ),
+      this.section(
+        'Keys with the same text',
+        duplicates.map((row: Deleatur.Duplicate): string[] => [
+          JSON.stringify(row.text),
+          row.keys.join(', '),
+        ]),
+      ),
       this.closing(report, results, dryRun),
     ]
 
@@ -70,6 +79,7 @@ class ReportWriter {
    * @param {Deleatur.Report} report The report of an analysis.
    * @param {Deleatur.PruneResult[]} results What was removed, when `--write` or `--dry-run` ran.
    * @param {boolean} dryRun Whether the results are of a dry run.
+   * @param {Deleatur.Duplicate[]} duplicates The keys with the same text, when asked for.
    *
    * @public
    */
@@ -77,6 +87,7 @@ class ReportWriter {
     report: Deleatur.Report,
     results?: Deleatur.PruneResult[],
     dryRun: boolean = false,
+    duplicates?: Deleatur.Duplicate[],
   ): string {
     const output: Record<string, unknown> = {
       keys: report.keys,
@@ -87,6 +98,7 @@ class ReportWriter {
       missing: report.missing,
       untranslated: report.untranslated,
       orphans: report.orphans,
+      ...(duplicates === undefined ? {} : { duplicates }),
       ...(results === undefined ? {} : { removed: results, dryRun }),
     }
 

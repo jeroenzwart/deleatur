@@ -1,6 +1,7 @@
 import type { Deleatur as DeleaturTypes } from '@@types/Deleatur'
 import type { Locale } from '@@types/Locale'
 import DeleaturError from '@/Errors/DeleaturError'
+import DuplicateFinder from '@/Locale/DuplicateFinder'
 import KeyCatalogue from '@/Locale/KeyCatalogue'
 import KeyLocator from '@/Locale/KeyLocator'
 import LocaleComparer from '@/Locale/LocaleComparer'
@@ -128,6 +129,20 @@ export default class Deleatur {
    */
   public places(report: DeleaturTypes.Report): DeleaturTypes.Place[] {
     return KeyLocator.locate(this.groups(), report, this.root, this.namingDirectory())
+  }
+
+  /**
+   * The texts that more than one used key of the source locale has: keys that could be one.
+   * Changes nothing. Only JSON locale files take part.
+   *
+   * @param {DeleaturTypes.Report} report The report, as returned by `analyse()`.
+   *
+   * @throws {DeleaturError} LOCALE_UNREADABLE, LOCALE_INVALID
+   *
+   * @public
+   */
+  public duplicates(report: DeleaturTypes.Report): DeleaturTypes.Duplicate[] {
+    return DuplicateFinder.find(this.groups(), report.unused)
   }
 
   /**

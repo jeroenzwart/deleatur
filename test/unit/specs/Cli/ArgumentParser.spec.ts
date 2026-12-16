@@ -15,6 +15,7 @@ describe('@/Cli/ArgumentParser', (): void => {
       gitlab: undefined,
       baseline: undefined,
       writeBaseline: undefined,
+      duplicates: false,
       config: undefined,
       help: false,
     })
@@ -32,6 +33,7 @@ describe('@/Cli/ArgumentParser', (): void => {
       gitlab: undefined,
       baseline: undefined,
       writeBaseline: undefined,
+      duplicates: false,
       config: 'x.mjs',
       help: false,
     })
@@ -72,6 +74,10 @@ describe('@/Cli/ArgumentParser', (): void => {
       check: false,
       writeBaseline: 'base.json',
     })
+  })
+
+  it('should read --duplicates', (): void => {
+    expect(ArgumentParser.parse(['--duplicates']).duplicates).toBe(true)
   })
 
   it('should read the path of --gitlab', (): void => {

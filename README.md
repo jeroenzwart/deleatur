@@ -429,6 +429,7 @@ npx deleatur --check-translations   # --check, and fail when a translation lacks
 npx deleatur --max-unused 25    # --check, but allow 25 keys to remain
 npx deleatur --write-baseline deleatur-baseline.json   # note the keys that remain now
 npx deleatur --baseline deleatur-baseline.json         # --check, but only on keys that came later
+npx deleatur --duplicates       # also report the keys with the same text
 npx deleatur --json             # print the report as JSON
 npx deleatur --github           # also print the findings as GitHub Actions annotations
 npx deleatur --gitlab <path>    # also write the findings as a GitLab Code Quality report
@@ -502,6 +503,11 @@ them implies `--check`:
   fails the check, while the ones that were there do not. The text report ends with the keys
   that are not in the baseline. Unlike `--max-unused`, a new unused key cannot hide behind one
   that was cleaned up.
+
+`--duplicates` adds a section with the texts that more than one used key of the source locale
+has, such as `"Save"  form.save, menu.save`: keys that could be one. Nothing is removed, because
+two keys with the same English text can need different translations. Only JSON locale files
+take part.
 
 `--json` prints the report as one JSON object instead of text: `keys`, `used`, `unused`,
 `patterns`, `stale`, `missing`, `untranslated` and `orphans`, and with `--write` or `--dry-run`
