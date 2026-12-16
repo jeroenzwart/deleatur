@@ -317,6 +317,23 @@ describe('@/Deleatur', (): void => {
       directory.write('src/a.ts', "t('title')")
     })
 
+    it('should say where the unused keys and the keys without a source stand', (): void => {
+      directory.write('locales/nl/common.json', '{\n  "title": "Titel",\n  "extra": "Extra"\n}\n')
+      const deleatur: Deleatur = Deleatur.create(config, directory.path)
+
+      expect(deleatur.places(deleatur.analyse())).toEqual([
+        { kind: 'unused', key: 'old', file: 'locales/en/common.json', line: 3 },
+        { kind: 'orphan', key: 'extra', file: 'locales/nl/common.json', line: 3 },
+      ])
+      expect(
+        Deleatur.create({ ...config, source: 'en' }, directory.path).places({
+          ...deleatur.analyse(),
+          unused: ['home:old'],
+          orphans: [],
+        }),
+      ).toEqual([{ kind: 'unused', key: 'home:old', file: 'locales/en/home.json', line: 2 }])
+    })
+
     it('should read the keys of the source file only', (): void => {
       const report: DeleaturTypes.Report = Deleatur.create(config, directory.path).analyse()
 

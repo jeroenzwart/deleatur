@@ -1,4 +1,17 @@
 export namespace Cli {
+  /**
+   * A finding with a place in a file, for a tool that shows it there. `file` is relative to the
+   * project root.
+   */
+  export type Issue = {
+    kind: 'missing' | 'stale' | 'unused' | 'orphan'
+    level: 'error' | 'warning'
+    title: string
+    message: string
+    file?: string | undefined
+    line?: number | undefined
+  }
+
   export type Arguments = {
     write: boolean
     dryRun: boolean

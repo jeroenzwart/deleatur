@@ -2,6 +2,7 @@ import type { Deleatur as DeleaturTypes } from '@@types/Deleatur'
 import type { Locale } from '@@types/Locale'
 import DeleaturError from '@/Errors/DeleaturError'
 import KeyCatalogue from '@/Locale/KeyCatalogue'
+import KeyLocator from '@/Locale/KeyLocator'
 import LocaleComparer from '@/Locale/LocaleComparer'
 import type LocaleFile from '@/Locale/LocaleFile'
 import LocaleFinder from '@/Locale/LocaleFinder'
@@ -113,6 +114,20 @@ export default class Deleatur {
       untranslated: comparer.untranslated(groups, usage.unused),
       orphans: comparer.orphans(groups),
     }
+  }
+
+  /**
+   * Where the keys of a report stand that `prune()` removes: an unused key in its source locale
+   * file, a key without a source in its translation. Changes nothing.
+   *
+   * @param {DeleaturTypes.Report} report The report, as returned by `analyse()`.
+   *
+   * @throws {DeleaturError} LOCALE_UNREADABLE, LOCALE_INVALID
+   *
+   * @public
+   */
+  public places(report: DeleaturTypes.Report): DeleaturTypes.Place[] {
+    return KeyLocator.locate(this.groups(), report, this.root, this.localesPath())
   }
 
   /**

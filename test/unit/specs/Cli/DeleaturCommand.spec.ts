@@ -164,12 +164,15 @@ describe('@/Cli/DeleaturCommand', (): void => {
       "export default { locales: 'app/i18n', source: 'en.json', include: ['app'], parsers: [{ name: 'own', parse: () => [{ key: 'MENU.NEW', line: 2 }] }] }",
     )
 
-    expect(await run(['--check', '--github', '--write', '--config', 'missing.mjs'])).toBe(1)
+    expect(await run(['--check', '--github', '--config', 'missing.mjs'])).toBe(1)
     expect(await run(['--github', '--config', 'missing.mjs'])).toBe(0)
     expect(written(stdout)).toContain('Keys the code uses that the source locale lacks')
     // The path starts at GITHUB_WORKSPACE when the tests themselves run in GitHub Actions.
     expect(written(stdout)).toMatch(
       /\n::error file=[^,]*app\/src\/[^,]+,line=2,title=Missing translation key::/,
+    )
+    expect(written(stdout)).toMatch(
+      /\n::warning file=[^,]*app\/i18n\/en\.json,line=\d+,title=Unused translation key::No code uses the key "DEAD\.KEY"\./,
     )
   })
 

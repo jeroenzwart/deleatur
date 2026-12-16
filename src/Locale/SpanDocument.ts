@@ -1,9 +1,11 @@
 import type { Locale } from '@@types/Locale'
+import LineLocator from '@/Source/LineLocator'
 
 type Span = [start: number, end: number]
 
 const LINE_COMMENT: RegExp = /^[ \t]*(?:\/\/.*)?$/
 const INLINE_SPACE: RegExp = /[ \t]*/y
+const TEXT: RegExp = /\S/g
 
 /**
  * A locale file in a format that is edited as text: a scanner finds where every key stands, and
@@ -54,6 +56,23 @@ export default class SpanDocument implements Locale.Document {
     this.tree = Object.fromEntries(
       [...this.leaves.keys()].map((key: string): [string, boolean] => [key, true]),
     )
+  }
+
+  /**
+   * @inheritDoc
+   *
+   * @public
+   */
+  public lineOf(key: string): number | undefined {
+    const node: Locale.Node | undefined = this.leaves.get(key)?.[0]
+    if (node === undefined) {
+      return undefined
+    }
+
+    // A node can start with the space before its text.
+    TEXT.lastIndex = node.start
+
+    return LineLocator.lineAt(this.text, TEXT.exec(this.text)?.index ?? node.start)
   }
 
   /**

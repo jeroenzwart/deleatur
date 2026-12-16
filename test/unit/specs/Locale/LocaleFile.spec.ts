@@ -31,6 +31,38 @@ describe('@/Locale/LocaleFile', (): void => {
     directory.remove()
   })
 
+  it('should know the line of a key in a JSON file, also beneath a parent of the same name', (): void => {
+    const nested: string = [
+      '{',
+      '  "list": [{ "title": "No key" }],',
+      '  "menu": {',
+      '    "title": "Menu"',
+      '  },',
+      '  "title": "Top"',
+      '}',
+      '',
+    ].join('\n')
+    const file: LocaleFile = LocaleFile.read(directory.write('en.json', nested))
+
+    expect(file.lineOf('menu.title')).toBe(4)
+    expect(file.lineOf('title')).toBe(6)
+    expect(file.lineOf('gone')).toBeUndefined()
+    expect(
+      LocaleFile.read(directory.write('flat.json', '{\n  "A.ONE": "1",\n  "B": "2"\n}\n')).lineOf(
+        'B',
+      ),
+    ).toBe(3)
+  })
+
+  it('should know the line of a key in a file that is edited as text', (): void => {
+    const file: LocaleFile = LocaleFile.read(
+      directory.write('en.yml', 'en:\n  menu:\n    home: Home\n    old: Old\n'),
+    )
+
+    expect(file.lineOf('menu.old')).toBe(4)
+    expect(file.lineOf('menu.gone')).toBeUndefined()
+  })
+
   it('should remove keys from a flat file and keep order, indentation and final newline', (): void => {
     const path: string = directory.write(
       'en.json',

@@ -14,6 +14,8 @@ export namespace Locale {
   /** The parsed content of a locale file, in one format. */
   export type Document = {
     readonly tree: Tree
+    /** The 1-based line a key stands on; undefined when the document lacks the key. */
+    lineOf(key: string): number | undefined
     /** Remove the keys the document has; returns how many it had. */
     remove(keys: Iterable<string>): number
     /** The content as text, without the removed keys. */

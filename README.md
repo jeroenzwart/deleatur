@@ -460,15 +460,19 @@ them implies `--check`:
 also `removed` and `dryRun`. Errors still go to stderr as text.
 
 `--github` prints, below the report, one GitHub Actions annotation per finding that has a place
-in the code: an error for a key the source locale lacks and a warning for a stale `i18n-keep`
-or `ignore` entry. GitHub shows them at their line in the pull request:
+in a file. GitHub shows them at their line in the pull request:
+
+- an error where the code uses a key that the source locale lacks;
+- a warning at a stale `i18n-keep` or `ignore` entry;
+- a warning at every unused key in the source locale file, and at every key that only another
+  locale file has.
 
 ```yaml
 - run: npx deleatur --check --github
 ```
 
-Unused keys get no annotation: no line of code names them. `--github` cannot be combined with
-`--json`.
+GitHub shows at most 10 errors and 10 warnings per step; the report above them is complete.
+`--github` cannot be combined with `--json`.
 
 The exit code is 0 on success and 1 on an error, such as a missing configuration file.
 
@@ -503,8 +507,9 @@ deleatur.prune(report.unused, false, report.orphans)
 ```
 
 `analyse()` changes nothing. In a project with [namespaces](#namespaces) the keys it reports are
-written as `namespace:key`, and `prune()` expects them that way. `prune(keys, true)` is the dry run: it returns what would be removed
-from each file and writes nothing. Both throw a `DeleaturError`, which has a `code` such as
+written as `namespace:key`, and `prune()` expects them that way. `prune(keys, true)` is the dry
+run: it returns what would be removed from each file and writes nothing. `places(report)` says
+in which locale file and on which line every key stands that `prune()` removes. All throw a `DeleaturError`, which has a `code` such as
 `LOCALE_INVALID` and sometimes a `hint`.
 
 In TypeScript, the types come as `DeleaturTypes`:

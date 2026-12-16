@@ -89,6 +89,12 @@ export namespace Deleatur {
   export type Orphaned = { file: string; keys: string[] }
   export type Report = UsageReport & { untranslated: Untranslated[]; orphans: Orphaned[] }
 
+  /**
+   * Where a key that can be removed stands: `file` is relative to the project root, with `/`
+   * separators, and `line` is 1-based.
+   */
+  export type Place = { kind: 'unused' | 'orphan'; key: string; file: string; line: number }
+
   export type PruneResult = { file: string; removed: number }
   export type LoadedConfig = { root: string; config: Config }
 

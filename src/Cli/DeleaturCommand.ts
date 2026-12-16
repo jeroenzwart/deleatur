@@ -2,6 +2,7 @@ import type { Cli } from '@@types/Cli'
 import type { Deleatur as DeleaturTypes } from '@@types/Deleatur'
 import AnnotationWriter from '@/Cli/AnnotationWriter'
 import ArgumentParser from '@/Cli/ArgumentParser'
+import IssueCollector from '@/Cli/IssueCollector'
 import ReportWriter from '@/Cli/ReportWriter'
 import ConfigLoader from '@/Config/ConfigLoader'
 import Deleatur from '@/Deleatur'
@@ -99,7 +100,7 @@ export default class DeleaturCommand {
     if (parsed.github === true) {
       process.stdout.write(
         AnnotationWriter.write(
-          report,
+          this.issues(deleatur, report, parsed),
           loaded.root,
           process.env.GITHUB_WORKSPACE ?? this.workingDirectory,
         ),
@@ -107,6 +108,26 @@ export default class DeleaturCommand {
     }
 
     return parsed.check === true && this.fails(report, parsed) ? 1 : 0
+  }
+
+  /**
+   * The findings that have a place in a file. After a real `--write` the keys that could be
+   * removed are gone, so only the other findings are left.
+   *
+   * @param {Deleatur} deleatur The deleatur of the project.
+   * @param {DeleaturTypes.Report} report The report of the analysis.
+   * @param {Cli.Arguments} parsed The parsed arguments.
+   *
+   * @private
+   */
+  private issues(
+    deleatur: Deleatur,
+    report: DeleaturTypes.Report,
+    parsed: Cli.Arguments,
+  ): Cli.Issue[] {
+    const removed: boolean = parsed.write === true && parsed.dryRun === false
+
+    return IssueCollector.collect(report, removed ? [] : deleatur.places(report))
   }
 
   /**

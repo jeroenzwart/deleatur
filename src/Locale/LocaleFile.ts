@@ -107,6 +107,17 @@ export default class LocaleFile {
   }
 
   /**
+   * The 1-based line a key stands on, in the file as it was read; undefined without that key.
+   *
+   * @param {string} key A complete key.
+   *
+   * @public
+   */
+  public lineOf(key: string): number | undefined {
+    return this.document.lineOf(key)
+  }
+
+  /**
    * Remove the keys this file has and return how many were removed. A parent that ends up empty
    * is removed too.
    *
