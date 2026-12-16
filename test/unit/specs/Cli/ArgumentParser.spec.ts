@@ -7,6 +7,7 @@ describe('@/Cli/ArgumentParser', (): void => {
     expect(ArgumentParser.parse([])).toEqual({
       write: false,
       dryRun: false,
+      check: false,
       config: undefined,
       help: false,
     })
@@ -16,11 +17,16 @@ describe('@/Cli/ArgumentParser', (): void => {
     expect(ArgumentParser.parse(['--write', '--config', 'x.mjs'])).toEqual({
       write: true,
       dryRun: false,
+      check: false,
       config: 'x.mjs',
       help: false,
     })
     expect(ArgumentParser.parse(['--help']).help).toBe(true)
     expect(ArgumentParser.parse(['--dry-run']).dryRun).toBe(true)
+  })
+
+  it('should read --check', (): void => {
+    expect(ArgumentParser.parse(['--check']).check).toBe(true)
   })
 
   it('should refuse an unknown option and a stray argument', (): void => {

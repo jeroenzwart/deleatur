@@ -297,6 +297,7 @@ and the source locale lacks is reported as missing, so return only what the code
 npx deleatur                    # report, change nothing
 npx deleatur --write            # remove the unused keys from every locale file
 npx deleatur --dry-run          # show what --write would remove from each file, change nothing
+npx deleatur --check            # exit with 1 when unused keys remain or a used key is missing
 npx deleatur --config <path>    # use another configuration file
 npx deleatur --help             # show the options
 ```
@@ -348,6 +349,10 @@ stops before it changes any file.
 per locale file, such as `Would remove 2 keys from en.json`, and fails where `--write` would
 fail. Given together with `--write`, it wins: nothing is written.
 
+`--check` is for CI. It makes the exit code 1 when the code uses a key that the source locale
+lacks, or when unused keys remain: after a real `--write` they do not. Keys missing from other
+locale files do not fail the check.
+
 The exit code is 0 on success and 1 on an error, such as a missing configuration file.
 
 ## Examples
@@ -365,7 +370,7 @@ next-intl, Paraglide, intl-t and typesafe-i18n.
 - Remove keys that exist only in a locale file other than the source.
 - Judge keys that contain whitespace or quotes, such as whole sentences used as keys (the usual
   `msgid` in a PO file). They are never reported and never removed.
-- Fail a CI run when unused keys exist, or print machine-readable output.
+- Print machine-readable output.
 - Add missing keys, edit source code, or talk to a translation platform.
 
 ## Programmatic use

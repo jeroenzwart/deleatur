@@ -114,6 +114,23 @@ describe('@/Cli/DeleaturCommand', (): void => {
     expect(written(stdout)).toContain('7 keys, 5 used, 2 unused')
   })
 
+  it('should exit with 1 for --check while unused keys remain', async (): Promise<void> => {
+    expect(await run(['--check'])).toBe(1)
+    expect(await run(['--check', '--dry-run'])).toBe(1)
+    expect(await run(['--check', '--write'])).toBe(0)
+    expect(await run(['--check'])).toBe(0)
+  })
+
+  it('should exit with 1 for --check when the code uses a key that is missing', async (): Promise<void> => {
+    directory.write(
+      'missing.mjs',
+      "export default { locales: 'app/i18n', source: 'en.json', include: ['app'], parsers: [{ name: 'own', parse: () => [{ key: 'MENU.NEW' }] }] }",
+    )
+
+    expect(await run(['--check', '--write', '--config', 'missing.mjs'])).toBe(1)
+    expect(written(stdout)).toContain('MENU.NEW  app/src/')
+  })
+
   it('should fail without a config file', async (): Promise<void> => {
     const empty: TemporaryDirectory = TemporaryDirectory.create()
     const exitCode: number = await DeleaturCommand.create([], empty.path).run()

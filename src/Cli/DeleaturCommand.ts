@@ -13,6 +13,7 @@ Reports the translation keys that no code uses. Changes nothing unless --write i
 Options:
   --write           remove the unused keys from every locale file
   --dry-run         show what --write would remove from each locale file, change nothing
+  --check           exit with 1 when unused keys remain or the code uses a key that is missing
   --config <path>   configuration file (default: deleatur.config.mjs, .js or .cjs)
   --help            show this help
 `
@@ -47,7 +48,8 @@ export default class DeleaturCommand {
   }
 
   /**
-   * Run the command and return the process exit code: 0 on success, 1 on any error.
+   * Run the command and return the process exit code: 0 on success, 1 on any error or when
+   * `--check` finds something.
    *
    * @public
    */
@@ -86,7 +88,21 @@ export default class DeleaturCommand {
       : undefined
     process.stdout.write(ReportWriter.write(report, results, parsed.dryRun))
 
-    return 0
+    return parsed.check === true && this.fails(report, parsed) ? 1 : 0
+  }
+
+  /**
+   * Whether a check fails: the code uses a key that is missing, or unused keys remain.
+   *
+   * @param {DeleaturTypes.Report} report The report of the analysis.
+   * @param {Cli.Arguments} parsed The parsed arguments.
+   *
+   * @private
+   */
+  private fails(report: DeleaturTypes.Report, parsed: Cli.Arguments): boolean {
+    const removes: boolean = parsed.write === true && parsed.dryRun === false
+
+    return report.missing.length > 0 || (report.unused.length > 0 && removes === false)
   }
 
   /**
