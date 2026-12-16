@@ -511,13 +511,69 @@ describe('@/Deleatur', (): void => {
       expect(read('locales/en.json')).toContain('app.old')
     })
 
-    it('should skip a block that is not written as JSON for every language at once', (): void => {
+    it('should skip a block that loads a file or is written in a format it cannot read', (): void => {
       directory.write(
         'src/Hello.vue',
-        `${template}<i18n lang="yaml">\nen:\n  unused: Bye\n</i18n>\n<i18n locale="en">\n{ "unused": "Bye" }\n</i18n>\n`,
+        `${template}<i18n src="./hello.json"></i18n>\n<i18n lang="json5">\n{ en: { unused: 'Bye' } }\n</i18n>\n`,
       )
 
       expect(Deleatur.create(config, directory.path).analyse().keys).toBe(2)
+    })
+
+    it('should compare the languages of a block', (): void => {
+      directory.write(
+        'src/Hello.vue',
+        component({
+          en: { greeting: 'Hello', unused: 'Bye' },
+          nl: { greeting: 'Hallo', extra: 'Extra' },
+          fr: { unused: 'Salut' },
+        }),
+      )
+      const deleatur: Deleatur = Deleatur.create(config, directory.path)
+      const report: DeleaturTypes.Report = deleatur.analyse()
+
+      expect(report.untranslated).toEqual([{ file: 'src/Hello.vue', keys: ['greeting'] }])
+      expect(report.orphans).toEqual([{ file: 'src/Hello.vue', keys: ['extra'] }])
+      expect(deleatur.places(report)).toEqual([
+        { kind: 'unused', key: 'app.old', file: 'locales/en.json', line: 3 },
+        { kind: 'unused', key: 'src/Hello.vue:unused', file: 'src/Hello.vue', line: 9 },
+        { kind: 'orphan', key: 'extra', file: 'src/Hello.vue', line: 13 },
+      ])
+
+      deleatur.prune(report.unused, false, report.orphans)
+
+      expect(read('src/Hello.vue')).toBe(
+        component({ en: { greeting: 'Hello' }, nl: { greeting: 'Hallo' } }),
+      )
+    })
+
+    it('should read a block per language', (): void => {
+      const blocks: (unused: string) => string = (unused: string): string =>
+        `${template}<i18n locale="en">\n{\n  "greeting": "Hello"${unused}\n}\n</i18n>\n<i18n locale="nl">\n{\n  "greeting": "Hallo"${unused}\n}\n</i18n>\n`
+      directory.write('src/Hello.vue', blocks(',\n  "unused": "Bye"'))
+      const deleatur: Deleatur = Deleatur.create(config, directory.path)
+      const report: DeleaturTypes.Report = deleatur.analyse()
+
+      expect(report.unused).toEqual(['app.old', 'src/Hello.vue:unused'])
+
+      deleatur.prune(report.unused)
+
+      expect(read('src/Hello.vue')).toBe(blocks(''))
+    })
+
+    it('should read a block in YAML', (): void => {
+      const block: (unused: string) => string = (unused: string): string =>
+        `${template}<i18n lang="yaml">\nen:\n  greeting: Hello\n${unused}nl:\n  greeting: Hallo\n${unused}</i18n>\n`
+      directory.write('src/Hello.vue', block('  unused: Bye\n'))
+      const deleatur: Deleatur = Deleatur.create(config, directory.path)
+      const report: DeleaturTypes.Report = deleatur.analyse()
+
+      expect(report.keys).toBe(4)
+      expect(report.unused).toEqual(['app.old', 'src/Hello.vue:unused'])
+
+      deleatur.prune(report.unused)
+
+      expect(read('src/Hello.vue')).toBe(block(''))
     })
 
     it('should read a block that says it is JSON', (): void => {

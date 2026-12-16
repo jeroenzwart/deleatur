@@ -81,6 +81,23 @@ export default class LocaleComparer {
   }
 
   /**
+   * The keys of one catalogue that another lacks. A plural form does not count when the other
+   * has another form of that key: not every language has the same forms.
+   *
+   * @param {Deleatur.Catalogue} from The catalogue whose keys are looked for.
+   * @param {Deleatur.Catalogue} other The catalogue they are looked for in.
+   *
+   * @public
+   */
+  public lacking(from: Deleatur.Catalogue, other: Deleatur.Catalogue): string[] {
+    return [...from.keys].filter(
+      (key: string): boolean =>
+        other.has(key) === false &&
+        PluralParser.hasForms(PluralParser.base(key) ?? '', other) === false,
+    )
+  }
+
+  /**
    * One row per translation that has keys to report, sorted by file.
    *
    * @param {Locale.Group[]} groups The source locale files with their translations.
@@ -100,22 +117,5 @@ export default class LocaleComparer {
       })
       .filter((row: Row): boolean => row.keys.length > 0)
       .sort((left: Row, right: Row): number => (left.file < right.file ? -1 : 1))
-  }
-
-  /**
-   * The keys of one catalogue that another lacks. A plural form does not count when the other
-   * has another form of that key: not every language has the same forms.
-   *
-   * @param {Deleatur.Catalogue} from The catalogue whose keys are looked for.
-   * @param {Deleatur.Catalogue} other The catalogue they are looked for in.
-   *
-   * @private
-   */
-  private lacking(from: Deleatur.Catalogue, other: Deleatur.Catalogue): string[] {
-    return [...from.keys].filter(
-      (key: string): boolean =>
-        other.has(key) === false &&
-        PluralParser.hasForms(PluralParser.base(key) ?? '', other) === false,
-    )
   }
 }

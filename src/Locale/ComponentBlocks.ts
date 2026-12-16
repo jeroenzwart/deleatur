@@ -1,8 +1,10 @@
 import type { Deleatur } from '@@types/Deleatur'
 import BlockFile from '@/Locale/BlockFile'
 import KeyCatalogue from '@/Locale/KeyCatalogue'
+import type LocaleComparer from '@/Locale/LocaleComparer'
 import ParserRunner from '@/Parser/ParserRunner'
 import PluralParser from '@/Parser/PluralParser'
+import Namespaces from '@/Usage/Namespaces'
 import Pattern from '@/Usage/Pattern'
 import UsageResolver from '@/Usage/UsageResolver'
 import { join } from 'node:path'
@@ -58,9 +60,9 @@ export default class ComponentBlocks {
       .map((file: Deleatur.SourceFile): BlockFile =>
         BlockFile.create(join(root, file.path), file.path, file.content),
       )
-      .filter((file: BlockFile): boolean => file.hasBlocks())
+      .filter((file: BlockFile): boolean => file.languages().length > 0)
     for (const file of this.files) {
-      this.catalogues.set(file.name, KeyCatalogue.create(...file.messages(this.language)))
+      this.catalogues.set(file.name, this.catalogue(file, this.language))
     }
   }
 
@@ -133,6 +135,139 @@ export default class ComponentBlocks {
         (row: Deleatur.MissingKey): boolean => this.has(row.key, row.origin) === false,
       ),
     }
+  }
+
+  /**
+   * What the other languages of every block lack, and what they have that the language that
+   * defines the keys lacks: one row per component.
+   *
+   * @param {LocaleComparer} comparer Tells which keys one language has and another lacks.
+   * @param {string[]} unused The keys no code uses, as the report names them.
+   *
+   * @public
+   */
+  public compare(
+    comparer: LocaleComparer,
+    unused: string[],
+  ): Pick<Deleatur.Report, 'untranslated' | 'orphans'> {
+    const untranslated: Deleatur.Untranslated[] = []
+    const orphans: Deleatur.Orphaned[] = []
+    for (const file of this.files) {
+      const source: KeyCatalogue = this.catalogues.get(file.name) as KeyCatalogue
+      const skipped: Set<string> = new Set(Namespaces.own(file.name, unused))
+      const others: KeyCatalogue[] = this.others(file).map((language: string): KeyCatalogue =>
+        this.catalogue(file, language),
+      )
+      untranslated.push({
+        file: file.name,
+        keys: this.distinct(others, (other: KeyCatalogue): string[] =>
+          comparer
+            .lacking(source, other)
+            .filter((key: string): boolean => skipped.has(key) === false),
+        ),
+      })
+      orphans.push({
+        file: file.name,
+        keys: this.distinct(others, (other: KeyCatalogue): string[] =>
+          comparer.lacking(other, source),
+        ),
+      })
+    }
+
+    return {
+      untranslated: untranslated.filter(
+        (row: Deleatur.Untranslated): boolean => row.keys.length > 0,
+      ),
+      orphans: orphans.filter((row: Deleatur.Orphaned): boolean => row.keys.length > 0),
+    }
+  }
+
+  /**
+   * Where the keys of the blocks stand that can be removed: an unused key in the language that
+   * defines the keys, a key without a source in the first language that has it.
+   *
+   * @param {Deleatur.Report} report The report of an analysis.
+   *
+   * @public
+   */
+  public places(report: Deleatur.Report): Deleatur.Place[] {
+    return this.files.flatMap((file: BlockFile): Deleatur.Place[] => {
+      const orphans: string[] =
+        report.orphans.find((row: Deleatur.Orphaned): boolean => row.file === file.name)?.keys ?? []
+
+      return [
+        ...Namespaces.own(file.name, report.unused).flatMap((key: string): Deleatur.Place[] =>
+          this.place('unused', file, `${file.name}:${key}`, file.lineOf(key, this.language)),
+        ),
+        ...orphans.flatMap((key: string): Deleatur.Place[] =>
+          this.place(
+            'orphan',
+            file,
+            key,
+            this.others(file)
+              .map((language: string): number | undefined => file.lineOf(key, language))
+              .find((line: number | undefined): boolean => line !== undefined),
+          ),
+        ),
+      ]
+    })
+  }
+
+  /**
+   * The place of a key, when its line is known.
+   *
+   * @param {Deleatur.Place['kind']} kind Why the key can be removed.
+   * @param {BlockFile} file The component that has the key.
+   * @param {string} key The key, as the report names it.
+   * @param {number | undefined} line The line the key stands on, if the component has it.
+   *
+   * @private
+   */
+  private place(
+    kind: Deleatur.Place['kind'],
+    file: BlockFile,
+    key: string,
+    line: number | undefined,
+  ): Deleatur.Place[] {
+    return line === undefined ? [] : [{ kind, key, file: file.name, line }]
+  }
+
+  /**
+   * The languages of a component besides the one that defines the keys.
+   *
+   * @param {BlockFile} file A component with blocks.
+   *
+   * @private
+   */
+  private others(file: BlockFile): string[] {
+    return file.languages().filter((language: string): boolean => language !== this.language)
+  }
+
+  /**
+   * The keys of one language of a component.
+   *
+   * @param {BlockFile} file A component with blocks.
+   * @param {string} language The language, as the blocks name it.
+   *
+   * @private
+   */
+  private catalogue(file: BlockFile, language: string): KeyCatalogue {
+    return KeyCatalogue.create(...file.messages(language))
+  }
+
+  /**
+   * The keys that a function gives for the catalogues, each key once.
+   *
+   * @param {KeyCatalogue[]} catalogues The catalogues to ask.
+   * @param {(catalogue: KeyCatalogue) => string[]} keys The keys for one catalogue.
+   *
+   * @private
+   */
+  private distinct(
+    catalogues: KeyCatalogue[],
+    keys: (catalogue: KeyCatalogue) => string[],
+  ): string[] {
+    return [...new Set(catalogues.flatMap(keys))]
   }
 
   /**

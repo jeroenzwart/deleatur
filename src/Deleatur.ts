@@ -116,10 +116,16 @@ export default class Deleatur {
       (tree: Locale.Tree): KeyCatalogue => this.catalogue(tree),
     )
 
+    const ofBlocks: Pick<DeleaturTypes.Report, 'untranslated' | 'orphans'> | undefined =
+      blocks?.compare(comparer, usage.unused)
+
     return {
       ...usage,
-      untranslated: comparer.untranslated(groups, usage.unused),
-      orphans: comparer.orphans(groups),
+      untranslated: [
+        ...comparer.untranslated(groups, usage.unused),
+        ...(ofBlocks?.untranslated ?? []),
+      ],
+      orphans: [...comparer.orphans(groups), ...(ofBlocks?.orphans ?? [])],
     }
   }
 
@@ -134,7 +140,10 @@ export default class Deleatur {
    * @public
    */
   public places(report: DeleaturTypes.Report): DeleaturTypes.Place[] {
-    return KeyLocator.locate(this.groups(), report, this.root, this.namingDirectory())
+    return [
+      ...KeyLocator.locate(this.groups(), report, this.root, this.namingDirectory()),
+      ...(this.projectBlocks()?.places(report) ?? []),
+    ]
   }
 
   /**
@@ -211,9 +220,7 @@ export default class Deleatur {
    */
   private targets(): Target[] {
     const directory: string = this.namingDirectory()
-    const blocks: ComponentBlocks | undefined = this.blocks(
-      this.config.blocks === undefined ? [] : SourceFileFinder.find(this.root, this.config),
-    )
+    const blocks: ComponentBlocks | undefined = this.projectBlocks()
 
     return [
       ...this.groups().flatMap((group: Locale.Group): Target[] =>
@@ -229,6 +236,20 @@ export default class Deleatur {
         namespace: file.name,
       })),
     ].sort((left: Target, right: Target): number => (left.file.path < right.file.path ? -1 : 1))
+  }
+
+  /**
+   * The i18n blocks of the components of the project, when the configuration asks to judge
+   * those. Reads the source files.
+   *
+   * @throws {DeleaturError} LOCALE_INVALID, SOURCE_UNREADABLE
+   *
+   * @private
+   */
+  private projectBlocks(): ComponentBlocks | undefined {
+    return this.blocks(
+      this.config.blocks === undefined ? [] : SourceFileFinder.find(this.root, this.config),
+    )
   }
 
   /**

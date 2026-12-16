@@ -2,23 +2,32 @@ import type { Locale } from '@@types/Locale'
 import DeleaturError from '@/Errors/DeleaturError'
 import JsonDocument from '@/Locale/JsonDocument'
 import KeyCatalogue from '@/Locale/KeyCatalogue'
+import SpanDocument from '@/Locale/SpanDocument'
+import YamlScanner from '@/Locale/YamlScanner'
+import LineLocator from '@/Source/LineLocator'
 import { accessSync, constants, writeFileSync } from 'node:fs'
 
-type Block = { start: number; end: number; document: JsonDocument }
+/**
+ * One block: where its messages stand in the component, and the one language they are in when
+ * the block names it. Without that, the block holds one object per language.
+ */
+type Block = { start: number; end: number; document: Locale.Document; language?: string }
 
 // An i18n block with its attributes and its content.
 const BLOCK: RegExp = /<i18n\b([^>]*)>([\s\S]*?)<\/i18n>/g
-// A block that deleatur does not read: its messages are in another file, it holds one language
-// only, or it is written in another format than JSON.
-const UNSUPPORTED: RegExp = /\b(?:src|locale)\s*=|\blang\s*=\s*(?!["']?json\b)/
 const CLOSING_TAG: string = '</i18n>'
+// A block whose messages are in another file is not read.
+const EXTERNAL: RegExp = /\bsrc\s*=/
+const FORMAT: RegExp = /\blang\s*=\s*["']?([\w-]+)/
+const LANGUAGE: RegExp = /\blocale\s*=\s*["']?([\w-]+)/
+const YAML: string[] = ['yaml', 'yml']
 const SURROUNDING_SPACE: RegExp = /^(\s*)([\s\S]*?)(\s*)$/
 const NOT_A_LINE_BREAK: RegExp = /[^\n\r]/g
 
 /**
- * A Vue component with messages of its own in `<i18n>` blocks: JSON with one object per
- * language. Removing a key takes it out of every language of every block; the rest of the
- * component stays as it was written.
+ * A Vue component with messages of its own in `<i18n>` blocks, in JSON or YAML: one block with
+ * an object per language, or a block per language. Removing a key takes it out of every
+ * language; the rest of the component stays as it was written.
  */
 export default class BlockFile implements Locale.Removable {
   public readonly path: string
@@ -34,7 +43,7 @@ export default class BlockFile implements Locale.Removable {
    * @param {string} name Path of the component in the project, as reports name it.
    * @param {string} content The content of the component.
    *
-   * @throws {DeleaturError} LOCALE_INVALID when a block does not hold a JSON object.
+   * @throws {DeleaturError} LOCALE_INVALID when a block cannot be read.
    *
    * @public
    */
@@ -43,13 +52,13 @@ export default class BlockFile implements Locale.Removable {
   }
 
   /**
-   * Parse every block that holds JSON for all its languages.
+   * Parse every block that holds its messages in JSON or YAML.
    *
    * @param {string} path Absolute path of the component.
    * @param {string} name Path of the component in the project, as reports name it.
    * @param {string} content The content of the component.
    *
-   * @throws {DeleaturError} LOCALE_INVALID when a block does not hold a JSON object.
+   * @throws {DeleaturError} LOCALE_INVALID when a block cannot be read.
    *
    * @public
    */
@@ -57,18 +66,18 @@ export default class BlockFile implements Locale.Removable {
     this.path = path
     this.name = name
     this.content = content
-    this.blocks = [...content.matchAll(BLOCK)]
-      .filter((match: RegExpExecArray): boolean => UNSUPPORTED.test(match[1] as string) === false)
-      .map((match: RegExpExecArray): Block => this.block(match))
+    this.blocks = [...content.matchAll(BLOCK)].flatMap((match: RegExpExecArray): Block[] =>
+      this.block(match),
+    )
   }
 
   /**
-   * Whether the component has a block that deleatur reads.
+   * The languages the blocks have messages in.
    *
    * @public
    */
-  public hasBlocks(): boolean {
-    return this.blocks.length > 0
+  public languages(): string[] {
+    return [...new Set(this.blocks.flatMap((block: Block): string[] => this.languagesOf(block)))]
   }
 
   /**
@@ -80,10 +89,48 @@ export default class BlockFile implements Locale.Removable {
    */
   public messages(language: string): Locale.Tree[] {
     return this.blocks.flatMap((block: Block): Locale.Tree[] => {
-      const messages: unknown = block.document.tree[language]
+      if (block.language !== undefined) {
+        return block.language === language ? [block.document.tree] : []
+      }
 
-      return KeyCatalogue.isPlainObject(messages) === true ? [messages] : []
+      const messages: unknown = block.document.tree[language]
+      if (KeyCatalogue.isPlainObject(messages) === true) {
+        return [messages]
+      }
+
+      // A document that is edited as text knows its keys by their path only.
+      const prefix: string = `${language}.`
+      const keys: string[] = Object.keys(block.document.tree).filter((key: string): boolean =>
+        key.startsWith(prefix),
+      )
+
+      return keys.length === 0
+        ? []
+        : [
+            Object.fromEntries(
+              keys.map((key: string): [string, boolean] => [key.slice(prefix.length), true]),
+            ),
+          ]
     })
+  }
+
+  /**
+   * The 1-based line a key stands on in the component, for one language; undefined without it.
+   *
+   * @param {string} key A complete key.
+   * @param {string} language The language to look in.
+   *
+   * @public
+   */
+  public lineOf(key: string, language: string): number | undefined {
+    for (const block of this.blocks) {
+      const line: number | undefined = block.document.lineOf(this.pathOf(block, key, language))
+      if (line !== undefined && (block.language ?? language) === language) {
+        return LineLocator.lineAt(this.content, block.start) + line - 1
+      }
+    }
+
+    return undefined
   }
 
   /**
@@ -114,7 +161,9 @@ export default class BlockFile implements Locale.Removable {
     for (const key of keys) {
       const counts: number[] = this.blocks.map((block: Block): number =>
         block.document.remove(
-          Object.keys(block.document.tree).map((language: string): string => `${language}.${key}`),
+          this.languagesOf(block).map((language: string): string =>
+            this.pathOf(block, key, language),
+          ),
         ),
       )
       if (counts.some((count: number): boolean => count > 0) === true) {
@@ -148,7 +197,7 @@ export default class BlockFile implements Locale.Removable {
       throw new DeleaturError(
         'LOCALE_LAYOUT_UNSUPPORTED',
         `Cannot rewrite an i18n block of ${this.path} without changing its layout.`,
-        `Start the JSON of the block at the beginning of a line. ${obstacle}`,
+        `Start the messages of the block at the beginning of a line. ${obstacle}`,
       )
     }
   }
@@ -179,28 +228,81 @@ export default class BlockFile implements Locale.Removable {
   }
 
   /**
-   * The JSON of one block, with where it stands in the component, without the space around it.
+   * The languages one block has messages in.
    *
-   * @param {RegExpExecArray} match A block as found in the component.
-   *
-   * @throws {DeleaturError} LOCALE_INVALID when the block does not hold a JSON object.
+   * @param {Block} block A block of the component.
    *
    * @private
    */
-  private block(match: RegExpExecArray): Block {
+  private languagesOf(block: Block): string[] {
+    if (block.language !== undefined) {
+      return [block.language]
+    }
+
+    return [
+      ...new Set(
+        Object.entries(block.document.tree).map(([key, value]: [string, unknown]): string =>
+          KeyCatalogue.isPlainObject(value) === true ? key : (key.split('.')[0] as string),
+        ),
+      ),
+    ]
+  }
+
+  /**
+   * How the document of a block names a key of one language.
+   *
+   * @param {Block} block A block of the component.
+   * @param {string} key A complete key.
+   * @param {string} language The language of the key.
+   *
+   * @private
+   */
+  private pathOf(block: Block, key: string, language: string): string {
+    return block.language === undefined ? `${language}.${key}` : key
+  }
+
+  /**
+   * The messages of one block, with where they stand in the component. Nothing for a block
+   * that loads its messages from a file or holds them in a format deleatur does not read.
+   *
+   * @param {RegExpExecArray} match A block as found in the component.
+   *
+   * @throws {DeleaturError} LOCALE_INVALID when the block cannot be read.
+   *
+   * @private
+   */
+  private block(match: RegExpExecArray): Block[] {
+    const attributes: string = match[1] as string
+    const format: string = FORMAT.exec(attributes)?.[1]?.toLowerCase() ?? 'json'
+    const isYaml: boolean = YAML.includes(format)
+    if (EXTERNAL.test(attributes) === true || (isYaml === false && format !== 'json')) {
+      return []
+    }
+
+    // JSON is written back as a whole, without the space around it; YAML is cut line by line.
     const parts: RegExpExecArray = SURROUNDING_SPACE.exec(match[2] as string) as RegExpExecArray
-    const json: string = parts[2] as string
-    const end: number =
-      match.index + match[0].length - CLOSING_TAG.length - (parts[3] as string).length
+    const margin: number = isYaml ? 0 : (parts[3] as string).length
+    const text: string = isYaml ? (match[2] as string) : (parts[2] as string)
+    const end: number = match.index + match[0].length - CLOSING_TAG.length - margin
+    const language: string | undefined = LANGUAGE.exec(attributes)?.[1]
     try {
-      return { start: end - json.length, end, document: JsonDocument.create(json) }
+      return [
+        {
+          start: end - text.length,
+          end,
+          document: isYaml
+            ? SpanDocument.create(text, this.path, YamlScanner)
+            : JsonDocument.create(text),
+          ...(language === undefined ? {} : { language }),
+        },
+      ]
     } catch (error) {
       const reason: string = error instanceof Error ? error.message : String(error)
 
       throw new DeleaturError(
         'LOCALE_INVALID',
         `The i18n block of ${this.path} cannot be read: ${reason}`,
-        'Write the block as JSON, with one object per language.',
+        'Write the block as JSON or YAML, with one object per language or a locale attribute.',
       )
     }
   }

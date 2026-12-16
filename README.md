@@ -223,7 +223,8 @@ files do. The report names such a key with its component, `src/Hello.vue:title`,
 takes it out of every language of the block. A key that a component reads from its block is not
 reported as missing from the source locale.
 
-A block is read when it holds JSON with one object per language:
+A block holds its messages in JSON or YAML (`lang="yaml"`), as one object per language or as a
+block per language:
 
 ```vue
 <i18n>
@@ -232,12 +233,17 @@ A block is read when it holds JSON with one object per language:
   "nl": { "greeting": "Hallo" }
 }
 </i18n>
+
+<i18n locale="en" lang="yaml">
+greeting: Hello
+</i18n>
 ```
 
-A block in YAML, a block for one language (`<i18n locale="en">`) and a block that loads a file
-(`<i18n src="…">`) are left alone. To be rewritten, the JSON must start at the beginning of a
-line and be laid out as `JSON.stringify` does. Within a block, a key that only another language
-has is not reported, and `--github` and `--gitlab` do not point at block keys.
+The languages of a component are compared like locale files: the report counts the keys that
+another language lacks or has alone under the name of the component, and `--write` removes the
+latter. A block that loads a file (`<i18n src="…">`) is left alone. To be rewritten, the
+messages must start at the beginning of a line, and JSON must be laid out as `JSON.stringify`
+does.
 
 ## Sentences as keys
 
@@ -601,8 +607,7 @@ next-intl, Paraglide, intl-t, typesafe-i18n, i18n-js (YAML) and Lingui (PO).
 
 ## What it does not do
 
-- Read YAML and modules outside the subset described under [Locale files](#locale-files), or an
-  `<i18n>` block that is not JSON for all its languages.
+- Read YAML and modules outside the subset described under [Locale files](#locale-files).
 - Follow a namespace through the code: a key counts for every namespace when the file that
   names it does not show the namespace; see [Namespaces](#namespaces).
 - Judge keys that are whole sentences, unless you set `sentences`; see
