@@ -54,6 +54,67 @@ describe('@/Locale/LocaleFile', (): void => {
     ).toBe(3)
   })
 
+  describe('with an XLIFF file', (): void => {
+    const xliff: string = [
+      '<?xml version="1.0" encoding="UTF-8"?>',
+      '<xliff version="1.2" xmlns="urn:oasis:names:tc:xliff:document:1.2">',
+      '  <file source-language="en" datatype="plaintext" original="ng2.template">',
+      '    <body>',
+      '      <trans-unit id="home.title" datatype="html">',
+      '        <source>Welcome</source>',
+      '        <note priority="1" from="description">The &lt;h1&gt; of the home page</note>',
+      '      </trans-unit>',
+      '      <trans-unit id="home.old" datatype="html">',
+      '        <source>Old</source>',
+      '      </trans-unit>',
+      "      <trans-unit datatype='html' id='rock &amp; roll'><source>Music</source></trans-unit>",
+      '    </body>',
+      '  </file>',
+      '</xliff>',
+      '',
+    ].join('\n')
+
+    it('should read the id of every unit as a key, and know its line', (): void => {
+      const file: LocaleFile = LocaleFile.read(directory.write('messages.xlf', xliff))
+
+      expect(Object.keys(file.tree)).toEqual(['home.title', 'home.old', 'rock & roll'])
+      expect(file.lineOf('home.old')).toBe(9)
+    })
+
+    it('should cut a unit out and leave the rest as it was', (): void => {
+      expect(rewrite(xliff, ['home.old', 'rock & roll'], 'messages.xlf')).toBe(
+        xliff
+          .split('\n')
+          .filter((_line: string, index: number): boolean => index < 8 || index > 11)
+          .join('\n'),
+      )
+    })
+
+    it('should read the units of XLIFF 2', (): void => {
+      const second: string = [
+        '<xliff version="2.0" srcLang="en">',
+        '  <file id="ngi18n">',
+        '    <unit id="save">',
+        '      <segment><source>Save</source></segment>',
+        '    </unit>',
+        '    <unit id="skipped"/>',
+        '    <unit id="old">',
+        '      <segment><source>Old</source></segment>',
+        '    </unit>',
+        '  </file>',
+        '</xliff>',
+        '',
+      ].join('\n')
+
+      expect(rewrite(second, ['old'], 'messages.xliff')).toBe(
+        second
+          .split('\n')
+          .filter((_line: string, index: number): boolean => index < 6 || index > 8)
+          .join('\n'),
+      )
+    })
+  })
+
   it('should know the line of a key in a file that is edited as text', (): void => {
     const file: LocaleFile = LocaleFile.read(
       directory.write('en.yml', 'en:\n  menu:\n    home: Home\n    old: Old\n'),
@@ -192,9 +253,11 @@ describe('@/Locale/LocaleFile', (): void => {
 
   it('should say which file names it can read', (): void => {
     expect(
-      ['en.json', 'en.yml', 'en.YAML', 'nl.po', 'en.ts', 'en.mjs'].map(LocaleFile.supports),
-    ).toEqual([true, true, true, true, true, true])
-    expect(LocaleFile.supports('en.xlf')).toBe(false)
+      ['en.json', 'en.yml', 'en.YAML', 'nl.po', 'en.ts', 'en.mjs', 'en.xlf', 'en.XLIFF'].map(
+        LocaleFile.supports,
+      ),
+    ).toEqual([true, true, true, true, true, true, true, true])
+    expect(LocaleFile.supports('en.xml')).toBe(false)
   })
 
   it('should remove keys from a YAML file and leave the rest as it was written', (): void => {

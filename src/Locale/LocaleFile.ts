@@ -4,6 +4,7 @@ import JsonDocument from '@/Locale/JsonDocument'
 import ModuleScanner from '@/Locale/ModuleScanner'
 import PoScanner from '@/Locale/PoScanner'
 import SpanDocument from '@/Locale/SpanDocument'
+import XliffScanner from '@/Locale/XliffScanner'
 import YamlScanner from '@/Locale/YamlScanner'
 import { accessSync, constants, readFileSync, writeFileSync } from 'node:fs'
 import { extname, relative, sep } from 'node:path'
@@ -14,6 +15,8 @@ const SCANNERS: Record<string, Locale.Scanner> = {
   '.yml': YamlScanner,
   '.yaml': YamlScanner,
   '.po': PoScanner,
+  '.xlf': XliffScanner,
+  '.xliff': XliffScanner,
   '.ts': ModuleScanner,
   '.mts': ModuleScanner,
   '.cts': ModuleScanner,

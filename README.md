@@ -120,6 +120,7 @@ The extension of a locale file says how it is read:
 | JSON   | `json`                                 | Flat (`{ "MENU.HOME": "Home" }`) or nested (`{ "menu": { "home": "Home" } }`). |
 | YAML   | `yml`, `yaml`                          | Block style, nested by indentation. A value may be a text block or a list.     |
 | PO     | `po`                                   | The `msgid` of every entry.                                                    |
+| XLIFF  | `xlf`, `xliff`                         | The `id` of every `trans-unit` (XLIFF 1.2) or `unit` (XLIFF 2).                |
 | Module | `ts`, `mts`, `cts`, `js`, `mjs`, `cjs` | The properties of the object literal that is the default export.               |
 
 A nested key is its path joined with dots (`menu.home`).
@@ -128,6 +129,10 @@ A nested key is its path joined with dots (`menu.home`).
   part of the keys. Anchors, aliases, tags and objects between braces are refused.
 - **PO.** Entries are separated by an empty line. The header and obsolete entries (`#~`) are
   left alone.
+- **XLIFF.** A unit is cut out from its opening tag to its closing tag. Only an id that your
+  code writes out can be judged, such as Angular's `i18n="@@home.title"`. An id that a tool
+  generates from the text is in no source file, so every such unit would be reported as unused:
+  list those in `ignore`, or give the units an id of their own first.
 - **Module.** The object is the one behind `export default` or `module.exports =`, or the
   constant that is exported as default (`const en = { … }` with `export default en`). A property
   is a key when its value is a string, a number, a list or a function, and a parent when its
@@ -553,8 +558,8 @@ next-intl, Paraglide, intl-t, typesafe-i18n, i18n-js (YAML) and Lingui (PO).
 
 ## What it does not do
 
-- Read XLIFF, `<i18n>` blocks in Vue components, or YAML and modules outside the subset
-  described under [Locale files](#locale-files).
+- Read `<i18n>` blocks in Vue components, or YAML and modules outside the subset described under
+  [Locale files](#locale-files).
 - Follow a namespace through the code: a key counts for every namespace when the file that
   names it does not show the namespace; see [Namespaces](#namespaces).
 - Judge keys that are whole sentences, unless you set `sentences`; see
