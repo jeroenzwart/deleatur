@@ -199,12 +199,30 @@ Optional chaining (`t?.common?.save`), non-null assertions (`t.value!.common.sav
 brackets (`t['common'].save`), spreads (`...t.menu`) and chains that continue on the next line
 are followed.
 
-**Known limit.** The parser only sees chains that start at an accessor you configured. When
+**Known limit.** The property parser only sees chains that start at an accessor you configured. When
 the translation object reaches code under another name, for example as a function parameter or
 a destructured part, the keys used there are not seen and are reported as unused. Add that
 name to `accessors`, or declare the keys with `i18n-keep`. A project that types its
 translations from the source locale file has a second safety net: removing a key that is still
 used breaks its type check.
+
+## The plural parser
+
+i18next and others store one key per plural form (`cart.item_one`, `cart.item_other`) while the
+code names the key without its suffix: `t('cart.item', { count })`. `PluralParser` keeps every
+form of a key for as long as the code writes out that key without its suffix. The suffixes are
+`_zero`, `_one`, `_two`, `_few`, `_many` and `_other`, also behind `_ordinal`.
+
+```js
+import { LiteralParser, PluralParser } from '@jeroenzwart/deleatur'
+
+export default {
+  locales: 'src/locales',
+  source: 'en.json',
+  include: ['src'],
+  parsers: [LiteralParser.create(), PluralParser.create()],
+}
+```
 
 ## Writing your own parser
 
@@ -313,8 +331,6 @@ next-intl, Paraglide, intl-t and typesafe-i18n.
   described under [Locale files](#locale-files).
 - Know which namespace a key is read from.
 - Find keys that the code uses but the locale files lack.
-- Understand plural conventions such as `item_one` / `item_other`; declare those keys or write
-  a parser.
 - Remove keys that exist only in a locale file other than the source.
 - Judge keys that contain whitespace or quotes, such as whole sentences used as keys (the usual
   `msgid` in a PO file). They are never reported and never removed.

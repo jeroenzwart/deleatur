@@ -15,7 +15,6 @@ export function App({ name, state, count }: Props) {
         <Trans i18nKey="welcome.title" values={{ name }} components={{ 1: <strong /> }} />
       </h1>
       <p>{t(`status.${state}`)}</p>
-      {/* i18next adds _one or _other to this key, depending on the count. i18n-keep: cart.item_* */}
       <p>{t('cart.item', { count })}</p>
     </main>
   )
