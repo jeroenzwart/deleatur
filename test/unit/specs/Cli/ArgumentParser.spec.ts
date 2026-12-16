@@ -8,6 +8,8 @@ describe('@/Cli/ArgumentParser', (): void => {
       write: false,
       dryRun: false,
       check: false,
+      checkTranslations: false,
+      maxUnused: 0,
       json: false,
       config: undefined,
       help: false,
@@ -19,6 +21,8 @@ describe('@/Cli/ArgumentParser', (): void => {
       write: true,
       dryRun: false,
       check: false,
+      checkTranslations: false,
+      maxUnused: 0,
       json: false,
       config: 'x.mjs',
       help: false,
@@ -30,6 +34,25 @@ describe('@/Cli/ArgumentParser', (): void => {
   it('should read --check and --json', (): void => {
     expect(ArgumentParser.parse(['--check']).check).toBe(true)
     expect(ArgumentParser.parse(['--json']).json).toBe(true)
+  })
+
+  it('should read --check-translations and --max-unused as a check', (): void => {
+    expect(ArgumentParser.parse(['--check-translations'])).toMatchObject({
+      check: true,
+      checkTranslations: true,
+    })
+    expect(ArgumentParser.parse(['--max-unused', '25'])).toMatchObject({
+      check: true,
+      maxUnused: 25,
+    })
+  })
+
+  it('should refuse a --max-unused that is not a whole number of 0 or more', (): void => {
+    for (const value of ['many', '-1', '1.5', '']) {
+      expect((): Cli.Arguments => ArgumentParser.parse([`--max-unused=${value}`])).toThrow(
+        expect.objectContaining({ code: 'ARGUMENT_INVALID' }),
+      )
+    }
   })
 
   it('should refuse an unknown option and a stray argument', (): void => {

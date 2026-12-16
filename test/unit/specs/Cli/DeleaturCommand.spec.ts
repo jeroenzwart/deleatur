@@ -143,6 +143,21 @@ describe('@/Cli/DeleaturCommand', (): void => {
     expect(written(stdout)).toContain('MENU.NEW  app/src/')
   })
 
+  it('should allow --max-unused keys to remain', async (): Promise<void> => {
+    expect(await run(['--max-unused', '1'])).toBe(1)
+    expect(await run(['--max-unused', '2'])).toBe(0)
+  })
+
+  it('should exit with 1 for --check-translations when a translation lacks a used key', async (): Promise<void> => {
+    expect(await run(['--write'])).toBe(0)
+    expect(await run(['--check-translations'])).toBe(0)
+
+    directory.write('app/i18n/nl.json', '{\n  "HOURS.TITLE": "Uren"\n}\n')
+
+    expect(await run(['--check'])).toBe(0)
+    expect(await run(['--check-translations'])).toBe(1)
+  })
+
   it('should print the report as JSON with --json', async (): Promise<void> => {
     expect(await run(['--json', '--dry-run'])).toBe(0)
     expect(JSON.parse(written(stdout))).toMatchObject({

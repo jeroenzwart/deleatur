@@ -93,6 +93,7 @@ export namespace Deleatur {
   export type LoadedConfig = { root: string; config: Config }
 
   export type ErrorCode =
+    | 'ARGUMENT_INVALID'
     | 'CONFIG_NOT_FOUND'
     | 'CONFIG_INVALID'
     | 'LOCALE_UNREADABLE'

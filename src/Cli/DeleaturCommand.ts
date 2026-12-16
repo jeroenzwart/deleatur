@@ -11,12 +11,14 @@ const USAGE: string = `Usage: deleatur [options]
 Reports the translation keys that no code uses. Changes nothing unless --write is given.
 
 Options:
-  --write           remove the unused keys from every locale file, and the keys only one has
-  --dry-run         show what --write would remove from each locale file, change nothing
-  --check           exit with 1 when keys remain to remove or the code uses a key that is missing
-  --json            print the report as JSON
-  --config <path>   configuration file (default: deleatur.config.mjs, .js or .cjs)
-  --help            show this help
+  --write                remove the unused keys from every locale file, and the keys only one has
+  --dry-run              show what --write would remove from each locale file, change nothing
+  --check                exit with 1 when keys remain to remove or the code uses a missing key
+  --check-translations   --check, and exit with 1 when a translation lacks a key the code uses
+  --max-unused <n>       --check, but allow n keys to remain
+  --json                 print the report as JSON
+  --config <path>        configuration file (default: deleatur.config.mjs, .js or .cjs)
+  --help                 show this help
 `
 
 export default class DeleaturCommand {
@@ -97,8 +99,8 @@ export default class DeleaturCommand {
   }
 
   /**
-   * Whether a check fails: the code uses a key that is missing, or keys remain that `--write`
-   * removes.
+   * Whether a check fails: the code uses a key that is missing, more keys remain that `--write`
+   * removes than are allowed, or a translation lacks a used key while that is checked too.
    *
    * @param {DeleaturTypes.Report} report The report of the analysis.
    * @param {Cli.Arguments} parsed The parsed arguments.
@@ -108,7 +110,11 @@ export default class DeleaturCommand {
   private fails(report: DeleaturTypes.Report, parsed: Cli.Arguments): boolean {
     const removes: boolean = parsed.write === true && parsed.dryRun === false
 
-    return report.missing.length > 0 || (this.removable(report) > 0 && removes === false)
+    return (
+      report.missing.length > 0 ||
+      (removes === false && this.removable(report) > parsed.maxUnused) ||
+      (parsed.checkTranslations === true && report.untranslated.length > 0)
+    )
   }
 
   /**

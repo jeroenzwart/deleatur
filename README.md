@@ -385,6 +385,8 @@ npx deleatur                    # report, change nothing
 npx deleatur --write            # remove the unused keys, and the keys only one locale file has
 npx deleatur --dry-run          # show what --write would remove from each file, change nothing
 npx deleatur --check            # exit with 1 when unused keys remain or a used key is missing
+npx deleatur --check-translations   # --check, and fail when a translation lacks a used key
+npx deleatur --max-unused 25    # --check, but allow 25 keys to remain
 npx deleatur --json             # print the report as JSON
 npx deleatur --config <path>    # use another configuration file
 npx deleatur --help             # show the options
@@ -444,7 +446,13 @@ fail. Given together with `--write`, it wins: nothing is written.
 
 `--check` is for CI. It makes the exit code 1 when the code uses a key that the source locale
 lacks, or when keys remain that `--write` removes: after a real `--write` they do not. Keys
-missing from other locale files do not fail the check.
+missing from other locale files do not fail the check. Two options change what fails; each of
+them implies `--check`:
+
+- `--check-translations` also fails when a translation lacks a key that the code uses, so a
+  text cannot ship in one language only.
+- `--max-unused <n>` allows `n` keys to remain. Use it to turn the check on in a project that
+  still has unused keys, and lower the number as you clean up. A missing key always fails.
 
 `--json` prints the report as one JSON object instead of text: `keys`, `used`, `unused`,
 `patterns`, `stale`, `missing`, `untranslated` and `orphans`, and with `--write` or `--dry-run`
