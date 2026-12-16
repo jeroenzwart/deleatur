@@ -484,6 +484,7 @@ npx deleatur --max-unused 25    # --check, but allow 25 keys to remain
 npx deleatur --write-baseline deleatur-baseline.json   # note the keys that remain now
 npx deleatur --baseline deleatur-baseline.json         # --check, but only on keys that came later
 npx deleatur --duplicates       # also report the keys with the same text
+npx deleatur --since            # also say since when the code no longer names an unused key
 npx deleatur --json             # print the report as JSON
 npx deleatur --github           # also print the findings as GitHub Actions annotations
 npx deleatur --gitlab <path>    # also write the findings as a GitLab Code Quality report
@@ -563,9 +564,15 @@ has, such as `"Save"  form.save, menu.save`: keys that could be one. Nothing is 
 two keys with the same English text can need different translations. Only JSON locale files
 take part.
 
+`--since` asks git when the code last named each unused key and writes that day behind it:
+`HOURS.OLD  last in the code on 2025-03-05`. A key that was removed long ago is safer to delete
+than one that went last week on a branch. A key without a day was never written out in the
+code. It needs a git repository and asks git once per unused key, so it takes a while when
+there are many.
+
 `--json` prints the report as one JSON object instead of text: `keys`, `used`, `unused`,
 `patterns`, `stale`, `missing`, `untranslated` and `orphans`, and with `--write` or `--dry-run`
-also `removed` and `dryRun`. Errors still go to stderr as text.
+also `removed` and `dryRun`, and with `--duplicates` and `--since` also `duplicates` and `lastUsed`. Errors still go to stderr as text.
 
 `--github` prints, below the report, one GitHub Actions annotation per finding that has a place
 in a file. GitHub shows them at their line in the pull request:

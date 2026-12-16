@@ -209,6 +209,11 @@ describe('@/Cli/DeleaturCommand', (): void => {
     )
   })
 
+  it('should fail --since in a project that git knows nothing of', async (): Promise<void> => {
+    expect(await run(['--since'])).toBe(1)
+    expect(written(stderr)).toStartWith('deleatur: GIT_FAILED: ')
+  })
+
   it('should write a GitLab Code Quality report with --gitlab', async (): Promise<void> => {
     expect(await run(['--gitlab', 'out/quality.json', '--json'])).toBe(0)
 

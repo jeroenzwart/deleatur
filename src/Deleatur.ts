@@ -13,6 +13,7 @@ import DirectiveParser from '@/Parser/DirectiveParser'
 import LiteralParser from '@/Parser/LiteralParser'
 import ParserRunner from '@/Parser/ParserRunner'
 import SentenceParser from '@/Parser/SentenceParser'
+import GitHistory from '@/Source/GitHistory'
 import SourceFileFinder from '@/Source/SourceFileFinder'
 import Namespaces from '@/Usage/Namespaces'
 import UsageResolver from '@/Usage/UsageResolver'
@@ -158,6 +159,38 @@ export default class Deleatur {
    */
   public duplicates(report: DeleaturTypes.Report): DeleaturTypes.Duplicate[] {
     return DuplicateFinder.find(this.groups(), report.unused)
+  }
+
+  /**
+   * The day the code last named each of the keys, as `2025-03-05`, according to git: for an
+   * unused key, the day its last use went. A key that the code never wrote out is left out.
+   * Changes nothing. Asks git once per key, which takes time in a large repository.
+   *
+   * @param {string[]} keys Keys, as reported by `analyse()`.
+   *
+   * @throws {DeleaturError} GIT_FAILED when the project is not in a git repository.
+   *
+   * @public
+   */
+  public async lastUsed(keys: string[]): Promise<Map<string, string>> {
+    // The code writes a key without its namespace or component.
+    const texts: Map<string, string> = new Map(
+      keys.map((key: string): [string, string] => [key, key.slice(key.lastIndexOf(':') + 1)]),
+    )
+    const changes: Map<string, string> = await GitHistory.create(
+      this.root,
+      this.config.include,
+      [this.config.locales].flat(),
+    ).lastChanges([...texts.values()])
+    const days: Map<string, string> = new Map()
+    for (const [key, text] of texts) {
+      const day: string | undefined = changes.get(text)
+      if (day !== undefined) {
+        days.set(key, day)
+      }
+    }
+
+    return days
   }
 
   /**

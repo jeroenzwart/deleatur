@@ -16,6 +16,7 @@ describe('@/Cli/ArgumentParser', (): void => {
       baseline: undefined,
       writeBaseline: undefined,
       duplicates: false,
+      since: false,
       config: undefined,
       help: false,
     })
@@ -34,6 +35,7 @@ describe('@/Cli/ArgumentParser', (): void => {
       baseline: undefined,
       writeBaseline: undefined,
       duplicates: false,
+      since: false,
       config: 'x.mjs',
       help: false,
     })
@@ -77,6 +79,7 @@ describe('@/Cli/ArgumentParser', (): void => {
   })
 
   it('should read --duplicates', (): void => {
+    expect(ArgumentParser.parse(['--since']).since).toBe(true)
     expect(ArgumentParser.parse(['--duplicates']).duplicates).toBe(true)
   })
 

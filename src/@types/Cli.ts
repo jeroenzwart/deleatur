@@ -1,4 +1,14 @@
+import type { Deleatur } from '@@types/Deleatur'
+
 export namespace Cli {
+  /** What a report holds on top of the analysis, when it is asked for. */
+  export type Extras = {
+    /** The keys with the same text. */
+    duplicates?: Deleatur.Duplicate[] | undefined
+    /** The day the code last named a key, by key. */
+    lastUsed?: Map<string, string> | undefined
+  }
+
   /**
    * A finding with a place in a file, for a tool that shows it there. `file` is relative to the
    * project root.
@@ -25,6 +35,7 @@ export namespace Cli {
     /** Path to write a baseline to, if that is asked for. */
     writeBaseline: string | undefined
     duplicates: boolean
+    since: boolean
     json: boolean
     github: boolean
     /** Path of the GitLab Code Quality report to write, if one is asked for. */

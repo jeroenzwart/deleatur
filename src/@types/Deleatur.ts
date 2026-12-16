@@ -116,6 +116,7 @@ export namespace Deleatur {
     | 'ARGUMENT_INVALID'
     | 'BASELINE_INVALID'
     | 'CONFIG_NOT_FOUND'
+    | 'GIT_FAILED'
     | 'CONFIG_INVALID'
     | 'LOCALE_UNREADABLE'
     | 'LOCALE_INVALID'

@@ -93,13 +93,24 @@ describe('@/Cli/ReportWriter', (): void => {
       { text: 'A\nB', keys: ['a', 'b'] },
     ]
 
-    expect(ReportWriter.write(report, undefined, false, duplicates)).toContain(
+    expect(ReportWriter.write(report, undefined, false, { duplicates })).toContain(
       '\n\nKeys with the same text\n  "Save"  form.save, menu.save\n  "A\\nB"  a, b\n\n',
     )
-    expect(JSON.parse(ReportWriter.json(report, undefined, false, duplicates)).duplicates).toEqual(
-      duplicates,
-    )
+    expect(
+      JSON.parse(ReportWriter.json(report, undefined, false, { duplicates })).duplicates,
+    ).toEqual(duplicates)
     expect(JSON.parse(ReportWriter.json(report))).not.toHaveProperty('duplicates')
+  })
+
+  it('should write behind an unused key since when the code no longer names it', (): void => {
+    const lastUsed: Map<string, string> = new Map([['HOURS.OLD', '2025-03-05']])
+
+    expect(ReportWriter.write(report, undefined, false, { lastUsed })).toContain(
+      'Unused keys\n  HOURS.OLD  last in the code on 2025-03-05\n  DEAD.KEY\n',
+    )
+    expect(JSON.parse(ReportWriter.json(report, undefined, false, { lastUsed })).lastUsed).toEqual({
+      'HOURS.OLD': '2025-03-05',
+    })
   })
 
   it('should advise --write when only another locale file has keys to lose', (): void => {

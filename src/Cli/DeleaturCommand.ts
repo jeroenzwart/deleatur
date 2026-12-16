@@ -25,6 +25,7 @@ Options:
   --baseline <path>         --check, but only on the keys that are not in the baseline file
   --write-baseline <path>   write the keys that remain to a baseline file
   --duplicates              also report the keys of the source locale with the same text
+  --since                   also say since when the code no longer names an unused key (uses git)
   --json                    print the report as JSON
   --github                  also print the findings as GitHub Actions annotations
   --gitlab <path>           also write the findings as a GitLab Code Quality report
@@ -100,12 +101,14 @@ export default class DeleaturCommand {
     const results: DeleaturTypes.PruneResult[] | undefined = prunes
       ? deleatur.prune(report.unused, parsed.dryRun, report.orphans)
       : undefined
-    const duplicates: DeleaturTypes.Duplicate[] | undefined =
-      parsed.duplicates === true ? deleatur.duplicates(report) : undefined
+    const extras: Cli.Extras = {
+      duplicates: parsed.duplicates === true ? deleatur.duplicates(report) : undefined,
+      lastUsed: parsed.since === true ? await deleatur.lastUsed(report.unused) : undefined,
+    }
     process.stdout.write(
       parsed.json === true
-        ? ReportWriter.json(report, results, parsed.dryRun, duplicates)
-        : ReportWriter.write(report, results, parsed.dryRun, duplicates),
+        ? ReportWriter.json(report, results, parsed.dryRun, extras)
+        : ReportWriter.write(report, results, parsed.dryRun, extras),
     )
     this.publish(this.issues(deleatur, report, parsed), loaded.root, parsed)
 
