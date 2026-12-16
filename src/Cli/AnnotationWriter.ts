@@ -1,11 +1,12 @@
-import type { Deleatur } from '@@types/Deleatur'
+import type { Deleatur as DeleaturTypes } from '@@types/Deleatur'
+import Deleatur from '@/Deleatur'
 import { join, relative, sep } from 'node:path'
 
 type Level = 'error' | 'warning'
 
 // An origin is a path, with the line behind it when the parser gave one.
 const ORIGIN: RegExp = /^(.+?)(?::(\d+))?$/s
-const NO_FILE: string = 'configuration'
+const NO_FILE: string = Deleatur.CONFIGURATION_ORIGIN
 const MESSAGE_ESCAPES: [string, string][] = [
   ['%', '%25'],
   ['\r', '%0D'],
@@ -19,17 +20,17 @@ class AnnotationWriter {
    * per line: an error for every key the source locale lacks, a warning for every stale entry.
    * GitHub shows them at their line in a pull request.
    *
-   * @param {Deleatur.Report} report The report of an analysis.
+   * @param {DeleaturTypes.Report} report The report of an analysis.
    * @param {string} root Directory that the paths in the report are relative to.
    * @param {string} workspace Root of the repository, which GitHub wants the paths relative to.
    *
    * @public
    */
-  public write(report: Deleatur.Report, root: string, workspace: string): string {
+  public write(report: DeleaturTypes.Report, root: string, workspace: string): string {
     const directory: string = relative(workspace, root)
 
     return [
-      ...report.missing.map((row: Deleatur.MissingKey): string =>
+      ...report.missing.map((row: DeleaturTypes.MissingKey): string =>
         this.command(
           'error',
           'Missing translation key',
@@ -38,7 +39,7 @@ class AnnotationWriter {
           directory,
         ),
       ),
-      ...report.stale.map((row: Deleatur.StaleEntry): string =>
+      ...report.stale.map((row: DeleaturTypes.StaleEntry): string =>
         this.command(
           'warning',
           'Stale translation key entry',

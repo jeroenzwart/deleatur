@@ -15,11 +15,13 @@ import UsageResolver from '@/Usage/UsageResolver'
 import { resolve } from 'node:path'
 
 const DIRECTIVE_PARSER: string = DirectiveParser.create().name
-const IGNORE_ORIGIN: string = 'configuration'
 
 type KeysByNamespace = ReadonlyMap<string, ReadonlySet<string>>
 
 export default class Deleatur {
+  /** The origin of a finding that the configuration holds, instead of a source file. */
+  public static readonly CONFIGURATION_ORIGIN: string = 'configuration'
+
   private readonly config: DeleaturTypes.Config
   private readonly root: string
 
@@ -261,7 +263,7 @@ export default class Deleatur {
       ...(entry.includes('*') ? { pattern: entry } : { key: entry }),
       // Borrowed name: UsageResolver reports stale entries for the directive parser only.
       parser: DIRECTIVE_PARSER,
-      origin: IGNORE_ORIGIN,
+      origin: Deleatur.CONFIGURATION_ORIGIN,
     }))
   }
 }
