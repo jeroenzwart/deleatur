@@ -1,12 +1,14 @@
-10 keys, 8 used, 2 unused
+12 keys, 9 used, 3 unused
 
 Unused keys
   message.goodbye
   banner.summer
+  src/Greeting.vue:farewell
 
 Patterns protecting keys that are not written out
   3  menu.*    src/App.vue:16
   2  errors.*  src/App.vue:9
 
+Would remove 1 key from src/Greeting.vue
 Would remove 2 keys from en.json
 Would remove 2 keys from nl.json

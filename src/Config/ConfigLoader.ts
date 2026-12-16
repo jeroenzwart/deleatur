@@ -124,6 +124,9 @@ class ConfigLoader {
     if (candidate.sentences !== undefined && typeof candidate.sentences !== 'boolean') {
       throw this.invalid('"sentences" must be true or false.')
     }
+    if (candidate.blocks !== undefined && this.isFilledString(candidate.blocks) === false) {
+      throw this.invalid('"blocks" must be the language that defines the keys of an i18n block.')
+    }
     if (candidate.parsers !== undefined && this.isParserArray(candidate.parsers) === false) {
       throw this.invalid('"parsers" must be an array of objects with a name and a parse function.')
     }

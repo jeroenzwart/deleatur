@@ -1,6 +1,8 @@
 import type { Deleatur as DeleaturTypes } from '@@types/Deleatur'
 import type { Locale } from '@@types/Locale'
 import DeleaturError from '@/Errors/DeleaturError'
+import type BlockFile from '@/Locale/BlockFile'
+import ComponentBlocks from '@/Locale/ComponentBlocks'
 import DuplicateFinder from '@/Locale/DuplicateFinder'
 import KeyCatalogue from '@/Locale/KeyCatalogue'
 import KeyLocator from '@/Locale/KeyLocator'
@@ -19,6 +21,7 @@ import { resolve } from 'node:path'
 const DIRECTIVE_PARSER: string = DirectiveParser.create().name
 
 type KeysByNamespace = ReadonlyMap<string, ReadonlySet<string>>
+type Target = { file: Locale.Removable; name: string; namespace: string | undefined }
 
 export default class Deleatur {
   /** The origin of a finding that the configuration holds, instead of a source file. */
@@ -83,8 +86,8 @@ export default class Deleatur {
       ...(this.config.sentences === true ? [SentenceParser.create()] : []),
       DirectiveParser.create(),
     ]
-    const files: DeleaturTypes.SourceFile[] = SourceFileFinder.find(this.root, this.config)
-    if (files.length === 0) {
+    const found: DeleaturTypes.SourceFile[] = SourceFileFinder.find(this.root, this.config)
+    if (found.length === 0) {
       throw new DeleaturError(
         'SOURCE_UNREADABLE',
         'No source files found, so every key would count as unused.',
@@ -92,8 +95,10 @@ export default class Deleatur {
       )
     }
 
+    const blocks: ComponentBlocks | undefined = this.blocks(found)
+    const files: DeleaturTypes.SourceFile[] = blocks?.strip(found) ?? found
     const keysByNamespace: KeysByNamespace = this.keysByNamespace(groups)
-    const usage: DeleaturTypes.UsageReport = this.usage(
+    const ofLocales: DeleaturTypes.UsageReport = this.usage(
       [
         ...ParserRunner.run(
           parsers,
@@ -104,6 +109,7 @@ export default class Deleatur {
       ],
       catalogue,
     )
+    const usage: DeleaturTypes.UsageReport = blocks?.merge(ofLocales, parsers, files) ?? ofLocales
 
     const comparer: LocaleComparer = LocaleComparer.create(
       this.namingDirectory(),
@@ -167,44 +173,78 @@ export default class Deleatur {
     const own: Map<string, string[]> = new Map(
       orphans.map((row: DeleaturTypes.Orphaned): [string, string[]] => [row.file, row.keys]),
     )
-    const namespaceOf: Map<LocaleFile, string | undefined> = new Map(
-      this.groups().flatMap((group: Locale.Group): [LocaleFile, string | undefined][] =>
-        [group.source, ...group.others].map(
-          (file: LocaleFile): [LocaleFile, string | undefined] => [file, group.namespace],
-        ),
-      ),
-    )
-    const files: LocaleFile[] = [...namespaceOf.keys()].sort(
-      (left: LocaleFile, right: LocaleFile): number => (left.path < right.path ? -1 : 1),
-    )
-    const results: DeleaturTypes.PruneResult[] = files.map(
-      (file: LocaleFile): DeleaturTypes.PruneResult => {
-        const name: string = file.nameIn(this.namingDirectory())
-
-        return {
-          file: name,
-          removed: file.remove([
-            ...Namespaces.own(namespaceOf.get(file), unused),
-            ...(own.get(name) ?? []),
-          ]),
-        }
-      },
+    const targets: Target[] = this.targets()
+    const results: DeleaturTypes.PruneResult[] = targets.map(
+      (target: Target): DeleaturTypes.PruneResult => ({
+        file: target.name,
+        removed: target.file.remove([
+          ...Namespaces.own(target.namespace, unused),
+          ...(own.get(target.name) ?? []),
+        ]),
+      }),
     )
 
-    files.forEach((file: LocaleFile, index: number): void => {
+    targets.forEach((target: Target, index: number): void => {
       if (results[index]?.removed !== 0) {
-        file.assertWritable()
+        target.file.assertWritable()
       }
     })
     if (dryRun === true) {
       return results
     }
 
-    files.forEach((file: LocaleFile): void => {
-      file.write()
+    targets.forEach((target: Target): void => {
+      target.file.write()
     })
 
     return results
+  }
+
+  /**
+   * Every file that keys are removed from, sorted by path, with its name in reports and the
+   * namespace of its keys: the locale files, and the components with an i18n block when the
+   * configuration asks to judge those.
+   *
+   * @throws {DeleaturError} LOCALE_UNREADABLE, LOCALE_INVALID, SOURCE_UNREADABLE
+   *
+   * @private
+   */
+  private targets(): Target[] {
+    const directory: string = this.namingDirectory()
+    const blocks: ComponentBlocks | undefined = this.blocks(
+      this.config.blocks === undefined ? [] : SourceFileFinder.find(this.root, this.config),
+    )
+
+    return [
+      ...this.groups().flatMap((group: Locale.Group): Target[] =>
+        [group.source, ...group.others].map((file: LocaleFile): Target => ({
+          file,
+          name: file.nameIn(directory),
+          namespace: group.namespace,
+        })),
+      ),
+      ...(blocks?.files ?? []).map((file: BlockFile): Target => ({
+        file,
+        name: file.name,
+        namespace: file.name,
+      })),
+    ].sort((left: Target, right: Target): number => (left.file.path < right.file.path ? -1 : 1))
+  }
+
+  /**
+   * The i18n blocks of the components among the source files, when the configuration asks to
+   * judge those.
+   *
+   * @param {DeleaturTypes.SourceFile[]} files The source files of the project.
+   *
+   * @throws {DeleaturError} LOCALE_INVALID when a block does not hold a JSON object.
+   *
+   * @private
+   */
+  private blocks(files: DeleaturTypes.SourceFile[]): ComponentBlocks | undefined {
+    return this.config.blocks === undefined
+      ? undefined
+      : ComponentBlocks.create(files, this.root, this.config.blocks)
   }
 
   /**

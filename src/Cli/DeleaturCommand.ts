@@ -17,19 +17,19 @@ const USAGE: string = `Usage: deleatur [options]
 Reports the translation keys that no code uses. Changes nothing unless --write is given.
 
 Options:
-  --write                remove the unused keys from every locale file, and the keys only one has
-  --dry-run              show what --write would remove from each locale file, change nothing
-  --check                exit with 1 when keys remain to remove or the code uses a missing key
-  --check-translations   --check, and exit with 1 when a translation lacks a key the code uses
-  --max-unused <n>       --check, but allow n keys to remain
-  --baseline <path>      --check, but only on the keys that are not in the baseline file
+  --write                   remove the unused keys from every locale file, and the keys only one has
+  --dry-run                 show what --write would remove from each locale file, change nothing
+  --check                   exit with 1 when keys remain to remove or the code uses a missing key
+  --check-translations      --check, and exit with 1 when a translation lacks a key the code uses
+  --max-unused <n>          --check, but allow n keys to remain
+  --baseline <path>         --check, but only on the keys that are not in the baseline file
   --write-baseline <path>   write the keys that remain to a baseline file
-  --duplicates           also report the keys of the source locale with the same text
-  --json                 print the report as JSON
-  --github               also print the findings as GitHub Actions annotations
-  --gitlab <path>        also write the findings as a GitLab Code Quality report
-  --config <path>        configuration file (default: deleatur.config.mjs, .js or .cjs)
-  --help                 show this help
+  --duplicates              also report the keys of the source locale with the same text
+  --json                    print the report as JSON
+  --github                  also print the findings as GitHub Actions annotations
+  --gitlab <path>           also write the findings as a GitLab Code Quality report
+  --config <path>           configuration file (default: deleatur.config.mjs, .js or .cjs)
+  --help                    show this help
 `
 
 export default class DeleaturCommand {

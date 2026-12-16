@@ -62,11 +62,13 @@ src/
   index.ts               Public package exports
   Deleatur.ts            Facade behind the programmatic API: analyse() and prune()
   @types/                Shared type definitions
-  Cli/                   Argument parsing, the report text and the deleatur command
+  Cli/                   Argument parsing, the deleatur command, and what it writes: the report,
+                         GitHub annotations, a GitLab report and the baseline
   Config/                Finds, imports and validates the configuration file
   Errors/                DeleaturError
   Locale/                The key catalogue, finding the locale files, and reading and rewriting
-                         them: JSON as a whole, YAML, PO and modules through a scanner per format
+                         them: JSON as a whole; YAML, PO, XLIFF and modules through a scanner per
+                         format; the i18n blocks of Vue components
   Parser/                The built-in parsers (literal, property, plural, call, sentence and
                          directive) and the runner that labels what they find
   Source/                Finds the source files to scan

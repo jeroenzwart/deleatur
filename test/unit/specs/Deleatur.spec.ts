@@ -436,6 +436,100 @@ describe('@/Deleatur', (): void => {
     })
   })
 
+  describe('with i18n blocks in Vue components', (): void => {
+    const config: DeleaturTypes.Config = {
+      locales: 'locales',
+      source: 'en.json',
+      include: ['src'],
+      blocks: 'en',
+      parsers: [LiteralParser.create(), CallParser.create({ functions: ['$t'] })],
+    }
+    const template: string =
+      "<template>\n  <p>{{ $t('greeting') }} {{ $t('app.name') }}</p>\n</template>\n\n"
+
+    /**
+     * A component with one i18n block.
+     *
+     * @param {Record<string, unknown>} messages The content of the block.
+     */
+    function component(messages: Record<string, unknown>): string {
+      return `${template}<i18n>\n${JSON.stringify(messages, null, 2)}\n</i18n>\n`
+    }
+
+    beforeEach((): void => {
+      directory.write('locales/en.json', '{\n  "app.name": "App",\n  "app.old": "Old"\n}\n')
+      directory.write(
+        'src/Hello.vue',
+        component({
+          en: { greeting: 'Hello', unused: 'Bye', title: 'Not the title of the app' },
+          nl: { greeting: 'Hallo', unused: 'Doei' },
+        }),
+      )
+      directory.write('src/Other.vue', "<template>{{ $t('title') }}</template>\n")
+    })
+
+    it('should judge the keys of a block by the code of its own component', (): void => {
+      const report: DeleaturTypes.Report = Deleatur.create(config, directory.path).analyse()
+
+      expect(report.keys).toBe(5)
+      expect(report.unused).toEqual(['app.old', 'src/Hello.vue:unused', 'src/Hello.vue:title'])
+      expect(report.missing).toEqual([{ key: 'title', origin: 'src/Other.vue:1' }])
+    })
+
+    it('should leave the blocks alone unless the configuration names their language', (): void => {
+      const report: DeleaturTypes.Report = Deleatur.create(
+        { ...config, blocks: undefined },
+        directory.path,
+      ).analyse()
+
+      expect(report.keys).toBe(2)
+      expect(report.unused).toEqual(['app.old'])
+    })
+
+    it('should remove a key from every language of its block, and leave the component as it was', (): void => {
+      const deleatur: Deleatur = Deleatur.create(config, directory.path)
+
+      expect(deleatur.prune(deleatur.analyse().unused)).toEqual([
+        { file: 'en.json', removed: 1 },
+        { file: 'src/Hello.vue', removed: 2 },
+      ])
+      expect(read('src/Hello.vue')).toBe(
+        component({ en: { greeting: 'Hello' }, nl: { greeting: 'Hallo' } }),
+      )
+    })
+
+    it('should refuse to rewrite a block whose layout it cannot reproduce', (): void => {
+      directory.write(
+        'src/Hello.vue',
+        `${template}<i18n>\n  { "en": { "greeting": "Hello", "unused": "Bye" } }\n</i18n>\n`,
+      )
+      const deleatur: Deleatur = Deleatur.create(config, directory.path)
+
+      expect((): unknown => deleatur.prune(deleatur.analyse().unused)).toThrow(
+        expect.objectContaining({ code: 'LOCALE_LAYOUT_UNSUPPORTED' }),
+      )
+      expect(read('locales/en.json')).toContain('app.old')
+    })
+
+    it('should skip a block that is not written as JSON for every language at once', (): void => {
+      directory.write(
+        'src/Hello.vue',
+        `${template}<i18n lang="yaml">\nen:\n  unused: Bye\n</i18n>\n<i18n locale="en">\n{ "unused": "Bye" }\n</i18n>\n`,
+      )
+
+      expect(Deleatur.create(config, directory.path).analyse().keys).toBe(2)
+    })
+
+    it('should read a block that says it is JSON', (): void => {
+      directory.write(
+        'src/Hello.vue',
+        `${template}<i18n lang="json">\n{ "en": { "greeting": "Hello" } }\n</i18n>\n`,
+      )
+
+      expect(Deleatur.create(config, directory.path).analyse().keys).toBe(3)
+    })
+  })
+
   describe('with texts that occur more than once', (): void => {
     it('should tell which used keys of the source locale have the same text', (): void => {
       directory.write(

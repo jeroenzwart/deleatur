@@ -68,16 +68,17 @@ export default {
 }
 ```
 
-| Field        | Required | Meaning                                                                                                                            |
-| ------------ | -------- | ---------------------------------------------------------------------------------------------------------------------------------- |
-| `locales`    | yes      | Directory with the locale files: one file per language, or one directory per language. A list when there are several.              |
-| `source`     | yes      | What defines which keys exist, inside `locales`: a file (`en.json`, `en/common.json`) or a language directory (`en`).              |
-| `include`    | yes      | Directories with source code. The locale directory and `node_modules` are always skipped.                                          |
-| `exclude`    | no       | Skip files whose project-relative path contains an entry; `*` matches any run of characters. Example: `['.spec.', 'legacy/*.js']`. |
-| `extensions` | no       | File extensions to scan besides the built-in ones. Example: `['svelte', 'astro']`.                                                 |
-| `ignore`     | no       | Keys that are never reported or removed: exact keys, or patterns with `*`. Example: `['LEGAL.*', 'APP.NAME']`.                     |
-| `sentences`  | no       | `true` to also judge keys that are sentences; see [Sentences as keys](#sentences-as-keys).                                         |
-| `parsers`    | no       | The parsers to run. Default: the literal parser. The `i18n-keep` directive is always read.                                         |
+| Field        | Required | Meaning                                                                                                                                 |
+| ------------ | -------- | --------------------------------------------------------------------------------------------------------------------------------------- |
+| `locales`    | yes      | Directory with the locale files: one file per language, or one directory per language. A list when there are several.                   |
+| `source`     | yes      | What defines which keys exist, inside `locales`: a file (`en.json`, `en/common.json`) or a language directory (`en`).                   |
+| `include`    | yes      | Directories with source code. The locale directory and `node_modules` are always skipped.                                               |
+| `exclude`    | no       | Skip files whose project-relative path contains an entry; `*` matches any run of characters. Example: `['.spec.', 'legacy/*.js']`.      |
+| `extensions` | no       | File extensions to scan besides the built-in ones. Example: `['svelte', 'astro']`.                                                      |
+| `ignore`     | no       | Keys that are never reported or removed: exact keys, or patterns with `*`. Example: `['LEGAL.*', 'APP.NAME']`.                          |
+| `sentences`  | no       | `true` to also judge keys that are sentences; see [Sentences as keys](#sentences-as-keys).                                              |
+| `blocks`     | no       | The language that defines the keys of `<i18n>` blocks in Vue components; see [Messages in Vue components](#messages-in-vue-components). |
+| `parsers`    | no       | The parsers to run. Default: the literal parser. The `i18n-keep` directive is always read.                                              |
 
 Paths are relative to the configuration file.
 
@@ -201,6 +202,42 @@ export default {
 An `ignore` entry works like an `i18n-keep` entry: the keys it names count as used, the report
 lists a pattern with `configuration` as its origin, and an entry that no longer matches any key is
 reported as stale.
+
+## Messages in Vue components
+
+A Vue component can hold messages of its own in an `<i18n>` block. Set `blocks` to the language
+that defines which keys such a block has, and deleatur judges those messages too:
+
+```js
+export default {
+  locales: 'src/locales',
+  source: 'en.json',
+  include: ['src'],
+  blocks: 'en',
+}
+```
+
+The keys of a block belong to its component. Only the code of that component can use them, so
+a `title` in the block of `Hello.vue` is unused when `Hello.vue` does not name it, whatever other
+files do. The report names such a key with its component, `src/Hello.vue:title`, and `--write`
+takes it out of every language of the block. A key that a component reads from its block is not
+reported as missing from the source locale.
+
+A block is read when it holds JSON with one object per language:
+
+```vue
+<i18n>
+{
+  "en": { "greeting": "Hello" },
+  "nl": { "greeting": "Hallo" }
+}
+</i18n>
+```
+
+A block in YAML, a block for one language (`<i18n locale="en">`) and a block that loads a file
+(`<i18n src="…">`) are left alone. To be rewritten, the JSON must start at the beginning of a
+line and be laid out as `JSON.stringify` does. Within a block, a key that only another language
+has is not reported, and `--github` and `--gitlab` do not point at block keys.
 
 ## Sentences as keys
 
@@ -561,8 +598,8 @@ next-intl, Paraglide, intl-t, typesafe-i18n, i18n-js (YAML) and Lingui (PO).
 
 ## What it does not do
 
-- Read `<i18n>` blocks in Vue components, or YAML and modules outside the subset described under
-  [Locale files](#locale-files).
+- Read YAML and modules outside the subset described under [Locale files](#locale-files), or an
+  `<i18n>` block that is not JSON for all its languages.
 - Follow a namespace through the code: a key counts for every namespace when the file that
   names it does not show the namespace; see [Namespaces](#namespaces).
 - Judge keys that are whole sentences, unless you set `sentences`; see

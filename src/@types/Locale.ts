@@ -11,6 +11,14 @@ export namespace Locale {
     namespace?: string
   }
 
+  /** A file that holds keys and can lose them: a locale file, or a component with messages. */
+  export type Removable = {
+    readonly path: string
+    remove(keys: Iterable<string>): number
+    assertWritable(): void
+    write(): boolean
+  }
+
   /** The parsed content of a locale file, in one format. */
   export type Document = {
     readonly tree: Tree

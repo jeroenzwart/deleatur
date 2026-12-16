@@ -20,7 +20,7 @@ of them and compares the output with the expected reports.
 | -------------------- | ------------------------------------ | ------------------------------------------------- | -------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
 | `i18next-react`      | i18next with react-i18next           | nested JSON, `src/locales/en.json`                | `t('nav.home')`, `<Trans i18nKey="…">`             | A template literal becomes a pattern. The plural parser keeps `item_one` and `item_other` for `t('cart.item')`.               |
 | `i18next-namespaces` | i18next, one file per namespace      | nested JSON, `public/locales/en/common.json`      | `useTranslation('home')`, then `t('title')`        | One directory per language. The call parser reads the namespace from the hook, so the `title` of `home` is unused while that of `common` is used. |
-| `vue-i18n`           | vue-i18n                             | nested JSON with a list value                     | `$t('message.hello')`, `tm('calendar.days')`       | Keys in a Vue template, a concatenated key, a list as a value, numeric key segments.                                          |
+| `vue-i18n`           | vue-i18n                             | nested JSON with a list value                     | `$t('message.hello')`, `tm('calendar.days')`       | Keys in a Vue template, a concatenated key, a list as a value, numeric key segments. A component with messages of its own in an `<i18n>` block (`blocks: 'en'`). |
 | `ngx-translate`      | ngx-translate (Angular)              | nested JSON, upper case, `src/assets/i18n`        | `'HOME.TITLE' \| translate`, `translate` directive | Keys in HTML templates, also as element content; a key composed in a template.                                                |
 | `react-intl`         | react-intl (FormatJS)                | flat JSON with dotted ids, outside the source     | `<FormattedMessage id="…">`, `defineMessages`      | Dots in a flat file are part of the key. ICU plurals live in the value and need nothing extra.                                |
 | `next-intl`          | next-intl                            | nested JSON, one top-level object per namespace   | `useTranslations('HomePage')`, then `t('title')`   | A key split over two places: the call parser joins them when `scopes` names the hook.                                               |
@@ -37,7 +37,8 @@ These layouts and formats are common, and deleatur does not handle them:
 - **A namespace that the file does not show.** In `i18next-namespaces` the hook is in the same
   file as the calls. A `t` that another file passes on, or a namespace in a variable, leaves the
   namespace unknown: the key then stays in use in every namespace that has it.
-- **Locale files in another format**: `<i18n>` blocks inside Vue components.
+- **An `<i18n>` block that is not JSON for all its languages**: YAML, one block per language, or
+  a block that loads a file.
 - **Paths that intl-t accepts in pieces**, such as `t('tasks', 'empty')` or `t('tasks').empty`.
   Neither parser can join the pieces; write the path out or declare the key.
 - **Sentences that the code builds from pieces.** With `sentences: true` a sentence is used when

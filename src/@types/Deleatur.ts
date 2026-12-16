@@ -28,6 +28,11 @@ export namespace Deleatur {
      * the code writes its text out. Left out, those keys are never reported or removed.
      */
     sentences?: boolean
+    /**
+     * Also judge the messages in the `<i18n>` blocks of Vue components: the language that
+     * defines which keys a block has, such as `en`. Left out, the blocks are not read.
+     */
+    blocks?: string
     /** Parsers to run; defaults to the literal parser. The directive parser always runs. */
     parsers?: Parser[]
   }
