@@ -1,6 +1,7 @@
 import type { Deleatur } from '@@types/Deleatur'
 import DeleaturError from '@/Errors/DeleaturError'
 import BlindCallReader from '@/Parser/BlindCallReader'
+import ContextReader from '@/Parser/ContextReader'
 import NamespaceReader from '@/Parser/NamespaceReader'
 import ScopeReader from '@/Parser/ScopeReader'
 import LineLocator from '@/Source/LineLocator'
@@ -132,7 +133,8 @@ export default class CallParser implements Deleatur.Parser {
   }
 
   /**
-   * The patterns that the calls of a file keep because of the prefixes of its hooks.
+   * The patterns that the calls of a file keep because of the prefixes of its hooks, or because
+   * they name a context.
    *
    * @param {string} content The file content.
    * @param {Deleatur.Catalogue} catalogue The keys that exist.
@@ -145,13 +147,18 @@ export default class CallParser implements Deleatur.Parser {
     catalogue: Deleatur.Catalogue,
     scopes: FileScope,
   ): Deleatur.Usage[] {
-    return [...content.matchAll(this.anyCall)].flatMap((match: RegExpExecArray): Deleatur.Usage[] =>
-      this.scopes
-        .patterns(match[3], catalogue, this.scopes.of(scopes, match[1] as string))
-        .map((pattern: string): Deleatur.Usage => ({
+    return [...content.matchAll(this.anyCall)].flatMap(
+      (match: RegExpExecArray): Deleatur.Usage[] => {
+        const scope: Scope = this.scopes.of(scopes, match[1] as string)
+
+        return [
+          ...this.scopes.patterns(match[3], catalogue, scope),
+          ...ContextReader.patterns(match[3], scope.prefixes, match, catalogue),
+        ].map((pattern: string): Deleatur.Usage => ({
           pattern,
           line: LineLocator.lineAt(content, match.index),
-        })),
+        }))
+      },
     )
   }
 
@@ -174,7 +181,14 @@ export default class CallParser implements Deleatur.Parser {
       const text: string = match[3] as string
       const end: number = match.index + match[0].length
       const scope: Scope = this.scopes.of(scopes, match[1] as string)
+      // With a context the call reads a variant of the key, so the key itself need not exist.
+      const hasVariants: boolean =
+        ContextReader.patterns(text, scope.prefixes, match, catalogue).length > 0
       for (const key of this.scopes.keys(text, catalogue, scope)) {
+        if (hasVariants === true && catalogue.has(key) === false) {
+          continue
+        }
+
         calls.push({
           key,
           line: LineLocator.lineAt(content, match.index),

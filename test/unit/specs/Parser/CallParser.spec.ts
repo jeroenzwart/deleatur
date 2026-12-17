@@ -51,6 +51,40 @@ describe('@/Parser/CallParser', (): void => {
     expect(parse(content)).toEqual([])
   })
 
+  it('should keep the variants of a key that is called with a context', (): void => {
+    const variants: KeyCatalogue = KeyCatalogue.create({
+      friend: 'A friend',
+      friend_male: 'A boyfriend',
+      friend_female_one: 'A girlfriend',
+      pet_dog: 'A dog',
+      hero: { guest_new: 'Welcome' },
+    })
+    const content: string = [
+      "const { t } = useTranslation('home', { keyPrefix: 'hero' })",
+      "t('friend', { context: gender })",
+      "t('common:pet', { count, context })",
+      "t('guest', {\n  context: 'new',\n})",
+      "t('friend')",
+      "t('pet', { count: context.length })",
+      "t('fresh', { context: 'none' })",
+    ].join('\n')
+
+    expect(
+      CallParser.create({ functions: ['t'], hooks: ['useTranslation'] }).parse(
+        { path: 'a.ts', content },
+        variants,
+      ),
+    ).toEqual([
+      { key: 'friend', line: 2 },
+      { key: 'friend', line: 7 },
+      { key: 'hero.pet', line: 8 },
+      { key: 'hero.fresh', line: 9 },
+      { pattern: 'friend_*', line: 2 },
+      { pattern: 'pet_*', line: 3 },
+      { pattern: 'hero.guest_*', line: 4 },
+    ])
+  })
+
   it('should leave a function alone whose name only ends in a translate function', (): void => {
     expect(parse("format('nav.fresh')\nsplit$t('nav.fresh')")).toEqual([])
   })

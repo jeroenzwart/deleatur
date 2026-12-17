@@ -353,6 +353,11 @@ A key that such a call names and the source locale lacks is reported under
 that key exists. A parent (`t('menu')`), a key that has only plural forms, a composed key and a
 string with whitespace are not reported. A method call counts too: `i18n.t('menu.home')`.
 
+A call with a `context` option, `t('friend', { context: 'male' })`, reads a variant of its key
+in i18next: `friend_male`. The call parser keeps every variant with the pattern `friend_*`,
+whether the context is written out or not, and does not report `friend` as missing when only
+its variants exist.
+
 ### Calls whose key cannot be read
 
 A call such as `t(item.label)` names no key and no part of one, so the keys it uses leave no

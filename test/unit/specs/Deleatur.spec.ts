@@ -688,6 +688,31 @@ describe('@/Deleatur', (): void => {
     })
   })
 
+  describe('with keys that have context variants', (): void => {
+    it('should count the variants as used and not report the key as missing', (): void => {
+      directory.write(
+        'locales/en/common.json',
+        JSON.stringify({ friend_male: 'A boyfriend', friend_female: 'A girlfriend', old: 'Old' }),
+      )
+      directory.write(
+        'src/a.tsx',
+        "const { t } = useTranslation('common')\nt('friend', { context: 'male' })",
+      )
+      const report: DeleaturTypes.Report = Deleatur.create(
+        {
+          locales: 'locales',
+          source: 'en',
+          include: ['src'],
+          parsers: [CallParser.create({ functions: ['t'], hooks: ['useTranslation'] })],
+        },
+        directory.path,
+      ).analyse()
+
+      expect(report.unused).toEqual(['common:old'])
+      expect(report.missing).toEqual([])
+    })
+  })
+
   describe('with several locale directories', (): void => {
     const config: DeleaturTypes.Config = {
       locales: ['cart/i18n', 'shop/i18n'],
