@@ -678,6 +678,43 @@ deleatur:
 
 The exit code is 0 on success and 1 on an error, such as a missing configuration file.
 
+## With a coding agent and before a commit
+
+Code that an agent writes leaves unused and missing keys behind like any other code, and
+nothing tells the agent to look. Put the rule where it reads its instructions, such as
+`AGENTS.md` or `CLAUDE.md`:
+
+```md
+## Translations
+
+After you add, rename or remove a translation key, run `npx deleatur --check`. It exits with 1
+when the code uses a key that the source locale lacks, or when a key is left that no code uses.
+Remove unused keys with `npx deleatur --write`, not by hand: it cleans every locale file. A key
+that leaves no trace in the code, such as one the backend sends, gets an `i18n-keep` comment
+next to the code that receives it.
+```
+
+The same check stops a commit. With [Husky](https://typicode.github.io/husky/):
+
+```shell
+# .husky/pre-commit
+npx deleatur --check
+```
+
+With [Lefthook](https://lefthook.dev), which skips the check when no such file is staged:
+
+```yaml
+# lefthook.yml
+pre-commit:
+  commands:
+    deleatur:
+      run: npx deleatur --check
+      glob: '*.{js,jsx,ts,tsx,vue,json}'
+```
+
+In a project that still has old unused keys, add `--baseline deleatur-baseline.json`, so that
+only a key that came later stops the commit.
+
 ## In VS Code
 
 [editor/vscode](editor/vscode) holds a small extension that marks the findings in the editor:
