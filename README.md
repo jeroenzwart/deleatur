@@ -578,8 +578,10 @@ can hide; the cure is to write those keys out in the code.
 
 The last two sections compare every other locale file with its source file, and count the keys;
 `--json` names them. A key is missing when the source has it, the code uses it and the file
-lacks it. A key that only the other file has is a leftover: the source file says which keys
-exist, so `--write` removes it. A plural form counts in neither section when the other side has
+lacks it. With a directory per language, a file that a language lacks altogether
+(`pl/checkout.json` next to `en/checkout.json`) is listed with every used key of its source. A
+key that only the other file has is a leftover: the source file says which keys exist, so
+`--write` removes it. A plural form counts in neither section when the other side has
 another form of that key, because not every language has the same forms.
 
 The placeholders section names every translation of a used key that does not have the

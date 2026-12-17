@@ -7,6 +7,8 @@ export namespace Locale {
   export type Group = {
     source: LocaleFile
     others: LocaleFile[]
+    /** Absolute paths of the files that a language directory lacks while it has other files. */
+    absent?: string[]
     /** The name of the namespace, when the source of the project is a language directory. */
     namespace?: string
   }

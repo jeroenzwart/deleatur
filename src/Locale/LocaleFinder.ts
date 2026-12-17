@@ -14,6 +14,7 @@ class LocaleFinder {
    * source in a language directory, such as `en/common.json`: that file, with the file of that
    * name in every other language directory. With a language directory as source, such as `en`:
    * the same, for every locale file in that directory and in the directories beneath it.
+   * A file that another language directory lacks is named as absent.
    *
    * @param {string} directory Absolute path of the locale directory.
    * @param {string} source The source of the configuration, relative to the directory.
@@ -51,11 +52,26 @@ class LocaleFinder {
       (name: string): boolean => name !== sourceDirectory,
     )
 
-    return namespaces.map((namespace: string): Locale.Group => ({
-      source: LocaleFile.read(join(directory, sourceDirectory, namespace)),
-      others: this.read(others.map((name: string): string => join(directory, name, namespace))),
-      ...(isDirectory ? { namespace: this.namespace(namespace) } : {}),
-    }))
+    // A directory without any of these files is not a language.
+    const languages: string[] = others.filter((name: string): boolean =>
+      namespaces.some(
+        (namespace: string): boolean =>
+          this.isDirectory(join(directory, name, namespace)) === false,
+      ),
+    )
+
+    return namespaces.map((namespace: string): Locale.Group => {
+      const paths: string[] = languages.map((name: string): string =>
+        join(directory, name, namespace),
+      )
+
+      return {
+        source: LocaleFile.read(join(directory, sourceDirectory, namespace)),
+        others: this.read(paths),
+        absent: paths.filter((path: string): boolean => this.isDirectory(path) === undefined),
+        ...(isDirectory ? { namespace: this.namespace(namespace) } : {}),
+      }
+    })
   }
 
   /**

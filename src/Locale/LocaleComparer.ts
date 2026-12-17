@@ -3,6 +3,7 @@ import type { Locale } from '@@types/Locale'
 import type LocaleFile from '@/Locale/LocaleFile'
 import PluralParser from '@/Parser/PluralParser'
 import Namespaces from '@/Usage/Namespaces'
+import { relative, sep } from 'node:path'
 
 type Row = { file: string; keys: string[] }
 type CatalogueOf = (tree: Locale.Tree) => Deleatur.Catalogue
@@ -98,7 +99,8 @@ export default class LocaleComparer {
   }
 
   /**
-   * One row per translation that has keys to report, sorted by file.
+   * One row per translation that has keys to report, sorted by file. A translation that is
+   * absent counts as a file without keys.
    *
    * @param {Locale.Group[]} groups The source locale files with their translations.
    * @param {KeysOf} keys The keys to report for a translation.
@@ -110,10 +112,17 @@ export default class LocaleComparer {
       .flatMap((group: Locale.Group): Row[] => {
         const source: Deleatur.Catalogue = this.catalogueOf(group.source.tree)
 
-        return group.others.map((other: LocaleFile): Row => ({
-          file: other.nameIn(this.directory),
-          keys: keys(source, this.catalogueOf(other.tree), group.namespace),
-        }))
+        return [
+          ...group.others.map((other: LocaleFile): Row => ({
+            file: other.nameIn(this.directory),
+            keys: keys(source, this.catalogueOf(other.tree), group.namespace),
+          })),
+          // A file that a language lacks altogether lacks every key.
+          ...(group.absent ?? []).map((path: string): Row => ({
+            file: relative(this.directory, path).split(sep).join('/'),
+            keys: keys(source, this.catalogueOf({}), group.namespace),
+          })),
+        ]
       })
       .filter((row: Row): boolean => row.keys.length > 0)
       .sort((left: Row, right: Row): number => (left.file < right.file ? -1 : 1))

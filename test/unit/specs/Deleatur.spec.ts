@@ -334,6 +334,18 @@ describe('@/Deleatur', (): void => {
       ).toEqual([{ kind: 'unused', key: 'home:old', file: 'locales/en/home.json', line: 2 }])
     })
 
+    it('should report every used key of a file that a language lacks altogether', (): void => {
+      directory.write('locales/empty/notes.txt', 'not a language')
+      const report: DeleaturTypes.Report = Deleatur.create(
+        { ...config, source: 'en' },
+        directory.path,
+      ).analyse()
+
+      expect(report.unused).toEqual(['common:old', 'home:old'])
+      expect(report.untranslated).toEqual([{ file: 'de/common.json', keys: ['title'] }])
+      expect(report.orphans).toEqual([])
+    })
+
     it('should read the keys of the source file only', (): void => {
       const report: DeleaturTypes.Report = Deleatur.create(config, directory.path).analyse()
 
@@ -366,6 +378,7 @@ describe('@/Deleatur', (): void => {
       expect(report.keys).toBe(4)
       expect(report.unused).toEqual(['common:old', 'home:old'])
       expect(report.untranslated).toEqual([
+        { file: 'de/common.json', keys: ['title'] },
         { file: 'de/home.json', keys: ['heading'] },
         { file: 'nl/home.json', keys: ['heading'] },
       ])
