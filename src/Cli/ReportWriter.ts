@@ -63,6 +63,15 @@ class ReportWriter {
         ]),
       ),
       this.section(
+        'Translations whose placeholders differ from the source',
+        (extras.mismatched ?? []).map((row: Deleatur.Mismatch): string[] => [
+          row.file,
+          row.key,
+          this.list(row.translation),
+          `instead of ${this.list(row.source)}`,
+        ]),
+      ),
+      this.section(
         'Keys with the same text',
         (extras.duplicates ?? []).map((row: Deleatur.Duplicate): string[] => [
           JSON.stringify(row.text),
@@ -103,6 +112,7 @@ class ReportWriter {
       missing: report.missing,
       untranslated: report.untranslated,
       orphans: report.orphans,
+      ...(extras.mismatched === undefined ? {} : { mismatched: extras.mismatched }),
       ...(extras.duplicates === undefined ? {} : { duplicates: extras.duplicates }),
       ...(extras.lastUsed === undefined ? {} : { lastUsed: Object.fromEntries(extras.lastUsed) }),
       ...(results === undefined ? {} : { removed: results, dryRun }),
@@ -147,6 +157,17 @@ class ReportWriter {
     )
 
     return [title, ...lines]
+  }
+
+  /**
+   * Placeholders in one cell.
+   *
+   * @param {string[]} placeholders The placeholders of a text.
+   *
+   * @private
+   */
+  private list(placeholders: string[]): string {
+    return placeholders.length === 0 ? 'nothing' : placeholders.join(' ')
   }
 
   /**

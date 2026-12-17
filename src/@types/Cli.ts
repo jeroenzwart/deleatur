@@ -7,6 +7,8 @@ export namespace Cli {
     duplicates?: Deleatur.Duplicate[] | undefined
     /** The day the code last named a key, by key. */
     lastUsed?: Map<string, string> | undefined
+    /** The translations whose placeholders are not those of the source. */
+    mismatched?: Deleatur.Mismatch[] | undefined
   }
 
   /**
@@ -14,7 +16,7 @@ export namespace Cli {
    * project root.
    */
   export type Issue = {
-    kind: 'missing' | 'stale' | 'unused' | 'orphan'
+    kind: 'missing' | 'stale' | 'unused' | 'orphan' | 'mismatch'
     level: 'error' | 'warning'
     title: string
     message: string

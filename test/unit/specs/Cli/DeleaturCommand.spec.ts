@@ -158,6 +158,28 @@ describe('@/Cli/DeleaturCommand', (): void => {
     expect(await run(['--check-translations'])).toBe(1)
   })
 
+  it('should report placeholders that differ, and fail --check-translations on them', async (): Promise<void> => {
+    expect(await run(['--write'])).toBe(0)
+    directory.write('app/i18n/en.json', sourceLocale().replace('"Hours"', '"{count} hours"'))
+    directory.write(
+      'app/i18n/nl.json',
+      readFileSync(join(directory.path, 'app/i18n/nl.json'), 'utf-8').replace(
+        '"Uren"',
+        '"{aantal} uur"',
+      ),
+    )
+
+    expect(await run(['--check', '--github'])).toBe(0)
+    expect(written(stdout)).toContain(
+      'Translations whose placeholders differ from the source\n' +
+        '  app/i18n/nl.json  HOURS.TITLE  {aantal}  instead of {count}\n',
+    )
+    expect(written(stdout)).toMatch(
+      /\n::error file=[^,]*app\/i18n\/nl\.json,line=4,title=Placeholders differ from the source::/,
+    )
+    expect(await run(['--check-translations'])).toBe(1)
+  })
+
   it('should print the findings as GitHub Actions annotations with --github', async (): Promise<void> => {
     directory.write(
       'missing.mjs',

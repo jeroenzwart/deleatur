@@ -101,6 +101,18 @@ export namespace Deleatur {
   export type Report = UsageReport & { untranslated: Untranslated[]; orphans: Orphaned[] }
 
   /**
+   * A translation whose placeholders are not those of its source text. `file` is relative to
+   * the project root, with `/` separators, and `line` is 1-based.
+   */
+  export type Mismatch = {
+    file: string
+    key: string
+    line?: number
+    source: string[]
+    translation: string[]
+  }
+
+  /**
    * Where a key that can be removed stands: `file` is relative to the project root, with `/`
    * separators, and `line` is 1-based.
    */

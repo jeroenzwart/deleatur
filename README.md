@@ -485,7 +485,7 @@ npx deleatur                    # report, change nothing
 npx deleatur --write            # remove the unused keys, and the keys only one locale file has
 npx deleatur --dry-run          # show what --write would remove from each file, change nothing
 npx deleatur --check            # exit with 1 when unused keys remain or a used key is missing
-npx deleatur --check-translations   # --check, and fail when a translation lacks a used key
+npx deleatur --check-translations   # --check, and fail when a translation lacks a used key or has other placeholders
 npx deleatur --max-unused 25    # --check, but allow 25 keys to remain
 npx deleatur --write-baseline deleatur-baseline.json   # note the keys that remain now
 npx deleatur --baseline deleatur-baseline.json         # --check, but only on keys that came later
@@ -526,6 +526,9 @@ Keys missing from other locale files
 Keys that only another locale file has
   1  de.json
 
+Translations whose placeholders differ from the source
+  app/i18n/nl.json  HOURS.TOTAL  {aantal}  instead of {count}
+
 Run "deleatur --write" to remove the unused keys from every locale file.
 ```
 
@@ -538,6 +541,14 @@ The last two sections compare every other locale file with its source file, and 
 lacks it. A key that only the other file has is a leftover: the source file says which keys
 exist, so `--write` removes it. A plural form counts in neither section when the other side has
 another form of that key, because not every language has the same forms.
+
+The placeholders section names every translation of a used key that does not have the
+placeholders of its source text: a `{count}` that was translated to `{aantal}` stays on the
+screen as it is. These count as placeholders: `{name}`, `{{name}}`, `%s`, `%1$d`, `%(name)s`,
+tags such as `<b>` and `<0>`, and `$t(key)`. An ICU argument counts by its name, so the
+branches of a plural or a select can be translated freely. The plural forms of a key
+(`item_one`, `item_other`) are taken together, because not every form names the number. Only
+JSON locale files take part.
 
 `--write` removes each unused key from every locale file that has it, and from each other locale
 file the keys its source file lacks. In nested files it removes parents that end up empty. It asks for no confirmation: review the change in
@@ -556,7 +567,8 @@ missing from other locale files do not fail the check. Two options change what f
 them implies `--check`:
 
 - `--check-translations` also fails when a translation lacks a key that the code uses, so a
-  text cannot ship in one language only.
+  text cannot ship in one language only, and when a translation has other placeholders than
+  its source.
 - `--max-unused <n>` allows `n` keys to remain. Use it to turn the check on in a project that
   still has unused keys, and lower the number as you clean up. A missing key always fails.
 - `--baseline <path>` only counts the keys that are not in the baseline file. Write that file
@@ -577,13 +589,14 @@ code. It needs a git repository and asks git once per unused key, so it takes a 
 there are many.
 
 `--json` prints the report as one JSON object instead of text: `keys`, `used`, `unused`,
-`patterns`, `stale`, `missing`, `untranslated` and `orphans`, and with `--write` or `--dry-run`
+`patterns`, `stale`, `missing`, `untranslated`, `orphans` and `mismatched`, and with `--write` or `--dry-run`
 also `removed` and `dryRun`, and with `--duplicates` and `--since` also `duplicates` and `lastUsed`. Errors still go to stderr as text.
 
 `--github` prints, below the report, one GitHub Actions annotation per finding that has a place
 in a file. GitHub shows them at their line in the pull request:
 
 - an error where the code uses a key that the source locale lacks;
+- an error at a translation whose placeholders differ from its source;
 - a warning at a stale `i18n-keep` or `ignore` entry;
 - a warning at every unused key in the source locale file, and at every key that only another
   locale file has.
@@ -658,7 +671,8 @@ deleatur.prune(report.unused, false, report.orphans)
 `analyse()` changes nothing. In a project with [namespaces](#namespaces) the keys it reports are
 written as `namespace:key`, and `prune()` expects them that way. `prune(keys, true)` is the dry
 run: it returns what would be removed from each file and writes nothing. `places(report)` says
-in which locale file and on which line every key stands that `prune()` removes. All throw a `DeleaturError`, which has a `code` such as
+in which locale file and on which line every key stands that `prune()` removes, and
+`mismatched(report)` which translations have other placeholders than their source. All throw a `DeleaturError`, which has a `code` such as
 `LOCALE_INVALID` and sometimes a `hint`.
 
 In TypeScript, the types come as `DeleaturTypes`:

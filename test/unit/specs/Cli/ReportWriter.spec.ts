@@ -139,4 +139,23 @@ describe('@/Cli/ReportWriter', (): void => {
       dryRun: true,
     })
   })
+
+  it('should list the translations whose placeholders differ, also as JSON', (): void => {
+    const mismatched: Deleatur.Mismatch[] = [
+      { file: 'i18n/nl.json', key: 'HOURS.TOTAL', line: 3, source: ['{count}'], translation: [] },
+      { file: 'i18n/de.json', key: 'BY', source: ['<b>', '{name}'], translation: ['{nom}'] },
+    ]
+
+    expect(ReportWriter.write(report, undefined, false, { mismatched })).toContain(
+      'Translations whose placeholders differ from the source\n' +
+        '  i18n/nl.json  HOURS.TOTAL  nothing  instead of {count}\n' +
+        '  i18n/de.json  BY           {nom}    instead of <b> {name}\n',
+    )
+    expect(ReportWriter.write(report, undefined, false, { mismatched: [] })).not.toContain(
+      'placeholders',
+    )
+    expect(
+      JSON.parse(ReportWriter.json(report, undefined, false, { mismatched })).mismatched,
+    ).toEqual(mismatched)
+  })
 })

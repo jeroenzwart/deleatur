@@ -9,6 +9,7 @@ import KeyLocator from '@/Locale/KeyLocator'
 import LocaleComparer from '@/Locale/LocaleComparer'
 import type LocaleFile from '@/Locale/LocaleFile'
 import LocaleFinder from '@/Locale/LocaleFinder'
+import TextComparer from '@/Locale/TextComparer'
 import DirectiveParser from '@/Parser/DirectiveParser'
 import LiteralParser from '@/Parser/LiteralParser'
 import ParserRunner from '@/Parser/ParserRunner'
@@ -159,6 +160,20 @@ export default class Deleatur {
    */
   public duplicates(report: DeleaturTypes.Report): DeleaturTypes.Duplicate[] {
     return DuplicateFinder.find(this.groups(), report.unused)
+  }
+
+  /**
+   * The translations of used keys whose placeholders, such as `{count}` or `<b>`, are not those
+   * of the source text. Changes nothing. Only JSON locale files take part.
+   *
+   * @param {DeleaturTypes.Report} report The report, as returned by `analyse()`.
+   *
+   * @throws {DeleaturError} LOCALE_UNREADABLE, LOCALE_INVALID
+   *
+   * @public
+   */
+  public mismatched(report: DeleaturTypes.Report): DeleaturTypes.Mismatch[] {
+    return TextComparer.mismatched(this.groups(), report.unused, this.root)
   }
 
   /**

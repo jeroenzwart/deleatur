@@ -63,6 +63,32 @@ export default class KeyCatalogue implements Deleatur.Catalogue {
   }
 
   /**
+   * Every key of a locale file whose value is a text, with that text. Only a locale file that
+   * is read with its texts has those, which is a JSON file.
+   *
+   * @param {Tree} tree Parsed content of a locale file.
+   * @param {boolean} nested Whether an object in the tree holds keys.
+   * @param {string} prefix Path of the tree, with a trailing dot unless it is the root.
+   *
+   * @public
+   */
+  public static texts(
+    tree: Tree,
+    nested: boolean = KeyCatalogue.isNested(tree),
+    prefix: string = '',
+  ): [string, string][] {
+    return Object.entries(tree).flatMap(
+      ([segment, value]: [string, unknown]): [string, string][] => {
+        if (nested === true && KeyCatalogue.isPlainObject(value) === true) {
+          return KeyCatalogue.texts(value, nested, `${prefix}${segment}.`)
+        }
+
+        return typeof value === 'string' ? [[`${prefix}${segment}`, value]] : []
+      },
+    )
+  }
+
+  /**
    * Collect the keys and derive the key characters from them.
    *
    * @param {unknown[]} trees Parsed content of every source locale file.

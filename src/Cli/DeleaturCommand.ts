@@ -24,6 +24,7 @@ Options:
   --dry-run                 show what --write would remove from each locale file, change nothing
   --check                   exit with 1 when keys remain to remove or the code uses a missing key
   --check-translations      --check, and exit with 1 when a translation lacks a key the code uses
+                            or has other placeholders than its source
   --max-unused <n>          --check, but allow n keys to remain
   --baseline <path>         --check, but only on the keys that are not in the baseline file
   --write-baseline <path>   write the keys that remain to a baseline file
@@ -110,6 +111,7 @@ export default class DeleaturCommand {
       ? deleatur.prune(report.unused, parsed.dryRun, report.orphans)
       : undefined
     const extras: Cli.Extras = {
+      mismatched: deleatur.mismatched(report),
       duplicates: parsed.duplicates === true ? deleatur.duplicates(report) : undefined,
       lastUsed: parsed.since === true ? await deleatur.lastUsed(report.unused) : undefined,
     }
@@ -118,11 +120,11 @@ export default class DeleaturCommand {
         ? ReportWriter.json(report, results, parsed.dryRun, extras)
         : ReportWriter.write(report, results, parsed.dryRun, extras),
     )
-    this.publish(this.issues(deleatur, report, parsed), loaded.root, parsed)
+    this.publish(this.issues(deleatur, report, parsed, extras), loaded.root, parsed)
 
     const added: string[] | undefined = this.compare(report, parsed)
 
-    return parsed.check === true && this.fails(report, parsed, added) ? 1 : 0
+    return parsed.check === true && this.fails(report, parsed, added, extras) ? 1 : 0
   }
 
   /**
@@ -188,6 +190,7 @@ export default class DeleaturCommand {
    * @param {Deleatur} deleatur The deleatur of the project.
    * @param {DeleaturTypes.Report} report The report of the analysis.
    * @param {Cli.Arguments} parsed The parsed arguments.
+   * @param {Cli.Extras} extras What the report holds on top of the analysis.
    *
    * @private
    */
@@ -195,6 +198,7 @@ export default class DeleaturCommand {
     deleatur: Deleatur,
     report: DeleaturTypes.Report,
     parsed: Cli.Arguments,
+    extras: Cli.Extras,
   ): Cli.Issue[] {
     if (parsed.github === false && parsed.gitlab === undefined) {
       return []
@@ -202,16 +206,18 @@ export default class DeleaturCommand {
 
     const removed: boolean = parsed.write === true && parsed.dryRun === false
 
-    return IssueCollector.collect(report, removed ? [] : deleatur.places(report))
+    return IssueCollector.collect(report, removed ? [] : deleatur.places(report), extras.mismatched)
   }
 
   /**
    * Whether a check fails: the code uses a key that is missing, more keys remain that `--write`
-   * removes than are allowed, or a translation lacks a used key while that is checked too.
+   * removes than are allowed, or a translation lacks a used key or has other placeholders than
+   * its source while that is checked too.
    *
    * @param {DeleaturTypes.Report} report The report of the analysis.
    * @param {Cli.Arguments} parsed The parsed arguments.
    * @param {string[] | undefined} added The keys that are not in the baseline, if there is one.
+   * @param {Cli.Extras} extras What the report holds on top of the analysis.
    *
    * @private
    */
@@ -219,6 +225,7 @@ export default class DeleaturCommand {
     report: DeleaturTypes.Report,
     parsed: Cli.Arguments,
     added: string[] | undefined,
+    extras: Cli.Extras,
   ): boolean {
     const removes: boolean = parsed.write === true && parsed.dryRun === false
     const remaining: number = added?.length ?? this.removable(report)
@@ -226,7 +233,8 @@ export default class DeleaturCommand {
     return (
       report.missing.length > 0 ||
       (removes === false && remaining > parsed.maxUnused) ||
-      (parsed.checkTranslations === true && report.untranslated.length > 0)
+      (parsed.checkTranslations === true &&
+        report.untranslated.length + (extras.mismatched ?? []).length > 0)
     )
   }
 

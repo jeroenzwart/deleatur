@@ -8,14 +8,20 @@ const ORIGIN: RegExp = /^(.+?)(?::(\d+))?$/s
 class IssueCollector {
   /**
    * The findings that have a place in a file: an error for every key the source locale lacks, a
-   * warning for every stale entry and for every key that can be removed.
+   * warning for every stale entry and for every key that can be removed, and an error for every
+   * translation whose placeholders differ.
    *
    * @param {DeleaturTypes.Report} report The report of an analysis.
    * @param {DeleaturTypes.Place[]} places Where the keys stand that can be removed.
+   * @param {DeleaturTypes.Mismatch[]} mismatched The translations whose placeholders differ.
    *
    * @public
    */
-  public collect(report: DeleaturTypes.Report, places: DeleaturTypes.Place[]): Cli.Issue[] {
+  public collect(
+    report: DeleaturTypes.Report,
+    places: DeleaturTypes.Place[],
+    mismatched: DeleaturTypes.Mismatch[] = [],
+  ): Cli.Issue[] {
     return [
       ...report.missing.map((row: DeleaturTypes.MissingKey): Cli.Issue => ({
         kind: 'missing',
@@ -43,7 +49,26 @@ class IssueCollector {
         file: place.file,
         line: place.line,
       })),
+      ...mismatched.map((row: DeleaturTypes.Mismatch): Cli.Issue => ({
+        kind: 'mismatch',
+        level: 'error',
+        title: 'Placeholders differ from the source',
+        message: `The translation of "${row.key}" has ${this.list(row.translation)}, the source has ${this.list(row.source)}.`,
+        file: row.file,
+        ...(row.line === undefined ? {} : { line: row.line }),
+      })),
     ]
+  }
+
+  /**
+   * Placeholders as words in a sentence.
+   *
+   * @param {string[]} placeholders The placeholders of a text.
+   *
+   * @private
+   */
+  private list(placeholders: string[]): string {
+    return placeholders.length === 0 ? 'no placeholders' : placeholders.join(' ')
   }
 
   /**

@@ -89,4 +89,33 @@ describe('@/Cli/IssueCollector', (): void => {
       },
     ])
   })
+
+  it('should make an error of a translation whose placeholders differ', (): void => {
+    expect(
+      IssueCollector.collect(
+        empty,
+        [],
+        [
+          { file: 'i18n/nl.json', key: 'TOTAL', line: 3, source: ['{count}'], translation: [] },
+          { file: 'i18n/nl.json', key: 'BY', source: [], translation: ['<b>', '{name}'] },
+        ],
+      ),
+    ).toEqual([
+      {
+        kind: 'mismatch',
+        level: 'error',
+        title: 'Placeholders differ from the source',
+        message: 'The translation of "TOTAL" has no placeholders, the source has {count}.',
+        file: 'i18n/nl.json',
+        line: 3,
+      },
+      {
+        kind: 'mismatch',
+        level: 'error',
+        title: 'Placeholders differ from the source',
+        message: 'The translation of "BY" has <b> {name}, the source has no placeholders.',
+        file: 'i18n/nl.json',
+      },
+    ])
+  })
 })
