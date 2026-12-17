@@ -5,6 +5,14 @@
   </picture>
 </h1>
 
+<p align="center">
+  <a href="https://www.npmjs.com/package/@jeroenzwart/deleatur"><img src="https://img.shields.io/npm/v/@jeroenzwart/deleatur" alt="npm version" /></a>
+  <a href="https://github.com/jeroenzwart/deleatur/actions/workflows/checks.yml"><img src="https://github.com/jeroenzwart/deleatur/actions/workflows/checks.yml/badge.svg" alt="Checks" /></a>
+  <a href="https://github.com/jeroenzwart/deleatur/actions/workflows/codeql.yml"><img src="https://github.com/jeroenzwart/deleatur/actions/workflows/codeql.yml/badge.svg" alt="CodeQL" /></a>
+  <img src="https://img.shields.io/node/v/@jeroenzwart/deleatur" alt="Node version" />
+  <a href="LICENSE"><img src="https://img.shields.io/npm/l/@jeroenzwart/deleatur" alt="License: MIT" /></a>
+</p>
+
 Find and remove the translation keys your code no longer uses.
 
 Locale files only grow: a screen is removed, its translations stay. deleatur reads the keys of
