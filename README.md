@@ -616,8 +616,7 @@ take part.
 `--since` asks git when the code last named each unused key and writes that day behind it:
 `HOURS.OLD  last in the code on 2025-03-05`. A key that was removed long ago is safer to delete
 than one that went last week on a branch. A key without a day was never written out in the
-code. It needs a git repository and asks git once per unused key, so it takes a while when
-there are many.
+code. It needs a git repository, and reads its history once.
 
 `--json` prints the report as one JSON object instead of text: `keys`, `used`, `unused`,
 `patterns`, `stale`, `missing`, `untranslated`, `orphans`, `blind` and `mismatched`, and with `--write` or `--dry-run`

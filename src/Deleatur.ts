@@ -224,7 +224,7 @@ export default class Deleatur {
   /**
    * The day the code last named each of the keys, as `2025-03-05`, according to git: for an
    * unused key, the day its last use went. A key that the code never wrote out is left out.
-   * Changes nothing. Asks git once per key, which takes time in a large repository.
+   * Changes nothing. Reads the git history once, whatever the number of keys.
    *
    * @param {string[]} keys Keys, as reported by `analyse()`.
    *
