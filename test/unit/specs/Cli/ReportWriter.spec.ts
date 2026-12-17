@@ -158,4 +158,16 @@ describe('@/Cli/ReportWriter', (): void => {
       JSON.parse(ReportWriter.json(report, undefined, false, { mismatched })).mismatched,
     ).toEqual(mismatched)
   })
+
+  it('should count the translations that are empty or the same as the source', (): void => {
+    const untouched: Deleatur.Untouched[] = [{ file: 'i18n/nl.json', keys: ['TITLE', 'EMPTY'] }]
+
+    expect(ReportWriter.write(report, undefined, false, { untouched })).toContain(
+      'Translations that are empty or the same as the source\n  2  i18n/nl.json\n',
+    )
+    expect(
+      JSON.parse(ReportWriter.json(report, undefined, false, { untouched })).untouched,
+    ).toEqual(untouched)
+    expect(JSON.parse(ReportWriter.json(report))).not.toHaveProperty('untouched')
+  })
 })

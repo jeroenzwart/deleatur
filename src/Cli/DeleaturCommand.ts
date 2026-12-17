@@ -28,6 +28,7 @@ Options:
   --max-unused <n>          --check, but allow n keys to remain
   --baseline <path>         --check, but only on the keys that are not in the baseline file
   --write-baseline <path>   write the keys that remain to a baseline file
+  --untouched               also report the translations that are empty or the same as the source
   --duplicates              also report the keys of the source locale with the same text
   --since                   also say since when the code no longer names an unused key (uses git)
   --json                    print the report as JSON
@@ -112,6 +113,7 @@ export default class DeleaturCommand {
       : undefined
     const extras: Cli.Extras = {
       mismatched: deleatur.mismatched(report),
+      untouched: parsed.untouched === true ? deleatur.untouched(report) : undefined,
       duplicates: parsed.duplicates === true ? deleatur.duplicates(report) : undefined,
       lastUsed: parsed.since === true ? await deleatur.lastUsed(report.unused) : undefined,
     }

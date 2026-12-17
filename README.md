@@ -489,6 +489,7 @@ npx deleatur --check-translations   # --check, and fail when a translation lacks
 npx deleatur --max-unused 25    # --check, but allow 25 keys to remain
 npx deleatur --write-baseline deleatur-baseline.json   # note the keys that remain now
 npx deleatur --baseline deleatur-baseline.json         # --check, but only on keys that came later
+npx deleatur --untouched        # also report the translations that are empty or the same as the source
 npx deleatur --duplicates       # also report the keys with the same text
 npx deleatur --since            # also say since when the code no longer names an unused key
 npx deleatur --json             # print the report as JSON
@@ -577,6 +578,12 @@ them implies `--check`:
   that are not in the baseline. Unlike `--max-unused`, a new unused key cannot hide behind one
   that was cleaned up.
 
+`--untouched` adds a section that counts, per translation, the used keys whose text is empty
+or the same as that of the source: texts that were probably never translated. `--json` names
+them. It does not change the exit code, because a word such as "Status" is rightly the same in
+more than one language. A text without a letter outside its placeholders, such as `{count} %`,
+does not count. Only JSON locale files take part.
+
 `--duplicates` adds a section with the texts that more than one used key of the source locale
 has, such as `"Save"  form.save, menu.save`: keys that could be one. Nothing is removed, because
 two keys with the same English text can need different translations. Only JSON locale files
@@ -590,7 +597,7 @@ there are many.
 
 `--json` prints the report as one JSON object instead of text: `keys`, `used`, `unused`,
 `patterns`, `stale`, `missing`, `untranslated`, `orphans` and `mismatched`, and with `--write` or `--dry-run`
-also `removed` and `dryRun`, and with `--duplicates` and `--since` also `duplicates` and `lastUsed`. Errors still go to stderr as text.
+also `removed` and `dryRun`, and with `--untouched`, `--duplicates` and `--since` also `untouched`, `duplicates` and `lastUsed`. Errors still go to stderr as text.
 
 `--github` prints, below the report, one GitHub Actions annotation per finding that has a place
 in a file. GitHub shows them at their line in the pull request:
@@ -672,7 +679,8 @@ deleatur.prune(report.unused, false, report.orphans)
 written as `namespace:key`, and `prune()` expects them that way. `prune(keys, true)` is the dry
 run: it returns what would be removed from each file and writes nothing. `places(report)` says
 in which locale file and on which line every key stands that `prune()` removes, and
-`mismatched(report)` which translations have other placeholders than their source. All throw a `DeleaturError`, which has a `code` such as
+`mismatched(report)` which translations have other placeholders than their source, and
+`untouched(report)` which are empty or the same as their source. All throw a `DeleaturError`, which has a `code` such as
 `LOCALE_INVALID` and sometimes a `hint`.
 
 In TypeScript, the types come as `DeleaturTypes`:

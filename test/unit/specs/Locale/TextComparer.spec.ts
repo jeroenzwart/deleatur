@@ -68,4 +68,20 @@ describe('@/Locale/TextComparer', (): void => {
       { file: 'i18n/nl.json', key: 'DAY_one', line: 4, source: ['{{count}}'], translation: [] },
     ])
   })
+
+  it('should report the translations that are empty or the same as the source', (): void => {
+    groups(
+      { TITLE: 'Hours', SAVE: 'Save', EMPTY: 'Empty', COUNT: '{count} %', OLD: 'Old', NEW: 'New' },
+      { TITLE: 'Hours', SAVE: 'Opslaan', EMPTY: '', COUNT: '{count} %', OLD: 'Old' },
+    )
+    directory.write('i18n/de.json', '{ "SAVE": "Speichern" }')
+
+    expect(
+      TextComparer.untouched(
+        LocaleFinder.find(join(directory.path, 'i18n'), 'en.json'),
+        ['OLD'],
+        directory.path,
+      ),
+    ).toEqual([{ file: 'i18n/nl.json', keys: ['TITLE', 'EMPTY'] }])
+  })
 })

@@ -9,6 +9,10 @@ import { relative, sep } from 'node:path'
 
 /** A key that a translation and its source both have a text for. */
 type Pair = { other: LocaleFile; key: string; source: string; translation: string }
+// What a text is without its placeholders, when it has no letter: nothing to translate.
+const LETTER: RegExp = /\p{L}/u
+const PLACEHOLDER: RegExp = /\{[^{}]*\}|<[^<>]*>|%\w/g
+
 type Sides = { pair: Pair; source: Set<string>; translation: Set<string> }
 
 /**
@@ -54,7 +58,7 @@ class TextComparer {
 
       return [
         {
-          file: relative(root, side.pair.other.path).split(sep).join('/'),
+          file: this.nameOf(side.pair.other, root),
           key: side.pair.key,
           ...(line === undefined ? {} : { line }),
           source,
@@ -62,6 +66,46 @@ class TextComparer {
         },
       ]
     })
+  }
+
+  /**
+   * Per translation, the used keys whose text is empty or the same as that of the source: texts
+   * that were probably never translated. A text without a letter outside its placeholders, such
+   * as `{count} %`, is the same in every language and does not count.
+   *
+   * @param {Locale.Group[]} groups The source locale files with their translations.
+   * @param {string[]} unused The keys no code uses, as a report names them.
+   * @param {string} root Directory to name the files from.
+   *
+   * @public
+   */
+  public untouched(groups: Locale.Group[], unused: string[], root: string): Deleatur.Untouched[] {
+    const keysByFile: Map<string, string[]> = new Map()
+    for (const pair of this.pairs(groups, unused)) {
+      const same: boolean =
+        pair.translation === pair.source && LETTER.test(pair.source.replace(PLACEHOLDER, ''))
+      if (same === true || (pair.translation === '' && pair.source !== '')) {
+        const file: string = this.nameOf(pair.other, root)
+        keysByFile.set(file, [...(keysByFile.get(file) ?? []), pair.key])
+      }
+    }
+
+    return [...keysByFile].map(([file, keys]: [string, string[]]): Deleatur.Untouched => ({
+      file,
+      keys,
+    }))
+  }
+
+  /**
+   * The path of a locale file from the root, with `/` separators.
+   *
+   * @param {LocaleFile} file The locale file.
+   * @param {string} root Directory to name the file from.
+   *
+   * @private
+   */
+  private nameOf(file: LocaleFile, root: string): string {
+    return relative(root, file.path).split(sep).join('/')
   }
 
   /**

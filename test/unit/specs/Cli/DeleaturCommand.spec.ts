@@ -180,6 +180,20 @@ describe('@/Cli/DeleaturCommand', (): void => {
     expect(await run(['--check-translations'])).toBe(1)
   })
 
+  it('should count the translations that are the same as the source with --untouched', async (): Promise<void> => {
+    directory.write(
+      'app/i18n/nl.json',
+      readFileSync(join(directory.path, 'app/i18n/nl.json'), 'utf-8').replace('"Uren"', '"Hours"'),
+    )
+
+    expect(await run([])).toBe(0)
+    expect(written(stdout)).not.toContain('the same as the source')
+    expect(await run(['--untouched'])).toBe(0)
+    expect(written(stdout)).toContain(
+      'Translations that are empty or the same as the source\n  1  app/i18n/nl.json\n',
+    )
+  })
+
   it('should print the findings as GitHub Actions annotations with --github', async (): Promise<void> => {
     directory.write(
       'missing.mjs',

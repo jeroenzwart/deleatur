@@ -72,6 +72,13 @@ class ReportWriter {
         ]),
       ),
       this.section(
+        'Translations that are empty or the same as the source',
+        (extras.untouched ?? []).map((row: Deleatur.Untouched): string[] => [
+          String(row.keys.length),
+          row.file,
+        ]),
+      ),
+      this.section(
         'Keys with the same text',
         (extras.duplicates ?? []).map((row: Deleatur.Duplicate): string[] => [
           JSON.stringify(row.text),
@@ -113,6 +120,7 @@ class ReportWriter {
       untranslated: report.untranslated,
       orphans: report.orphans,
       ...(extras.mismatched === undefined ? {} : { mismatched: extras.mismatched }),
+      ...(extras.untouched === undefined ? {} : { untouched: extras.untouched }),
       ...(extras.duplicates === undefined ? {} : { duplicates: extras.duplicates }),
       ...(extras.lastUsed === undefined ? {} : { lastUsed: Object.fromEntries(extras.lastUsed) }),
       ...(results === undefined ? {} : { removed: results, dryRun }),

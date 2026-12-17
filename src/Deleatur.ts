@@ -177,6 +177,20 @@ export default class Deleatur {
   }
 
   /**
+   * Per translation, the used keys whose text is empty or the same as that of the source.
+   * Changes nothing. Only JSON locale files take part.
+   *
+   * @param {DeleaturTypes.Report} report The report, as returned by `analyse()`.
+   *
+   * @throws {DeleaturError} LOCALE_UNREADABLE, LOCALE_INVALID
+   *
+   * @public
+   */
+  public untouched(report: DeleaturTypes.Report): DeleaturTypes.Untouched[] {
+    return TextComparer.untouched(this.groups(), report.unused, this.root)
+  }
+
+  /**
    * The day the code last named each of the keys, as `2025-03-05`, according to git: for an
    * unused key, the day its last use went. A key that the code never wrote out is left out.
    * Changes nothing. Asks git once per key, which takes time in a large repository.

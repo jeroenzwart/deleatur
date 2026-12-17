@@ -9,6 +9,8 @@ export namespace Cli {
     lastUsed?: Map<string, string> | undefined
     /** The translations whose placeholders are not those of the source. */
     mismatched?: Deleatur.Mismatch[] | undefined
+    /** The translations that are empty or the same as the source. */
+    untouched?: Deleatur.Untouched[] | undefined
   }
 
   /**
@@ -37,6 +39,7 @@ export namespace Cli {
     /** Path to write a baseline to, if that is asked for. */
     writeBaseline: string | undefined
     duplicates: boolean
+    untouched: boolean
     since: boolean
     json: boolean
     github: boolean

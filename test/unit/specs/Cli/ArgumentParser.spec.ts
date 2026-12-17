@@ -16,6 +16,7 @@ describe('@/Cli/ArgumentParser', (): void => {
       baseline: undefined,
       writeBaseline: undefined,
       duplicates: false,
+      untouched: false,
       since: false,
       init: false,
       config: undefined,
@@ -36,6 +37,7 @@ describe('@/Cli/ArgumentParser', (): void => {
       baseline: undefined,
       writeBaseline: undefined,
       duplicates: false,
+      untouched: false,
       since: false,
       init: false,
       config: 'x.mjs',
@@ -78,6 +80,10 @@ describe('@/Cli/ArgumentParser', (): void => {
       check: false,
       writeBaseline: 'base.json',
     })
+  })
+
+  it('should read --untouched', (): void => {
+    expect(ArgumentParser.parse(['--untouched']).untouched).toBe(true)
   })
 
   it('should read --duplicates', (): void => {

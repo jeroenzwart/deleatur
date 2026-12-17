@@ -113,6 +113,12 @@ export namespace Deleatur {
   }
 
   /**
+   * The keys of a translation whose text is empty or the same as that of the source. `file` is
+   * relative to the project root, with `/` separators.
+   */
+  export type Untouched = { file: string; keys: string[] }
+
+  /**
    * Where a key that can be removed stands: `file` is relative to the project root, with `/`
    * separators, and `line` is 1-based.
    */
