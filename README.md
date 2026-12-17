@@ -717,8 +717,10 @@ pre-commit:
   commands:
     deleatur:
       run: npx deleatur --check
-      glob: '*.{js,jsx,ts,tsx,vue,json}'
+      glob: '*.{ts,tsx,mts,cts,js,jsx,mjs,cjs,vue,json,html}'
 ```
+
+Add the extensions from `extensions` to the glob, such as `svelte`.
 
 In a project that still has old unused keys, add `--baseline deleatur-baseline.json`, so that
 only a key that came later stops the commit.
