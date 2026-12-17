@@ -6,6 +6,7 @@ import ComponentBlocks from '@/Locale/ComponentBlocks'
 import DuplicateFinder from '@/Locale/DuplicateFinder'
 import KeyCatalogue from '@/Locale/KeyCatalogue'
 import KeyLocator from '@/Locale/KeyLocator'
+import LinkedMessages from '@/Locale/LinkedMessages'
 import LocaleComparer from '@/Locale/LocaleComparer'
 import type LocaleFile from '@/Locale/LocaleFile'
 import LocaleFinder from '@/Locale/LocaleFinder'
@@ -107,6 +108,7 @@ export default class Deleatur {
           files,
           keysByNamespace.size === 0 ? catalogue : catalogue.withNamespaces(keysByNamespace),
         ),
+        ...LinkedMessages.usages(groups, catalogue),
         ...this.ignored(),
       ],
       catalogue,

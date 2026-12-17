@@ -626,6 +626,68 @@ describe('@/Deleatur', (): void => {
     })
   })
 
+  describe('with texts that link to another key', (): void => {
+    it('should count a key that a text links to as used', (): void => {
+      directory.write(
+        'i18n/en.json',
+        JSON.stringify({
+          'common.save': 'Save',
+          'common.cancel': 'Cancel',
+          'common.close': 'Close',
+          'common.done': 'Done',
+          'common.old': 'Old',
+          'form.submit': '@:common.save now',
+          'form.reset': "@.lower:{'common.cancel'} all",
+          'form.done': '@:common.done!',
+        }),
+      )
+      directory.write('i18n/nl.json', JSON.stringify({ 'form.submit': '@:(common.close)' }))
+      directory.write('src/a.ts', "t('form.submit')\nt('form.reset')\nt('form.done')")
+      const report: DeleaturTypes.Report = Deleatur.create(
+        { locales: 'i18n', source: 'en.json', include: ['src'] },
+        directory.path,
+      ).analyse()
+
+      expect(report.unused).toEqual(['common.old'])
+    })
+
+    it('should count a key that a text nests as used, in its namespace', (): void => {
+      directory.write('locales/en/common.json', JSON.stringify({ ok: 'OK', old: 'Old' }))
+      directory.write(
+        'locales/en/home.json',
+        JSON.stringify({
+          confirm: 'Press $t(common:ok)',
+          ok: 'Fine',
+          again: '$t(ok, {"count": 2})',
+        }),
+      )
+      directory.write('src/a.ts', "t('home:confirm')\nt('home:again')")
+      const report: DeleaturTypes.Report = Deleatur.create(
+        { locales: 'locales', source: 'en', include: ['src'] },
+        directory.path,
+      ).analyse()
+
+      expect(report.unused).toEqual(['common:old'])
+    })
+
+    it('should not report a link to a key that does not exist', (): void => {
+      directory.write('i18n/en.json', JSON.stringify({ title: '@:gone and $t(home:lost)' }))
+      directory.write('src/a.ts', "t('title')")
+      const report: DeleaturTypes.Report = Deleatur.create(
+        {
+          locales: 'i18n',
+          source: 'en.json',
+          include: ['src'],
+          parsers: [CallParser.create({ functions: ['t'] })],
+        },
+        directory.path,
+      ).analyse()
+
+      expect(report.unused).toEqual([])
+      expect(report.missing).toEqual([])
+    })
+  })
+
   describe('with several locale directories', (): void => {
     const config: DeleaturTypes.Config = {
       locales: ['cart/i18n', 'shop/i18n'],

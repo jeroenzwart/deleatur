@@ -156,7 +156,8 @@ does not hold exactly the keys that should be left, it stops before it changes a
 
 ## When a key counts as used
 
-A key is used when it is written out, when a pattern matches it, or when you declare it.
+A key is used when it is written out, when a pattern matches it, when you declare it, or when
+a text links to it.
 
 ### Written out
 
@@ -207,6 +208,15 @@ export default {
 An `ignore` entry works like an `i18n-keep` entry: the keys it names count as used, the report
 lists a pattern with `configuration` as its origin, and an entry that no longer matches any key is
 reported as stale.
+
+### Linked from a text
+
+A text can use another key without any code naming it: a linked message of vue-i18n
+(`"@:common.save now"`, also as `@.lower:common.save`, `@:{'common.save'}` and
+`@:(common.save)`) and a nested key of i18next (`"Press $t(common:ok)"`). A key that a text of
+any locale file links to counts as used. That also holds when the text that links to it is
+itself unused: once `--write` has removed that text, the next run reports the key it linked
+to. Only JSON locale files take part, and the messages in Vue components do not.
 
 ## Messages in Vue components
 
