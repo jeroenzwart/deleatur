@@ -717,7 +717,7 @@ pre-commit:
   commands:
     deleatur:
       run: npx deleatur --check
-      glob: '*.{ts,tsx,mts,cts,js,jsx,mjs,cjs,vue,json,html}'
+      glob: '*.{ts,tsx,mts,cts,js,jsx,mjs,cjs,vue,json,html,yml,yaml,po,xlf,xliff}'
 ```
 
 Add the extensions from `extensions` to the glob, such as `svelte`.
