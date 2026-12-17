@@ -28,6 +28,8 @@ Options:
   --max-unused <n>          --check, but allow n keys to remain
   --baseline <path>         --check, but only on the keys that are not in the baseline file
   --write-baseline <path>   write the keys that remain to a baseline file
+  --older-than <days>       with --write or --dry-run: remove only the unused keys that the
+                            code last named at least that many days ago (uses git)
   --untouched               also report the translations that are empty or the same as the source
   --duplicates              also report the keys of the source locale with the same text
   --since                   also say since when the code no longer names an unused key (uses git)
@@ -37,6 +39,14 @@ Options:
   --config <path>           configuration file (default: deleatur.config.mjs, .js or .cjs)
   --help                    show this help
 `
+
+const DAY: number = 24 * 60 * 60 * 1000
+// A day is written as `2025-03-05`, so that days compare as texts.
+const DAY_LENGTH: number = 10
+// Later than any day: a key without a day is never old enough.
+const UNKNOWN_DAY: string = '9999'
+
+type Removals = Pick<DeleaturTypes.Report, 'unused' | 'orphans'>
 
 export default class DeleaturCommand {
   private readonly argv: string[]
@@ -108,15 +118,20 @@ export default class DeleaturCommand {
     const report: DeleaturTypes.Report = deleatur.analyse()
     const prunes: boolean =
       (parsed.write === true || parsed.dryRun === true) && this.removable(report) > 0
+    const lastUsed: Map<string, string> | undefined =
+      parsed.since === true || parsed.olderThan !== undefined
+        ? await deleatur.lastUsed(report.unused)
+        : undefined
+    const removals: Removals = this.removals(report, parsed.olderThan, lastUsed)
     const results: DeleaturTypes.PruneResult[] | undefined = prunes
-      ? deleatur.prune(report.unused, parsed.dryRun, report.orphans)
+      ? deleatur.prune(removals.unused, parsed.dryRun, removals.orphans)
       : undefined
     const extras: Cli.Extras = {
       blind: deleatur.blind(),
       mismatched: deleatur.mismatched(report),
       untouched: parsed.untouched === true ? deleatur.untouched(report) : undefined,
       duplicates: parsed.duplicates === true ? deleatur.duplicates(report) : undefined,
-      lastUsed: parsed.since === true ? await deleatur.lastUsed(report.unused) : undefined,
+      lastUsed: parsed.since === true ? lastUsed : undefined,
     }
     process.stdout.write(
       parsed.json === true
@@ -128,6 +143,36 @@ export default class DeleaturCommand {
     const added: string[] | undefined = this.compare(report, parsed)
 
     return parsed.check === true && this.fails(report, parsed, added, extras) ? 1 : 0
+  }
+
+  /**
+   * What `--write` removes. With `--older-than`: only the unused keys that the code last named
+   * at least that many days ago. A key whose last day git does not know stays, and so do the
+   * keys that only another locale file has.
+   *
+   * @param {DeleaturTypes.Report} report The report of the analysis.
+   * @param {number | undefined} days The days of `--older-than`, if it is given.
+   * @param {Map<string, string> | undefined} lastUsed The day the code last named a key, by key.
+   *
+   * @private
+   */
+  private removals(
+    report: DeleaturTypes.Report,
+    days: number | undefined,
+    lastUsed: Map<string, string> | undefined,
+  ): Removals {
+    if (days === undefined || lastUsed === undefined) {
+      return report
+    }
+
+    const limit: string = new Date(Date.now() - days * DAY).toISOString().slice(0, DAY_LENGTH)
+
+    return {
+      unused: report.unused.filter(
+        (key: string): boolean => (lastUsed.get(key) ?? UNKNOWN_DAY) <= limit,
+      ),
+      orphans: [],
+    }
   }
 
   /**

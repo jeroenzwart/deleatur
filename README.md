@@ -531,6 +531,7 @@ npx deleatur --baseline deleatur-baseline.json         # --check, but only on ke
 npx deleatur --untouched        # also report the translations that are empty or the same as the source
 npx deleatur --duplicates       # also report the keys with the same text
 npx deleatur --since            # also say since when the code no longer names an unused key
+npx deleatur --write --older-than 90   # remove only the keys the code last named 90 days ago or longer
 npx deleatur --json             # print the report as JSON
 npx deleatur --github           # also print the findings as GitHub Actions annotations
 npx deleatur --gitlab <path>    # also write the findings as a GitLab Code Quality report
@@ -634,6 +635,12 @@ take part.
 `HOURS.OLD  last in the code on 2025-03-05`. A key that was removed long ago is safer to delete
 than one that went last week on a branch. A key without a day was never written out in the
 code. It needs a git repository, and reads its history once.
+
+`--older-than <days>` makes `--write` and `--dry-run` act on that day: only the unused keys
+that the code last named at least that many days ago are removed. A key that went last week
+stays in the report and in the locale files, so a branch that still uses it can come back. A key
+without a day stays too, and so do the keys that only another locale file has: run `--write`
+without `--older-than` to remove those. `deleatur --since` shows the days.
 
 `--json` prints the report as one JSON object instead of text: `keys`, `used`, `unused`,
 `patterns`, `stale`, `missing`, `untranslated`, `orphans`, `blind` and `mismatched`, and with `--write` or `--dry-run`

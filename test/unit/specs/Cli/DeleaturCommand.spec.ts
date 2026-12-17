@@ -2,6 +2,7 @@ import DeleaturCommand from '@/Cli/DeleaturCommand'
 import { fixturePath } from '#test/helpers/Fixtures'
 import TemporaryDirectory from '#test/helpers/TemporaryDirectory'
 import { afterEach, beforeEach, describe, expect, it, spyOn, type Mock } from 'bun:test'
+import { execFileSync } from 'node:child_process'
 import { readFileSync, renameSync } from 'node:fs'
 import { join } from 'node:path'
 
@@ -35,6 +36,23 @@ describe('@/Cli/DeleaturCommand', (): void => {
    */
   function sourceLocale(): string {
     return readFileSync(join(directory.path, 'app/i18n/en.json'), 'utf-8')
+  }
+
+  /**
+   * Run git in the temporary project, as a fixed author.
+   *
+   * @param {string | undefined} date The moment of the commit, if it is not now.
+   * @param {string[]} command The git command.
+   */
+  function git(date: string | undefined, ...command: string[]): void {
+    execFileSync('git', ['-c', 'user.name=Test', '-c', 'user.email=test@example.com', ...command], {
+      cwd: directory.path,
+      env: {
+        ...process.env,
+        ...(date === undefined ? {} : { GIT_AUTHOR_DATE: date, GIT_COMMITTER_DATE: date }),
+      },
+      stdio: 'ignore',
+    })
   }
 
   beforeEach((): void => {
@@ -273,6 +291,27 @@ describe('@/Cli/DeleaturCommand', (): void => {
   it('should fail --since in a project that git knows nothing of', async (): Promise<void> => {
     expect(await run(['--since'])).toBe(1)
     expect(written(stderr)).toStartWith('deleatur: GIT_FAILED: ')
+  })
+
+  it('should remove only the keys that the code last named long ago with --older-than', async (): Promise<void> => {
+    git(undefined, 'init')
+    directory.write(
+      'app/i18n/en.json',
+      sourceLocale().replace('{\n', '{\n  "NEVER.NAMED": "Never",\n'),
+    )
+    directory.write('app/src/old.ts', "t('HOURS.OLD')\nt('DEAD.KEY')\n")
+    git('2025-01-10T12:00:00', 'add', '.')
+    git('2025-01-10T12:00:00', 'commit', '-m', 'first')
+    directory.write('app/src/old.ts', "t('DEAD.KEY')\n")
+    git('2025-03-05T12:00:00', 'commit', '-am', 'second')
+    directory.write('app/src/old.ts', '\n')
+    git(undefined, 'commit', '-am', 'third')
+
+    expect(await run(['--write', '--older-than', '90'])).toBe(0)
+    expect(written(stdout)).toContain('Removed 1 key from en.json')
+    expect(Object.keys(JSON.parse(sourceLocale()))).not.toContain('HOURS.OLD')
+    expect(Object.keys(JSON.parse(sourceLocale()))).toContain('DEAD.KEY')
+    expect(Object.keys(JSON.parse(sourceLocale()))).toContain('NEVER.NAMED')
   })
 
   it('should write a GitLab Code Quality report with --gitlab', async (): Promise<void> => {

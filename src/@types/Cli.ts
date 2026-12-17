@@ -40,6 +40,8 @@ export namespace Cli {
     baseline: string | undefined
     /** Path to write a baseline to, if that is asked for. */
     writeBaseline: string | undefined
+    /** How many days ago the code must have last named a key for `--write` to remove it. */
+    olderThan: number | undefined
     duplicates: boolean
     untouched: boolean
     since: boolean

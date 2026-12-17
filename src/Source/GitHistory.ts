@@ -105,7 +105,7 @@ export default class GitHistory {
       throw new DeleaturError(
         'GIT_FAILED',
         `Cannot read the history of ${this.root}: ${reason}`,
-        'Run deleatur inside a git repository, or leave out --since.',
+        'Run deleatur inside a git repository, or leave out --since and --older-than.',
       )
     }
 

@@ -15,6 +15,7 @@ describe('@/Cli/ArgumentParser', (): void => {
       gitlab: undefined,
       baseline: undefined,
       writeBaseline: undefined,
+      olderThan: undefined,
       duplicates: false,
       untouched: false,
       since: false,
@@ -36,6 +37,7 @@ describe('@/Cli/ArgumentParser', (): void => {
       gitlab: undefined,
       baseline: undefined,
       writeBaseline: undefined,
+      olderThan: undefined,
       duplicates: false,
       untouched: false,
       since: false,
@@ -66,6 +68,26 @@ describe('@/Cli/ArgumentParser', (): void => {
   it('should refuse a --max-unused that is not a whole number of 0 or more', (): void => {
     for (const value of ['many', '-1', '1.5', '']) {
       expect((): Cli.Arguments => ArgumentParser.parse([`--max-unused=${value}`])).toThrow(
+        expect.objectContaining({ code: 'ARGUMENT_INVALID' }),
+      )
+    }
+  })
+
+  it('should read the days of --older-than', (): void => {
+    expect(ArgumentParser.parse(['--write', '--older-than', '90'])).toMatchObject({
+      write: true,
+      olderThan: 90,
+    })
+    expect(ArgumentParser.parse(['--dry-run', '--older-than=0'])).toMatchObject({ olderThan: 0 })
+    expect(ArgumentParser.parse(['--write']).olderThan).toBeUndefined()
+  })
+
+  it('should refuse --older-than without --write or --dry-run, or without a whole number', (): void => {
+    for (const argv of [
+      ['--older-than', '90'],
+      ['--write', '--older-than=soon'],
+    ]) {
+      expect((): Cli.Arguments => ArgumentParser.parse(argv)).toThrow(
         expect.objectContaining({ code: 'ARGUMENT_INVALID' }),
       )
     }

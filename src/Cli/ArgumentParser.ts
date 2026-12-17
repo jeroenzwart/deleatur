@@ -12,8 +12,9 @@ class ArgumentParser {
    * @param {string[]} argv Command-line arguments (without the executable and script).
    *
    * @throws {TypeError} Will throw an ERR_PARSE_ARGS error for an unknown option or argument.
-   * @throws {DeleaturError} ARGUMENT_INVALID for an unknown command, when `--max-unused` is not a whole number, or
-   * `--github` is given together with `--json`.
+   * @throws {DeleaturError} ARGUMENT_INVALID for an unknown command, when `--max-unused` or
+   * `--older-than` is not a whole number, when `--older-than` comes without `--write` or
+   * `--dry-run`, or `--github` is given together with `--json`.
    *
    * @public
    */
@@ -28,6 +29,7 @@ class ArgumentParser {
         'max-unused'?: string
         'baseline'?: string
         'write-baseline'?: string
+        'older-than'?: string
         'duplicates'?: boolean
         'untouched'?: boolean
         'since'?: boolean
@@ -47,6 +49,7 @@ class ArgumentParser {
         'max-unused': { type: 'string' },
         'baseline': { type: 'string' },
         'write-baseline': { type: 'string' },
+        'older-than': { type: 'string' },
         'duplicates': { type: 'boolean' },
         'untouched': { type: 'boolean' },
         'since': { type: 'boolean' },
@@ -74,6 +77,18 @@ class ArgumentParser {
       )
     }
 
+    const olderThan: string | undefined = parsed.values['older-than']
+    if (
+      olderThan !== undefined &&
+      parsed.values.write !== true &&
+      parsed.values['dry-run'] !== true
+    ) {
+      throw new DeleaturError(
+        'ARGUMENT_INVALID',
+        '--older-than needs --write or --dry-run: it says which keys those remove.',
+      )
+    }
+
     return {
       write: parsed.values.write === true,
       dryRun: parsed.values['dry-run'] === true,
@@ -85,7 +100,8 @@ class ArgumentParser {
       baseline: parsed.values.baseline,
       writeBaseline: parsed.values['write-baseline'],
       checkTranslations: parsed.values['check-translations'] === true,
-      maxUnused: this.wholeNumber(parsed.values['max-unused'] ?? '0'),
+      maxUnused: this.wholeNumber('--max-unused', parsed.values['max-unused'] ?? '0'),
+      olderThan: olderThan === undefined ? undefined : this.wholeNumber('--older-than', olderThan),
       duplicates: parsed.values.duplicates === true,
       untouched: parsed.values.untouched === true,
       since: parsed.values.since === true,
@@ -99,19 +115,20 @@ class ArgumentParser {
   }
 
   /**
-   * The number that `--max-unused` names.
+   * The number that an option names.
    *
+   * @param {string} option The option, as written on the command line.
    * @param {string} value The value as written.
    *
    * @throws {DeleaturError} ARGUMENT_INVALID when the value is not a whole number of 0 or more.
    *
    * @private
    */
-  private wholeNumber(value: string): number {
+  private wholeNumber(option: string, value: string): number {
     if (WHOLE_NUMBER.test(value) === false) {
       throw new DeleaturError(
         'ARGUMENT_INVALID',
-        `--max-unused needs a whole number of 0 or more, not "${value}".`,
+        `${option} needs a whole number of 0 or more, not "${value}".`,
       )
     }
 
