@@ -1,6 +1,6 @@
 {
   "name": "@jeroenzwart/deleatur",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "description": "Find and remove the translation keys your code no longer uses",
   "keywords": [
     "i18n",
