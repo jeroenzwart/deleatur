@@ -170,4 +170,18 @@ describe('@/Cli/ReportWriter', (): void => {
     ).toEqual(untouched)
     expect(JSON.parse(ReportWriter.json(report))).not.toHaveProperty('untouched')
   })
+
+  it('should list the calls whose key cannot be read, also as JSON', (): void => {
+    const blind: Deleatur.BlindSpot[] = [
+      { call: 't(key)', origin: 'src/a.ts:3' },
+      { call: '$t(item.label)', origin: 'src/Menu.vue:12' },
+    ]
+
+    expect(ReportWriter.write(report, undefined, false, { blind })).toContain(
+      'Calls whose key cannot be read\n' +
+        '  t(key)          src/a.ts:3\n' +
+        '  $t(item.label)  src/Menu.vue:12\n',
+    )
+    expect(JSON.parse(ReportWriter.json(report, undefined, false, { blind })).blind).toEqual(blind)
+  })
 })

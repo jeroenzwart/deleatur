@@ -343,6 +343,30 @@ A key that such a call names and the source locale lacks is reported under
 that key exists. A parent (`t('menu')`), a key that has only plural forms, a composed key and a
 string with whitespace are not reported. A method call counts too: `i18n.t('menu.home')`.
 
+### Calls whose key cannot be read
+
+A call such as `t(item.label)` names no key and no part of one, so the keys it uses leave no
+trace: when nothing else writes them out, they are reported as unused. The call parser lists
+those calls under `Calls whose key cannot be read`, so you know where the report is blind
+before you run `--write`:
+
+```
+Calls whose key cannot be read
+  t(item.label)  src/Menu.tsx:14
+```
+
+A call that holds a piece of text is not listed: ``t(`menu.${name}`)`` becomes a pattern, and
+in `t(open ? 'menu.open' : 'menu.closed')` both keys are written out. Neither is a call
+[behind a prefix](#keys-behind-a-prefix), which keeps everything beneath that prefix. To settle a call, declare
+its keys with [`i18n-keep`](#declared) behind it or in a comment on the line above:
+
+```ts
+// i18n-keep: menu.items.*
+t(item.label)
+```
+
+The list does not change the exit code. `--json` holds it as `blind`.
+
 ### Keys behind a prefix
 
 Some libraries split a key over two places. In next-intl, `useTranslations('HomePage')` gives a
@@ -596,7 +620,7 @@ code. It needs a git repository and asks git once per unused key, so it takes a 
 there are many.
 
 `--json` prints the report as one JSON object instead of text: `keys`, `used`, `unused`,
-`patterns`, `stale`, `missing`, `untranslated`, `orphans` and `mismatched`, and with `--write` or `--dry-run`
+`patterns`, `stale`, `missing`, `untranslated`, `orphans`, `blind` and `mismatched`, and with `--write` or `--dry-run`
 also `removed` and `dryRun`, and with `--untouched`, `--duplicates` and `--since` also `untouched`, `duplicates` and `lastUsed`. Errors still go to stderr as text.
 
 `--github` prints, below the report, one GitHub Actions annotation per finding that has a place
@@ -679,6 +703,7 @@ deleatur.prune(report.unused, false, report.orphans)
 written as `namespace:key`, and `prune()` expects them that way. `prune(keys, true)` is the dry
 run: it returns what would be removed from each file and writes nothing. `places(report)` says
 in which locale file and on which line every key stands that `prune()` removes, and
+`blind()` lists the calls whose key cannot be read,
 `mismatched(report)` which translations have other placeholders than their source, and
 `untouched(report)` which are empty or the same as their source. All throw a `DeleaturError`, which has a `code` such as
 `LOCALE_INVALID` and sometimes a `hint`.

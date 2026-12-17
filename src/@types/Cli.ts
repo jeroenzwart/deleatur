@@ -7,6 +7,8 @@ export namespace Cli {
     duplicates?: Deleatur.Duplicate[] | undefined
     /** The day the code last named a key, by key. */
     lastUsed?: Map<string, string> | undefined
+    /** The calls of a translate function whose key cannot be read. */
+    blind?: Deleatur.BlindSpot[] | undefined
     /** The translations whose placeholders are not those of the source. */
     mismatched?: Deleatur.Mismatch[] | undefined
     /** The translations that are empty or the same as the source. */

@@ -41,6 +41,10 @@ class ReportWriter {
         ]),
       ),
       this.section(
+        'Calls whose key cannot be read',
+        (extras.blind ?? []).map((row: Deleatur.BlindSpot): string[] => [row.call, row.origin]),
+      ),
+      this.section(
         'Stale i18n-keep and ignore entries',
         report.stale.map((row: Deleatur.StaleEntry): string[] => [row.entry, row.origin]),
       ),
@@ -119,6 +123,7 @@ class ReportWriter {
       missing: report.missing,
       untranslated: report.untranslated,
       orphans: report.orphans,
+      ...(extras.blind === undefined ? {} : { blind: extras.blind }),
       ...(extras.mismatched === undefined ? {} : { mismatched: extras.mismatched }),
       ...(extras.untouched === undefined ? {} : { untouched: extras.untouched }),
       ...(extras.duplicates === undefined ? {} : { duplicates: extras.duplicates }),

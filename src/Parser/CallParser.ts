@@ -1,5 +1,6 @@
 import type { Deleatur } from '@@types/Deleatur'
 import DeleaturError from '@/Errors/DeleaturError'
+import BlindCallReader from '@/Parser/BlindCallReader'
 import NamespaceReader from '@/Parser/NamespaceReader'
 import ScopeReader from '@/Parser/ScopeReader'
 import LineLocator from '@/Source/LineLocator'
@@ -29,6 +30,7 @@ export default class CallParser implements Deleatur.Parser {
   private readonly anyCall: RegExp
   private readonly reader: NamespaceReader
   private readonly scopes: ScopeReader
+  private readonly blindCalls: BlindCallReader
 
   /**
    * Create a call parser for the given translate functions.
@@ -81,6 +83,7 @@ export default class CallParser implements Deleatur.Parser {
     this.anyCall = new RegExp(String.raw`(?<![\w$])(${alternatives})${ANY_ARGUMENT}`, 'g')
     this.reader = NamespaceReader.create(hooks, options.defaultNamespace)
     this.scopes = ScopeReader.create(scopes, hooks)
+    this.blindCalls = BlindCallReader.create(names)
   }
 
   /**
@@ -108,6 +111,24 @@ export default class CallParser implements Deleatur.Parser {
       ),
       ...this.patterns(file.content, catalogue, scopes),
     ]
+  }
+
+  /**
+   * The calls of a translate function that name no key and no part of one, such as
+   * `t(item.label)`. A call behind a prefix is left out: everything beneath that prefix is kept
+   * by a pattern.
+   *
+   * @param {Deleatur.SourceFile} file The source file.
+   *
+   * @public
+   */
+  public blind(file: Deleatur.SourceFile): Deleatur.Blind[] {
+    const scopes: FileScope = this.scopes.ofFile(file.content)
+
+    return this.blindCalls.ofFile(
+      file.content,
+      (name: string): boolean => this.scopes.of(scopes, name).prefixes.length > 0,
+    )
   }
 
   /**

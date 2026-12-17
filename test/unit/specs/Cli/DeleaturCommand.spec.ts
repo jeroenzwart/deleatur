@@ -194,6 +194,18 @@ describe('@/Cli/DeleaturCommand', (): void => {
     )
   })
 
+  it('should list the calls whose key cannot be read', async (): Promise<void> => {
+    directory.write(
+      'blind.mjs',
+      "export default { locales: 'app/i18n', source: 'en.json', include: ['app'], parsers: [{ name: 'own', parse: () => [], blind: file => file.path.endsWith('menu.ts') ? [{ call: 't(key)', line: 3 }] : [] }] }",
+    )
+
+    expect(await run(['--config', 'blind.mjs'])).toBe(0)
+    expect(written(stdout)).toContain(
+      'Calls whose key cannot be read\n  t(key)  app/src/menu.ts:3\n',
+    )
+  })
+
   it('should print the findings as GitHub Actions annotations with --github', async (): Promise<void> => {
     directory.write(
       'missing.mjs',

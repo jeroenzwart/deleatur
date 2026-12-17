@@ -40,7 +40,17 @@ export namespace Deleatur {
   export type Parser = {
     name: string
     parse(file: SourceFile, catalogue: Catalogue): Usage[]
+    /**
+     * The calls of a translate function whose key the parser cannot read, such as
+     * `t(item.label)`. A parser that does not know the translate functions leaves this out.
+     */
+    blind?(file: SourceFile): Blind[]
   }
+
+  /** A call as written, cut off when it is long, with its 1-based line. */
+  export type Blind = { call: string; line: number }
+  /** A call whose key cannot be read, with `path:line` as origin. */
+  export type BlindSpot = { call: string; origin: string }
 
   /** `path` is relative to the project root, with `/` separators. */
   export type SourceFile = { path: string; content: string }

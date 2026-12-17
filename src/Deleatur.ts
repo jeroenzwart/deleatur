@@ -163,6 +163,37 @@ export default class Deleatur {
   }
 
   /**
+   * The calls of a translate function that name no key and no part of one, such as
+   * `t(item.label)`: a key that only such a call uses is reported as unused. Changes nothing.
+   * Empty unless a parser of the configuration knows the translate functions, as the call
+   * parser does.
+   *
+   * @throws {DeleaturError} SOURCE_UNREADABLE
+   *
+   * @public
+   */
+  public blind(): DeleaturTypes.BlindSpot[] {
+    const parsers: DeleaturTypes.Parser[] = (this.config.parsers ?? []).filter(
+      (parser: DeleaturTypes.Parser): boolean => parser.blind !== undefined,
+    )
+    if (parsers.length === 0) {
+      return []
+    }
+
+    return SourceFileFinder.find(this.root, this.config).flatMap(
+      (file: DeleaturTypes.SourceFile): DeleaturTypes.BlindSpot[] =>
+        parsers.flatMap((parser: DeleaturTypes.Parser): DeleaturTypes.BlindSpot[] =>
+          (parser.blind?.(file) ?? []).map(
+            (found: DeleaturTypes.Blind): DeleaturTypes.BlindSpot => ({
+              call: found.call,
+              origin: `${file.path}:${found.line}`,
+            }),
+          ),
+        ),
+    )
+  }
+
+  /**
    * The translations of used keys whose placeholders, such as `{count}` or `<b>`, are not those
    * of the source text. Changes nothing. Only JSON locale files take part.
    *

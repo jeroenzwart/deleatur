@@ -809,4 +809,38 @@ describe('@/Deleatur', (): void => {
       })
     })
   })
+
+  describe('calls whose key cannot be read', (): void => {
+    beforeEach((): void => {
+      directory.write('i18n/en.json', '{ "A": "a" }')
+      directory.write('src/a.ts', "t('A')\nt(key)\n")
+      directory.write('src/b.ts', 'format(key)\n$t(other)\n')
+    })
+
+    it('should name the blind calls that the parsers of the configuration find', (): void => {
+      const deleatur: Deleatur = Deleatur.create(
+        {
+          locales: 'i18n',
+          source: 'en.json',
+          include: ['src'],
+          parsers: [LiteralParser.create(), CallParser.create({ functions: ['t', '$t'] })],
+        },
+        directory.path,
+      )
+
+      expect(deleatur.blind()).toEqual([
+        { call: 't(key)', origin: 'src/a.ts:2' },
+        { call: '$t(other)', origin: 'src/b.ts:2' },
+      ])
+    })
+
+    it('should name none when no parser knows the translate functions', (): void => {
+      const deleatur: Deleatur = Deleatur.create(
+        { locales: 'i18n', source: 'en.json', include: ['src'] },
+        directory.path,
+      )
+
+      expect(deleatur.blind()).toEqual([])
+    })
+  })
 })

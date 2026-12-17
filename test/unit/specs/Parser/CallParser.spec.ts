@@ -234,4 +234,92 @@ describe('@/Parser/CallParser', (): void => {
       }
     })
   })
+
+  describe('calls whose key cannot be read', (): void => {
+    /**
+     * The blind calls of a piece of source code.
+     *
+     * @param {string} content The source code.
+     */
+    function blind(content: string): Deleatur.Blind[] {
+      return CallParser.create({ functions: ['t', '$t'] }).blind({ path: 'a.ts', content })
+    }
+
+    it('should return a call whose first argument holds no text', (): void => {
+      expect(
+        blind(
+          [
+            't(key)',
+            "label($t(item.label, { fallback: 'x' }))",
+            'i18n.t(`${section}${name}`)',
+            't(keys[index](now))',
+          ].join('\n'),
+        ),
+      ).toEqual([
+        { call: 't(key)', line: 1 },
+        { call: "$t(item.label, { fallback: 'x' })", line: 2 },
+        { call: 't(`${section}${name}`)', line: 3 },
+        { call: 't(keys[index](now))', line: 4 },
+      ])
+    })
+
+    it('should leave out a call that writes a key or a part of one', (): void => {
+      expect(
+        blind(
+          [
+            "t('nav.home')",
+            't(`nav.${name}`)',
+            "t(short ? 'nav.home' : 'nav.old')",
+            "t('nav.' + name)",
+            't()',
+            'format(key)',
+          ].join('\n'),
+        ),
+      ).toEqual([])
+    })
+
+    it('should leave out the definition of a function with that name', (): void => {
+      expect(
+        blind(
+          [
+            'function t(key) { return key }',
+            'const api = { t(key: string): string { return key } }',
+            'type Api = { t(key: string): string }',
+            'const $t = (key) => key',
+            'done ? t(first) : t(second)',
+          ].join('\n'),
+        ),
+      ).toEqual([
+        { call: 't(first)', line: 5 },
+        { call: 't(second)', line: 5 },
+      ])
+    })
+
+    it('should leave out a call with an i18n-keep entry on its line or in a comment above it', (): void => {
+      expect(
+        blind(
+          [
+            '// i18n-keep: RULES.*',
+            't(rule.key)',
+            't(state) // i18n-keep: STATE.*',
+            't(other)',
+          ].join('\n'),
+        ),
+      ).toEqual([{ call: 't(other)', line: 4 }])
+    })
+
+    it('should leave out a call behind a prefix, which becomes a pattern', (): void => {
+      const parser: CallParser = CallParser.create({ functions: ['t'], scopes: ['useScope'] })
+      const content: string = "const t = useScope('nav')\nt(link)\n"
+
+      expect(parser.blind({ path: 'a.ts', content })).toEqual([])
+      expect(parser.blind({ path: 'a.ts', content: 'const t = useScope()\nt(link)\n' })).toEqual([
+        { call: 't(link)', line: 2 },
+      ])
+    })
+
+    it('should shorten a long call', (): void => {
+      expect(blind(`t(${'a'.repeat(80)})`)[0]?.call).toBe(`t(${'a'.repeat(57)}…`)
+    })
+  })
 })

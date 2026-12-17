@@ -112,6 +112,7 @@ export default class DeleaturCommand {
       ? deleatur.prune(report.unused, parsed.dryRun, report.orphans)
       : undefined
     const extras: Cli.Extras = {
+      blind: deleatur.blind(),
       mismatched: deleatur.mismatched(report),
       untouched: parsed.untouched === true ? deleatur.untouched(report) : undefined,
       duplicates: parsed.duplicates === true ? deleatur.duplicates(report) : undefined,
