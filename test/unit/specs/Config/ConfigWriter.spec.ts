@@ -5,6 +5,8 @@ import { afterEach, beforeEach, describe, expect, it } from 'bun:test'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 
+const SOURCE: string = Bun.resolveSync('@/index', import.meta.dir)
+
 describe('@/Config/ConfigWriter', (): void => {
   let directory: TemporaryDirectory
 
@@ -67,7 +69,7 @@ describe('@/Config/ConfigWriter', (): void => {
     )
   })
 
-  it('should know the i18n libraries of the examples', (): void => {
+  it('should know the i18n libraries of the examples', async (): Promise<void> => {
     const cases: [string, string, string][] = [
       ['next-intl', 'messages/en.json', "scopes: ['useTranslations', 'getTranslations']"],
       ['vue-i18n', 'src/locales/en.json', "functions: ['$t', 't']"],
@@ -94,8 +96,16 @@ describe('@/Config/ConfigWriter', (): void => {
       project.write(locale, '')
       project.write('src/a.ts', '')
       ConfigWriter.create(project.path).write()
+      const content: string = readFileSync(join(project.path, 'deleatur.config.mjs'), 'utf-8')
 
-      expect(readFileSync(join(project.path, 'deleatur.config.mjs'), 'utf-8')).toContain(expected)
+      expect(content).toContain(expected)
+
+      // Load it from the source, so every name the configuration uses must be imported and exist.
+      project.write(
+        'deleatur.config.mjs',
+        content.replace("'@jeroenzwart/deleatur'", `'${SOURCE}'`),
+      )
+      await expect(ConfigLoader.load(project.path)).resolves.toBeDefined()
       project.remove()
     }
   })

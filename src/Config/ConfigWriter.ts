@@ -20,6 +20,7 @@ type Locales = { locales: string; source: string }
 
 const FILE_NAME: string = 'deleatur.config.mjs'
 const PACKAGE: string = '@jeroenzwart/deleatur'
+// The first preset that the project depends on wins, so a library without parsers comes last.
 const PRESETS: Preset[] = [
   {
     name: 'next-intl',
