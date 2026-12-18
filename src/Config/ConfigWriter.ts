@@ -51,6 +51,15 @@ const PRESETS: Preset[] = [
     imports: ['CallParser', 'LiteralParser'],
     lines: ["  parsers: [LiteralParser.create(), CallParser.create({ functions: ['$t', 't'] })],"],
   },
+  {
+    // intl-t reads a message as a property chain, also behind a Vue ref, or by its path.
+    name: 'intl-t',
+    packages: ['intl-t'],
+    imports: ['LiteralParser', 'PropertyParser'],
+    lines: [
+      "  parsers: [LiteralParser.create(), PropertyParser.create({ accessors: ['t', 't.value'] })],",
+    ],
+  },
   { name: 'Lingui', packages: ['@lingui/core'], imports: [], lines: ['  sentences: true,'] },
 ]
 // Where projects keep their locale files, most telling first.

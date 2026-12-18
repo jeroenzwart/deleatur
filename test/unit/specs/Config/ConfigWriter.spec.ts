@@ -66,10 +66,11 @@ describe('@/Config/ConfigWriter', (): void => {
     )
   })
 
-  it('should know next-intl, vue-i18n and Lingui', (): void => {
+  it('should know next-intl, vue-i18n, intl-t and Lingui', (): void => {
     const cases: [string, string, string][] = [
       ['next-intl', 'messages/en.json', "scopes: ['useTranslations', 'getTranslations']"],
       ['vue-i18n', 'src/locales/en.json', "functions: ['$t', 't']"],
+      ['intl-t', 'src/i18n/en.json', "PropertyParser.create({ accessors: ['t', 't.value'] })"],
       [
         '@lingui/core',
         'src/locales/en/messages.po',
