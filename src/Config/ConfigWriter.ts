@@ -60,7 +60,25 @@ const PRESETS: Preset[] = [
       "  parsers: [LiteralParser.create(), PropertyParser.create({ accessors: ['t', 't.value'] })],",
     ],
   },
+  {
+    // typesafe-i18n reads a message as a property chain: LL.nav.home().
+    name: 'typesafe-i18n',
+    packages: ['typesafe-i18n'],
+    imports: ['PropertyParser'],
+    lines: ["  parsers: [PropertyParser.create({ accessors: ['LL', '$LL'] })],"],
+  },
+  {
+    // Paraglide compiles every message into a function: m.hello_world().
+    name: 'Paraglide',
+    packages: ['@inlang/paraglide-js'],
+    imports: ['PropertyParser'],
+    lines: ["  parsers: [PropertyParser.create({ accessors: ['m'] })],"],
+  },
   { name: 'Lingui', packages: ['@lingui/core'], imports: [], lines: ['  sentences: true,'] },
+  // These name their keys as strings, which deleatur reads without a parser.
+  { name: 'react-intl', packages: ['react-intl'], imports: [], lines: [] },
+  { name: 'ngx-translate', packages: ['@ngx-translate/core'], imports: [], lines: [] },
+  { name: 'i18n-js', packages: ['i18n-js'], imports: [], lines: [] },
 ]
 // Where projects keep their locale files, most telling first.
 const LOCALE_DIRECTORIES: string[] = [

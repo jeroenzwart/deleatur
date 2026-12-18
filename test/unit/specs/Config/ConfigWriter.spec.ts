@@ -66,11 +66,20 @@ describe('@/Config/ConfigWriter', (): void => {
     )
   })
 
-  it('should know next-intl, vue-i18n, intl-t and Lingui', (): void => {
+  it('should know the i18n libraries of the examples', (): void => {
     const cases: [string, string, string][] = [
       ['next-intl', 'messages/en.json', "scopes: ['useTranslations', 'getTranslations']"],
       ['vue-i18n', 'src/locales/en.json', "functions: ['$t', 't']"],
       ['intl-t', 'src/i18n/en.json', "PropertyParser.create({ accessors: ['t', 't.value'] })"],
+      [
+        'typesafe-i18n',
+        'src/i18n/en/index.ts',
+        "source: 'en/index.ts',\n  include: ['src'],\n  parsers: [PropertyParser.create({ accessors: ['LL', '$LL'] })]",
+      ],
+      ['@inlang/paraglide-js', 'messages/en.json', "PropertyParser.create({ accessors: ['m'] })"],
+      ['react-intl', 'lang/en.json', '"deleatur init" for react-intl.'],
+      ['@ngx-translate/core', 'src/assets/i18n/en.json', '"deleatur init" for ngx-translate.'],
+      ['i18n-js', 'config/locales/en.yml', '"deleatur init" for i18n-js.'],
       [
         '@lingui/core',
         'src/locales/en/messages.po',

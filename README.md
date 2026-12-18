@@ -53,9 +53,10 @@ and installs a `deleatur` command.
 ## Configuration
 
 `npx deleatur init` writes a first `deleatur.config.mjs`. It looks in `package.json` for
-next-intl, i18next, vue-i18n, intl-t or Lingui and picks the parsers for it, and it looks for the
-locale files in the usual places, such as `src/locales` and `public/locales`. Check the result: it
-is a start, not a promise that it fits. It never replaces a configuration file that is there.
+next-intl, i18next, vue-i18n, intl-t, typesafe-i18n, Paraglide, Lingui, react-intl, ngx-translate
+or i18n-js and picks the parsers for it, and it looks for the locale files in the usual places,
+such as `src/locales` and `public/locales`. Check the result: it is a start, not a promise that it
+fits. It never replaces a configuration file that is there.
 
 Or create `deleatur.config.mjs` (or `.js`, `.cjs`) in the project root yourself. For a project that names
 its keys as strings, such as `translate('HOURS.TITLE')`:
