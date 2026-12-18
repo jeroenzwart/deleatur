@@ -32,6 +32,7 @@ describe('@/Config/ConfigWriter', (): void => {
 
     expect(ConfigWriter.create(directory.path).write()).toEqual([
       'Wrote deleatur.config.mjs. Check it, then run "deleatur".',
+      'No i18n library recognised: only keys written out as strings are found. Set "parsers" when the code names keys otherwise.',
     ])
     expect((await ConfigLoader.load(directory.path)).config).toEqual({
       locales: 'src/i18n',
@@ -100,8 +101,10 @@ describe('@/Config/ConfigWriter', (): void => {
   })
 
   it('should say so when it finds no locale files', (): void => {
+    directory.write('package.json', '{ "dependencies": { "vue-i18n": "^11.0.0" } }')
+
     expect(ConfigWriter.create(directory.path).write()).toEqual([
-      'Wrote deleatur.config.mjs. Check it, then run "deleatur".',
+      'Wrote deleatur.config.mjs for vue-i18n. Check it, then run "deleatur".',
       'No locale files found: set "locales" and "source" yourself.',
     ])
     expect(written.bind(undefined)).toThrow(expect.objectContaining({ code: 'CONFIG_EXISTS' }))

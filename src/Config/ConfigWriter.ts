@@ -154,6 +154,11 @@ export default class ConfigWriter {
 
     return [
       `Wrote ${FILE_NAME}${preset === undefined ? '' : ` for ${preset.name}`}. Check it, then run "deleatur".`,
+      ...(preset === undefined
+        ? [
+            'No i18n library recognised: only keys written out as strings are found. Set "parsers" when the code names keys otherwise.',
+          ]
+        : []),
       ...(locales === undefined
         ? ['No locale files found: set "locales" and "source" yourself.']
         : []),
